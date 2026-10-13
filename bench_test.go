@@ -270,7 +270,7 @@ func TestWriteBenchFolders(t *testing.T) {
 	if root == "" {
 		t.Skip("PERTICA_BENCH_DIR not set")
 	}
-	for _, n := range []int{1_000, 10_000} {
+	for _, n := range []int{1_000, 10_000, 50_000} {
 		dir := filepath.Join(root, fmt.Sprintf("n%d", n))
 		if err := os.MkdirAll(filepath.Join(dir, "batches"), 0o755); err != nil {
 			t.Fatal(err)

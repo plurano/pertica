@@ -1,0 +1,60 @@
+{"k": "edge", "node": "N11", "add": ["N6"]}
+{"k": "state", "node": "N416", "state": "planned", "ev": "batch 2 step 1"}
+{"k": "state", "node": "N169", "state": "done", "ev": "batch 2 step 2"}
+{"k": "need+", "node": "N191", "need": "operator:b2k3", "text": "needs a look"}
+{"k": "state", "node": "N582", "state": "idea", "ev": "batch 2 step 4"}
+{"k": "state", "node": "N43", "state": "planned", "ev": "batch 2 step 5"}
+{"k": "set", "node": "N164", "fields": {"title": "Renamed 6 & <co>", "gain": 3, "due": "2026-12-01"}}
+{"k": "need+", "node": "N319", "need": "operator:b2k7", "text": "needs a look"}
+{"k": "state", "node": "N306", "state": "done", "ev": "batch 2 step 8"}
+{"k": "state", "node": "N431", "state": "planned", "ev": "batch 2 step 9"}
+{"k": "need-", "need": "decision:d50", "ev": "answered"}
+{"k": "state", "node": "N119", "state": "done", "ev": "batch 2 step 11"}
+{"k": "state", "node": "N485", "state": "done-partial", "ev": "batch 2 step 12"}
+{"k": "need-", "need": "decision:d54", "ev": "answered"}
+{"k": "edge", "node": "N328", "add": ["N0"]}
+{"k": "ref", "node": "N522", "answers": ["x-2-15", "x-1"], "reports": ["r-15"]}
+{"k": "state", "node": "N512", "state": "idea", "ev": "batch 2 step 16"}
+{"k": "edge", "node": "N546", "add": ["N176"]}
+{"k": "ref", "node": "N226", "answers": ["x-2-18", "x-1"], "reports": ["r-18"]}
+{"k": "need-", "need": "decision:d59", "ev": "answered"}
+{"k": "state", "node": "N514", "state": "done", "ev": "batch 2 step 20"}
+{"k": "ref", "node": "N433", "answers": ["x-2-21", "x-1"], "reports": ["r-21"]}
+{"k": "edge", "node": "N541", "add": ["N167"]}
+{"k": "need+", "node": "N549", "need": "operator:b2k23", "text": "needs a look"}
+{"k": "add", "node": {"id": "X2_24", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <24> – ü", "next": "", "deps": ["N306"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "state", "node": "N356", "state": "done", "ev": "batch 2 step 25"}
+{"k": "set", "node": "N404", "fields": {"title": "Renamed 26 & <co>", "gain": 1, "due": "2026-12-01"}}
+{"k": "state", "node": "N332", "state": "done", "ev": "batch 2 step 27"}
+{"k": "state", "node": "N203", "state": "in progress", "ev": "batch 2 step 28"}
+{"k": "state", "node": "N542", "state": "planned", "ev": "batch 2 step 29"}
+{"k": "ref", "node": "N597", "answers": ["x-2-30", "x-1"], "reports": ["r-30"]}
+{"k": "add", "node": {"id": "X2_31", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <31> – ü", "next": "", "deps": ["N453"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "ref", "node": "N287", "answers": ["x-2-32", "x-1"], "reports": ["r-32"]}
+{"k": "ref", "node": "N435", "answers": ["x-2-33", "x-1"], "reports": ["r-33"]}
+{"k": "set", "node": "N57", "fields": {"title": "Renamed 34 & <co>", "gain": 2, "due": "2026-12-01"}}
+{"k": "note", "node": "N367", "text": "progress 2.35 – ✓"}
+{"k": "note", "node": "N36", "text": "progress 2.36 – ✓"}
+{"k": "note", "node": "N153", "text": "progress 2.37 – ✓"}
+{"k": "edge", "node": "N284", "add": ["N201"]}
+{"k": "add", "node": {"id": "X2_39", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <39> – ü", "next": "", "deps": ["N565"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "state", "node": "N391", "state": "planned", "ev": "batch 2 step 40"}
+{"k": "state", "node": "N146", "state": "done-partial", "ev": "batch 2 step 41"}
+{"k": "add", "node": {"id": "X2_42", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <42> – ü", "next": "", "deps": ["N239"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "set", "node": "N26", "fields": {"title": "Renamed 43 & <co>", "gain": 4, "due": "2026-12-01"}}
+{"k": "state", "node": "N200", "state": "done", "ev": "batch 2 step 44"}
+{"k": "need+", "node": "N164", "need": "operator:b2k45", "text": "needs a look"}
+{"k": "ref", "node": "N260", "answers": ["x-2-46", "x-1"], "reports": ["r-46"]}
+{"k": "need+", "node": "N362", "need": "operator:b2k47", "text": "needs a look"}
+{"k": "edge", "node": "N9", "add": ["N7"]}
+{"k": "ref", "node": "N145", "answers": ["x-2-49", "x-1"], "reports": ["r-49"]}
+{"k": "need+", "node": "N17", "need": "operator:b2k50", "text": "needs a look"}
+{"k": "add", "node": {"id": "X2_51", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <51> – ü", "next": "", "deps": ["N224"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "ref", "node": "N423", "answers": ["x-2-52", "x-1"], "reports": ["r-52"]}
+{"k": "set", "node": "N530", "fields": {"title": "Renamed 53 & <co>", "gain": 4, "due": "2026-12-01"}}
+{"k": "state", "node": "N233", "state": "done-partial", "ev": "batch 2 step 54"}
+{"k": "edge", "node": "N505", "add": ["N26"]}
+{"k": "state", "node": "N488", "state": "done", "ev": "batch 2 step 56"}
+{"k": "state", "node": "N340", "state": "in progress", "ev": "batch 2 step 57"}
+{"k": "add", "node": {"id": "X2_58", "group": "g9", "kind": "implementation", "state": "idea", "title": "Added <58> – ü", "next": "", "deps": ["N533"], "gain": 3, "effort": 2, "consumers": 2}}
+{"k": "edge", "node": "N192", "add": ["N139"]}

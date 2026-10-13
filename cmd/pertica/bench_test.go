@@ -20,7 +20,7 @@ func BenchmarkRunFolder(b *testing.B) {
 	if root == "" {
 		b.Skip("PERTICA_BENCH_DIR not set")
 	}
-	for _, size := range []string{"n1000", "n10000"} {
+	for _, size := range []string{"n1000", "n10000", "n50000"} {
 		for _, batch := range []string{"1", "100"} {
 			b.Run(size+"/batch="+batch, func(b *testing.B) {
 				benchRun(b, filepath.Join(root, size), filepath.Join(root, size, "batches", "batch-"+batch+"-0.jsonl"))

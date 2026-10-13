@@ -69,11 +69,30 @@ func statusWithoutTime(t *testing.T, data []byte) map[string]any {
 }
 
 func TestParityWithReference(t *testing.T) {
-	dir := parityFolder(t)
-	golden := filepath.Join("testdata", "parity")
+	replayFixture(t, "parity", "batch-%d.jsonl")
+}
+
+// TestRealShapeByteIdentity replays testdata/realshape: 605 nodes with the
+// field variety of the real planning graph (ref lists, needs, closed needs,
+// evidence, floats, nested fields, non-ASCII text, nodes the writer
+// normalizes) and two batches of every event kind. Its expected files were
+// written by `pertica run` before the I/O rewrite, so the rewrite must
+// reproduce them byte for byte.
+func TestRealShapeByteIdentity(t *testing.T) {
+	replayFixture(t, "realshape", "events-%d.jsonl")
+}
+
+// replayFixture runs a fixture folder's steps: step 0 on its program-dag.json,
+// then each event batch appended and run, and compares the report, the graph
+// file byte for byte and the statuses with the files recorded for each step.
+func replayFixture(t *testing.T, name, batchPattern string) {
+	t.Helper()
+	golden := filepath.Join("testdata", name)
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, dagName), mustRead(t, filepath.Join(golden, "program-dag.json")))
 	for step := range 3 {
 		if step > 0 {
-			appendFile(t, filepath.Join(dir, eventsName), mustRead(t, filepath.Join(golden, fmt.Sprintf("batch-%d.jsonl", step))))
+			appendFile(t, filepath.Join(dir, eventsName), mustRead(t, filepath.Join(golden, fmt.Sprintf(batchPattern, step))))
 		}
 		code, out, errOut := execOut("run", "--dir", dir)
 		want := string(mustRead(t, filepath.Join(golden, fmt.Sprintf("run-%d.txt", step))))
