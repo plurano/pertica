@@ -9,6 +9,8 @@
 //	pertica run --dir D               fold new events, re-evaluate sparsely, verify, write
 //	pertica ev --dir D JSON...        validate events and append them (stdin when none given)
 //	pertica status --dir D --json     print the full-pass status and reach of every node; writes nothing
+//	pertica frontier --dir D [N]      the ready nodes ranked by the plan score (N, default 20)
+//	pertica waiting --dir D           the open needs of the nodes not done, ranked
 //	pertica selftest                  the reference cases against a temporary folder
 package main
 
@@ -19,6 +21,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,6 +36,8 @@ const usage = `usage:
   pertica run --dir D
   pertica ev --dir D JSON...   (events from stdin, one per line, when none are given)
   pertica status --dir D --json
+  pertica frontier --dir D [N]
+  pertica waiting --dir D
   pertica selftest
 `
 
@@ -62,28 +67,62 @@ func execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return code
 }
 
-func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
-	cmd, dir, rest, err := parseArgs(args)
-	if err != nil {
-		return err
-	}
-	switch cmd {
-	case "run":
+// handler runs one command on its folder and its remaining arguments.
+type handler func(ctx context.Context, dir string, rest []string, stdin io.Reader, stdout io.Writer) error
+
+// handlers maps each command to its handler.
+var handlers = map[string]handler{
+	"run": func(ctx context.Context, dir string, _ []string, _ io.Reader, stdout io.Writer) error {
 		res, err := runFolder(ctx, dir, time.Now())
 		if err != nil {
 			return err
 		}
 		return report(stdout, res)
-	case "ev":
-		return evCommand(ctx, dir, rest, stdin, stdout)
-	case "status":
+	},
+	"ev": evCommand,
+	"status": func(ctx context.Context, dir string, _ []string, _ io.Reader, stdout io.Writer) error {
 		doc, err := statusFolder(ctx, dir)
 		if err != nil {
 			return err
 		}
 		return writeStatus(stdout, doc)
+	},
+	"frontier": frontierCommand,
+	"waiting": func(ctx context.Context, dir string, _ []string, _ io.Reader, stdout io.Writer) error {
+		r, err := rankFolder(ctx, dir, time.Now())
+		if err != nil {
+			return err
+		}
+		return waiting(stdout, r)
+	},
+	"selftest": func(ctx context.Context, _ string, _ []string, _ io.Reader, stdout io.Writer) error {
+		return selftest(ctx, stdout)
+	},
+}
+
+func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
+	cmd, dir, rest, err := parseArgs(args)
+	if err != nil {
+		return err
 	}
-	return selftest(ctx, stdout)
+	return handlers[cmd](ctx, dir, rest, stdin, stdout)
+}
+
+// frontierCommand runs frontier with its optional count of nodes to show.
+func frontierCommand(ctx context.Context, dir string, rest []string, _ io.Reader, stdout io.Writer) error {
+	top := defaultFrontier
+	if len(rest) == 1 {
+		n, err := strconv.Atoi(rest[0])
+		if err != nil || n < 0 {
+			return fmt.Errorf("%w: frontier takes a count of 0 or more, got %q", errUsage, rest[0])
+		}
+		top = n
+	}
+	r, err := rankFolder(ctx, dir, time.Now())
+	if err != nil {
+		return err
+	}
+	return frontier(stdout, r, top)
 }
 
 // parseArgs splits the command, the --dir value and the remaining arguments.
@@ -101,19 +140,33 @@ func parseArgs(args []string) (cmd, dir string, rest []string, err error) {
 	return cmd, dir, rest, nil
 }
 
+// argSpec is what one command takes: whether it needs --dir, at most how many
+// further arguments (-1: any number), or exactly which ones.
+type argSpec struct {
+	dir     bool
+	maxRest int
+	exact   []string
+}
+
+var argSpecs = map[string]argSpec{
+	"selftest": {dir: false},
+	"run":      {dir: true},
+	"ev":       {dir: true, maxRest: -1},
+	"status":   {dir: true, exact: []string{"--json"}},
+	"frontier": {dir: true, maxRest: 1},
+	"waiting":  {dir: true},
+}
+
 // validArgs reports whether a command got the arguments it takes.
 func validArgs(cmd, dir string, rest []string) bool {
-	switch cmd {
-	case "selftest":
-		return dir == "" && len(rest) == 0
-	case "run":
-		return dir != "" && len(rest) == 0
-	case "ev":
-		return dir != ""
-	case "status":
-		return dir != "" && slices.Equal(rest, []string{"--json"})
+	spec, ok := argSpecs[cmd]
+	switch {
+	case !ok || spec.dir != (dir != ""):
+		return false
+	case spec.exact != nil:
+		return slices.Equal(rest, spec.exact)
 	}
-	return false
+	return spec.maxRest < 0 || len(rest) <= spec.maxRest
 }
 
 // splitDir takes the one --dir value out of the arguments.
