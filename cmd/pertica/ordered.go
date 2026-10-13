@@ -10,8 +10,11 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"strconv"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/plurano/pertica"
 )
 
 // The reference evaluator writes its files with Python's json module, which
@@ -37,10 +40,94 @@ func (o *object) set(key string, value json.RawMessage) {
 // parseObject reads one JSON object; duplicate keys and trailing data are refused.
 func parseObject(data []byte) (object, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
+	o, err := readObject(dec)
+	if err != nil {
+		return object{}, err
+	}
+	return o, expectEnd(dec)
+}
+
+// parseDag reads program-dag.json in one pass: the top-level object with its
+// key order and raw values, and the nodes array as one ordered object per
+// node. The value of "nodes" itself is not kept; the writer renders it anew.
+func parseDag(data []byte) (object, []object, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if err := expectDelim(dec, '{'); err != nil {
+		return object{}, nil, err
+	}
+	top := object{vals: make(map[string]json.RawMessage)}
+	var nodes []object
+	for i := 0; dec.More(); i++ {
+		if i >= maxObjectKeys {
+			return object{}, nil, fmt.Errorf("object has more than %d keys", maxObjectKeys)
+		}
+		key, err := readKey(dec)
+		if err != nil {
+			return object{}, nil, err
+		}
+		if _, dup := top.vals[key]; dup {
+			return object{}, nil, fmt.Errorf("duplicate key %q", key)
+		}
+		raw, list, err := readTopValue(dec, key)
+		if err != nil {
+			return object{}, nil, err
+		}
+		if key == "nodes" {
+			nodes = list
+		}
+		top.set(key, raw)
+	}
+	if err := expectDelim(dec, '}'); err != nil {
+		return object{}, nil, err
+	}
+	if _, ok := top.vals["nodes"]; !ok {
+		return object{}, nil, errors.New("no nodes list")
+	}
+	return top, nodes, expectEnd(dec)
+}
+
+// readTopValue reads the value of one top-level key: the nodes as objects,
+// any other value raw.
+func readTopValue(dec *json.Decoder, key string) (json.RawMessage, []object, error) {
+	if key == "nodes" {
+		nodes, err := readObjects(dec)
+		if err != nil {
+			return nil, nil, fmt.Errorf("nodes: %w", err)
+		}
+		return nil, nodes, nil
+	}
+	var raw json.RawMessage
+	if err := dec.Decode(&raw); err != nil {
+		return nil, nil, fmt.Errorf("value of %q: %w", key, err)
+	}
+	return raw, nil, nil
+}
+
+// readObjects reads a JSON array of objects from the decoder.
+func readObjects(dec *json.Decoder) ([]object, error) {
+	if err := expectDelim(dec, '['); err != nil {
+		return nil, err
+	}
+	var out []object
+	for i := 0; dec.More(); i++ {
+		if i >= maxObjectKeys {
+			return nil, fmt.Errorf("array has more than %d elements", maxObjectKeys)
+		}
+		o, err := readObject(dec)
+		if err != nil {
+			return nil, fmt.Errorf("element %d: %w", i, err)
+		}
+		out = append(out, o)
+	}
+	return out, expectDelim(dec, ']')
+}
+
+// readObject reads one JSON object from the decoder; duplicate keys are refused.
+func readObject(dec *json.Decoder) (object, error) {
 	if err := expectDelim(dec, '{'); err != nil {
 		return object{}, err
 	}
-	o := object{vals: make(map[string]json.RawMessage)}
+	o := object{keys: make([]string, 0, 16), vals: make(map[string]json.RawMessage, 16)}
 	for i := 0; dec.More(); i++ {
 		if i >= maxObjectKeys {
 			return object{}, fmt.Errorf("object has more than %d keys", maxObjectKeys)
@@ -58,33 +145,7 @@ func parseObject(data []byte) (object, error) {
 		}
 		o.set(key, raw)
 	}
-	if err := expectDelim(dec, '}'); err != nil {
-		return object{}, err
-	}
-	return o, expectEnd(dec)
-}
-
-// parseArray reads one JSON array into its raw elements.
-func parseArray(data []byte) ([]json.RawMessage, error) {
-	dec := json.NewDecoder(bytes.NewReader(data))
-	if err := expectDelim(dec, '['); err != nil {
-		return nil, err
-	}
-	var items []json.RawMessage
-	for i := 0; dec.More(); i++ {
-		if i >= maxObjectKeys {
-			return nil, fmt.Errorf("array has more than %d elements", maxObjectKeys)
-		}
-		var raw json.RawMessage
-		if err := dec.Decode(&raw); err != nil {
-			return nil, fmt.Errorf("element %d: %w", i, err)
-		}
-		items = append(items, raw)
-	}
-	if err := expectDelim(dec, ']'); err != nil {
-		return nil, err
-	}
-	return items, expectEnd(dec)
+	return o, expectDelim(dec, '}')
 }
 
 func readKey(dec *json.Decoder) (string, error) {
@@ -130,9 +191,7 @@ func (o object) compact(buf *bytes.Buffer) error {
 		}
 		buf.Write(quoted)
 		buf.WriteByte(':')
-		if err := json.Compact(buf, o.vals[key]); err != nil {
-			return fmt.Errorf("value of %q: %w", key, err)
-		}
+		writeCompact(buf, o.vals[key])
 	}
 	buf.WriteByte('}')
 	return nil
@@ -159,34 +218,12 @@ func merge(orig, fresh object, hint []string) object {
 	return out
 }
 
-// htmlEscapes are the escapes of <, > and & that encoding/json writes and Python's json module does not.
-var htmlEscapes = map[string]byte{"\\" + "u003c": '<', "\\" + "u003e": '>', "\\" + "u0026": '&'}
-
-// unescapeHTML turns the escaped <, > and & that encoding/json writes back
-// into <, > and &, as Python writes them. It walks escape sequences, so an
-// escaped backslash followed by "u003c" stays as it is.
-func unescapeHTML(data []byte) []byte {
-	out := make([]byte, 0, len(data))
-	for i := 0; i < len(data); {
-		if data[i] != '\\' || i+1 >= len(data) {
-			out = append(out, data[i])
-			i++
-			continue
-		}
-		if i+6 <= len(data) {
-			if c, ok := htmlEscapes[string(data[i:i+6])]; ok {
-				out = append(out, c)
-				i += 6
-				continue
-			}
-		}
-		out = append(out, data[i], data[i+1])
-		i += 2
-	}
-	return out
-}
-
 func keepIfSame(orig, fresh json.RawMessage) json.RawMessage {
+	// The same text means the same value; only a textual difference needs a
+	// decode. The file holds non-ASCII text escaped, fresh text holds it raw.
+	if sameText(orig, fresh) || (!isASCII(fresh) && sameText(orig, asciiEscape(fresh))) {
+		return orig
+	}
 	var a, b any
 	if json.Unmarshal(orig, &a) == nil && json.Unmarshal(fresh, &b) == nil && reflect.DeepEqual(a, b) {
 		return orig
@@ -194,8 +231,145 @@ func keepIfSame(orig, fresh json.RawMessage) json.RawMessage {
 	return fresh
 }
 
+// isJSONSpace reports the four whitespace bytes JSON allows between tokens.
+func isJSONSpace(c byte) bool { return c == ' ' || c == '\n' || c == '\r' || c == '\t' }
+
+// textScan follows a JSON text byte by byte, so whitespace inside strings is
+// told from the whitespace between tokens.
+type textScan struct{ inString, escaped bool }
+
+// between takes the next byte and reports whether it is whitespace between tokens.
+func (s *textScan) between(c byte) bool {
+	switch {
+	case s.inString && s.escaped:
+		s.escaped = false
+	case s.inString && c == '\\':
+		s.escaped = true
+	case c == '"':
+		s.inString = !s.inString
+	case !s.inString && isJSONSpace(c):
+		return true
+	}
+	return false
+}
+
+// writeCompact appends a valid JSON value without the whitespace between its
+// tokens, as json.Compact does; text inside strings is copied as it is.
+func writeCompact(buf *bytes.Buffer, raw []byte) {
+	var scan textScan
+	for _, c := range raw {
+		if !scan.between(c) {
+			buf.WriteByte(c)
+		}
+	}
+}
+
+// sameText reports whether orig, without the whitespace between its tokens,
+// is byte for byte the compact value fresh.
+func sameText(orig, fresh []byte) bool {
+	var scan textScan
+	j := 0
+	for _, c := range orig {
+		if scan.between(c) {
+			continue
+		}
+		if j >= len(fresh) || fresh[j] != c {
+			return false
+		}
+		j++
+	}
+	return j == len(fresh)
+}
+
+func isASCII(data []byte) bool {
+	for _, c := range data {
+		if c >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+// valueEncoder writes values as encodePlain does, reusing one encoder, and
+// writes plain text, whole numbers, booleans, null and lists of plain text
+// directly.
+type valueEncoder struct {
+	buf bytes.Buffer
+	enc *json.Encoder
+}
+
+func newValueEncoder() *valueEncoder {
+	e := &valueEncoder{}
+	e.enc = json.NewEncoder(&e.buf)
+	e.enc.SetEscapeHTML(false)
+	return e
+}
+
+func (e *valueEncoder) encode(v any) (json.RawMessage, error) {
+	if raw, ok := plainJSON(v); ok {
+		return raw, nil
+	}
+	e.buf.Reset()
+	if err := e.enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.Clone(bytes.TrimRight(e.buf.Bytes(), "\n")), nil
+}
+
+// plainJSON encodes the values that need no escaping exactly as the encoder
+// writes them; ok is false for every other value.
+func plainJSON(v any) (json.RawMessage, bool) {
+	switch x := v.(type) {
+	case string:
+		return quotePlain(x)
+	case pertica.State:
+		return quotePlain(string(x))
+	case int64:
+		return strconv.AppendInt(nil, x, 10), true
+	case bool:
+		return strconv.AppendBool(nil, x), true
+	case nil:
+		return json.RawMessage("null"), true
+	case []string:
+		return plainList(x)
+	}
+	return nil, false
+}
+
+// quotePlain quotes text the encoder (without HTML escaping) writes unchanged:
+// valid UTF-8 without control characters, quotes, backslashes, U+2028 or U+2029.
+func quotePlain(s string) (json.RawMessage, bool) {
+	for _, r := range s {
+		if r < 0x20 || r == '"' || r == '\\' || r == utf8.RuneError || r == 0x2028 || r == 0x2029 {
+			return nil, false
+		}
+	}
+	out := make([]byte, 0, len(s)+2)
+	out = append(out, '"')
+	out = append(out, s...)
+	return append(out, '"'), true
+}
+
+func plainList(items []string) (json.RawMessage, bool) {
+	out := []byte{'['}
+	for i, item := range items {
+		quoted, ok := quotePlain(item)
+		if !ok {
+			return nil, false
+		}
+		if i > 0 {
+			out = append(out, ',')
+		}
+		out = append(out, quoted...)
+	}
+	return append(out, ']'), true
+}
+
 // encodePlain marshals v without HTML escaping, as Python's json module writes.
 func encodePlain(v any) (json.RawMessage, error) {
+	if raw, ok := plainJSON(v); ok {
+		return raw, nil
+	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -69,27 +70,15 @@ func (f *folder) loadDag(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if f.dag, err = parseObject(data); err != nil {
+	if f.dag, f.nodeObjs, err = parseDag(data); err != nil {
 		return fmt.Errorf("%s: %w", dagName, err)
 	}
-	rawNodes, ok := f.dag.vals["nodes"]
-	if !ok {
-		return fmt.Errorf("%s: no nodes list", dagName)
-	}
-	items, err := parseArray(rawNodes)
-	if err != nil {
-		return fmt.Errorf("%s: nodes: %w", dagName, err)
-	}
-	for i, item := range items {
-		obj, err := parseObject(item)
+	f.nodes = make([]pertica.Node, 0, len(f.nodeObjs))
+	for i, obj := range f.nodeObjs {
+		n, err := pertica.NodeFromFields(obj.vals)
 		if err != nil {
 			return fmt.Errorf("%s: node %d: %w", dagName, i, err)
 		}
-		var n pertica.Node
-		if err := json.Unmarshal(item, &n); err != nil {
-			return fmt.Errorf("%s: node %d: %w", dagName, i, err)
-		}
-		f.nodeObjs = append(f.nodeObjs, obj)
 		f.nodes = append(f.nodes, n)
 	}
 	return nil
@@ -249,17 +238,18 @@ func (f *folder) renderDag(g *pertica.Graph, fresh []eventLine) ([]byte, error) 
 	if err != nil {
 		return nil, err
 	}
-	byID := make(map[string]pertica.Node, g.Len())
-	for _, n := range g.Nodes() {
-		byID[n.ID] = n
-	}
+	enc := newValueEncoder()
 	var nodes bytes.Buffer
 	nodes.WriteByte('[')
 	for i, id := range f.order(fresh) {
 		if i > 0 {
 			nodes.WriteByte(',')
 		}
-		if err := renderNode(&nodes, byID[id], origins[id], hints[id]); err != nil {
+		n, ok := g.Node(id)
+		if !ok {
+			return nil, fmt.Errorf("node %s is not in the graph", id)
+		}
+		if err := renderNode(&nodes, enc, n, origins[id], hints[id]); err != nil {
 			return nil, fmt.Errorf("node %s: %w", id, err)
 		}
 	}
@@ -272,17 +262,18 @@ func (f *folder) renderDag(g *pertica.Graph, fresh []eventLine) ([]byte, error) 
 	return indented(top, " ")
 }
 
-func renderNode(buf *bytes.Buffer, n pertica.Node, origin object, hint []string) error {
-	data, err := json.Marshal(n)
+// renderNode writes one node: its object (Node.Object, keys in sorted order,
+// as encoding/json orders a map) laid over the object it came from.
+func renderNode(buf *bytes.Buffer, enc *valueEncoder, n pertica.Node, origin object, hint []string) error {
+	values, err := n.Object()
 	if err != nil {
 		return err
 	}
-	fresh, err := parseObject(data)
-	if err != nil {
-		return err
-	}
+	fresh := object{keys: slices.Sorted(maps.Keys(values)), vals: make(map[string]json.RawMessage, len(values))}
 	for _, key := range fresh.keys {
-		fresh.vals[key] = unescapeHTML(fresh.vals[key])
+		if fresh.vals[key], err = enc.encode(values[key]); err != nil {
+			return fmt.Errorf("value of %q: %w", key, err)
+		}
 	}
 	if origin.vals == nil {
 		origin = object{vals: map[string]json.RawMessage{}}

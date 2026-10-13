@@ -92,10 +92,12 @@ func report(out io.Writer, r runResult) error {
 		tail = fmt.Sprintf("%d transitions", len(r.changes))
 	}
 	lines := []string{fmt.Sprintf("events applied: %d; re-evaluated %d of %d nodes; %s", r.events, r.evaluated, r.graph.Len(), tail)}
-	titles := make(map[string]string, r.graph.Len())
-	for _, n := range r.graph.Nodes() {
-		if title, ok := n.Fields["title"].(string); ok {
-			titles[n.ID] = title
+	titles := make(map[string]string, len(r.changes))
+	for _, c := range r.changes {
+		if n, ok := r.graph.Node(c.ID); ok {
+			if title, ok := n.Fields["title"].(string); ok {
+				titles[c.ID] = title
+			}
 		}
 	}
 	for _, c := range r.changes {
