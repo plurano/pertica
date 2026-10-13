@@ -246,8 +246,10 @@ type forgeResult struct {
 	Done    int            `json:"proposed_done"`
 	Partial int            `json:"proposed_units"`
 	Notes   int            `json:"proposed_notes"`
-	Already int            `json:"already_done"`
-	Unknown []string       `json:"unknown_issues"`
+	// NotesKept counts notes not proposed because the node already carries them.
+	NotesKept int      `json:"notes_already_there"`
+	Already   int      `json:"already_done"`
+	Unknown   []string `json:"unknown_issues"`
 }
 
 // forgeFolder computes the events for a folder, against the graph with the
@@ -349,9 +351,39 @@ func (res *forgeResult) partial(n pertica.Node, counted, closed int) {
 		res.add(setUnitsLine(n.ID, counted, closed))
 		res.Partial++
 	default:
-		res.add(proposalLine("note", n.ID, "text", fmt.Sprintf("forge: %d of %d issues closed", closed, counted)))
-		res.Notes++
+		res.note(n, counted, closed)
 	}
+}
+
+// forgeNote is the text of a forge note; forgeNotePattern finds earlier ones
+// in the next field, where note events append their text.
+const forgeNote = "forge: %d of %d issues closed"
+
+var forgeNotePattern = regexp.MustCompile(`forge: (\d+) of (\d+) issues closed`)
+
+// note proposes a progress note unless the node already says it: a rerun with
+// unchanged issue states proposes nothing. The node already says it when its
+// next field holds the same text, or when the last forge note there has the
+// same counts; a changed count gives a new note.
+func (res *forgeResult) note(n pertica.Node, counted, closed int) {
+	text := fmt.Sprintf(forgeNote, closed, counted)
+	next := "" // a node without text in next has no earlier note
+	if text, ok := n.Fields[pertica.NoteField].(string); ok {
+		next = text
+	}
+	if strings.Contains(next, text) {
+		res.NotesKept++
+		return
+	}
+	if all := forgeNotePattern.FindAllStringSubmatch(next, -1); len(all) > 0 {
+		last := all[len(all)-1]
+		if last[1] == fmt.Sprint(closed) && last[2] == fmt.Sprint(counted) {
+			res.NotesKept++
+			return
+		}
+	}
+	res.add(proposalLine("note", n.ID, "text", text))
+	res.Notes++
 }
 
 func (res *forgeResult) add(line string) { res.Events = append(res.Events, line) }

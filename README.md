@@ -168,6 +168,10 @@ The folder holds three files:
   - **Failures:** a failed call fails the whole run. An issue the listing lacks leaves its node
     without a proposal, and the summary names it.
   - **Dry run by default:** `--apply` appends the events through the same path as `ev`.
+  - **Reruns:** a rerun with unchanged issue states proposes nothing, so `forge` can run on a
+    schedule. A done node stays done, matching units are left alone, and a note is skipped when the
+    node's `next` field already holds it or its last forge note has the same counts. A changed count
+    gives a new note.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 

@@ -83,7 +83,7 @@ func newFakeForge(t *testing.T) (*fakeForge, githubSource) {
 			70: "open", 71: "closed", 205: "closed", 906: "open"},
 		"lusoris/praetor": {2: "closed", 6: "closed", 7: "open"},
 		"plurano/pertica": {30: "closed"},
-		"plurano/cistula": {40: "closed", 41: "open"},
+		"plurano/cistula": {40: "closed", 41: "open", 42: "open"},
 		"x/y":             {5: "open"},
 	}}
 	server := httptest.NewServer(f)
@@ -110,7 +110,7 @@ func forgeFixture(t *testing.T) (string, repoMap) {
 		forgeNode("D", "idea", "related: #20", nil),
 		forgeNode("E", "idea", "no public issue yet", nil),
 		forgeNode("F", "planned", "#30", map[string]any{"repo": "plurano/pertica"}),
-		forgeNode("G", "planned", "#40, #41", map[string]any{"group": "gx", "units": 12, "units_done": 3}),
+		forgeNode("G", "planned", "#40, #41, #42", map[string]any{"group": "gx", "units": 12, "units_done": 3}),
 		forgeNode("H", "done", "#10", nil),
 		forgeNode("I", "idea", "#60 #61", nil),
 		forgeNode("J", "idea", "#70; #71", map[string]any{"units": 2, "units_done": 1}),
@@ -139,7 +139,7 @@ func TestForgeProposals(t *testing.T) {
 		`{"k":"state","node":"A","state":"done","ev":"forge: closed cordanaLLM/praetor#10, cordanaLLM/praetor#11"}`,
 		`{"k":"set","node":"B","fields":{"units":5,"units_done":3}}`,
 		`{"k":"state","node":"F","state":"done","ev":"forge: closed plurano/pertica#30"}`,
-		`{"k":"note","node":"G","text":"forge: 1 of 2 issues closed"}`,
+		`{"k":"note","node":"G","text":"forge: 1 of 3 issues closed"}`,
 		`{"k":"state","node":"M","state":"done","ev":"forge: closed cordanaLLM/praetor#10"}`,
 	}
 	if !slices.Equal(res.Events, want) {
@@ -157,7 +157,7 @@ func TestForgeProposals(t *testing.T) {
 
 func checkForgeSummary(t *testing.T, res forgeResult) {
 	t.Helper()
-	wantForms := map[string]int{formExplicit: 2, formCarry: 1, formRepo: 1, formGroup: 2, formDefault: 14}
+	wantForms := map[string]int{formExplicit: 2, formCarry: 1, formRepo: 1, formGroup: 3, formDefault: 14}
 	if !maps.Equal(res.Refs.Forms, wantForms) || res.Refs.Soft != 4 || !slices.Equal(res.Refs.Carried, []string{"B lusoris/praetor#7"}) {
 		t.Fatalf("refs %+v", res.Refs)
 	}
@@ -253,6 +253,7 @@ func TestForgeCommandDryRunAndApply(t *testing.T) {
 		t.Fatal("the token reached the output")
 	}
 	checkForgeApply(t, dir, reposFile)
+	checkForgeChangedCount(t, dir, reposFile, fake)
 	if len(fake.calls) == 0 {
 		t.Fatal("the command did not reach the fake forge")
 	}
@@ -269,9 +270,52 @@ func checkForgeApply(t *testing.T, dir, reposFile string) {
 	if code, out, _ := execOut("run", "--dir", dir); code != 0 || !strings.HasPrefix(out, "events applied: 5;") {
 		t.Fatalf("run after apply: exit %d, %q", code, out)
 	}
+	// Issue states unchanged: no done, no units and no note again (pertica#10).
 	code, out, _ = execOut("forge", "--dir", dir, "--repos", reposFile)
-	if code != 0 || !strings.HasPrefix(out, `{"k":"note","node":"G"`) || strings.Count(out, "\n") != 2 {
-		t.Fatalf("second run: exit %d, out %q", code, out)
+	if code != 0 || strings.Count(out, "\n") != 1 || !strings.Contains(out, `"proposed_done":0,"proposed_units":0,"proposed_notes":0,"notes_already_there":1`) {
+		t.Fatalf("second run must propose nothing: exit %d, out %q", code, out)
+	}
+}
+
+// checkForgeChangedCount closes one more of G's issues: the next run proposes
+// exactly one new note, and once that is folded in, nothing again.
+func checkForgeChangedCount(t *testing.T, dir, reposFile string, fake *fakeForge) {
+	t.Helper()
+	fake.mu.Lock()
+	fake.issues["plurano/cistula"][41] = "closed"
+	fake.mu.Unlock()
+	code, out, _ := execOut("forge", "--dir", dir, "--repos", reposFile, "--apply")
+	want := `{"k":"note","node":"G","text":"forge: 2 of 3 issues closed"}` + "\n"
+	if code != 0 || !strings.HasPrefix(out, want) || !strings.Contains(out, "# 1 event(s) appended") {
+		t.Fatalf("changed count: exit %d, out %q", code, out)
+	}
+	if code, _, _ := execOut("run", "--dir", dir); code != 0 {
+		t.Fatalf("run after the new note: exit %d", code)
+	}
+	if code, out, _ := execOut("forge", "--dir", dir, "--repos", reposFile); code != 0 || strings.Count(out, "\n") != 1 {
+		t.Fatalf("after the new note: exit %d, out %q", code, out)
+	}
+}
+
+func TestForgeNoteIsNotRepeated(t *testing.T) {
+	cases := []struct {
+		next string
+		want int
+	}{
+		{"", 1},
+		{"write it", 1},
+		{"write it | forge: 1 of 3 issues closed", 0},
+		{"forge: 1 of 3 issues closed | review", 0},
+		{"forge: 2 of 3 issues closed", 1},
+		{"forge: 1 of 3 issues closed | forge: 2 of 3 issues closed", 0},
+		{"forge: 1 of 4 issues closed", 1},
+	}
+	for _, c := range cases {
+		var res forgeResult
+		res.note(pertica.Node{ID: "G", Fields: map[string]any{"next": c.next}}, 3, 1)
+		if len(res.Events) != c.want {
+			t.Errorf("next %q: %d events, want %d", c.next, len(res.Events), c.want)
+		}
 	}
 }
 
