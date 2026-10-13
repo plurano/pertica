@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package plan
+
+import (
+	"math"
+	"testing"
+	"time"
+)
+
+var day = time.Date(2026, 10, 13, 15, 30, 0, 0, time.Local)
+
+func TestRound2LikePython(t *testing.T) {
+	// round(x, 2) in Python: the exact binary value, correctly rounded, ties to even.
+	cases := map[float64]float64{2.675: 2.67, 0.125: 0.12, 0.375: 0.38, 1.005: 1, 2.5: 2.5, -0.004: 0, 1.0 / 3: 0.33}
+	for in, want := range cases {
+		if got := Round2(in); got != want {
+			t.Errorf("Round2(%v) = %v, want %v", in, got, want)
+		}
+	}
+	if got := Round2(-0.004); !math.Signbit(got) {
+		t.Error("Round2(-0.004) must keep the sign, as Python's -0.0")
+	}
+}
+
+func TestRepr(t *testing.T) {
+	cases := map[string]any{
+		"3.0": 3.0, "2.66": 2.66, "1e-05": 0.00001, "0.0001": 0.0001, "1.5e+16": 1.5e16, "-0.0": math.Copysign(0, -1),
+		"inf": math.Inf(1), "nan": math.NaN(), "None": nil, "True": true, "False": false, "7": int64(7), "-2": -2, "text": "text",
+	}
+	for want, in := range cases {
+		if got := Repr(in); got != want {
+			t.Errorf("Repr(%#v) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTier(t *testing.T) {
+	for want, fields := range map[int]map[string]any{
+		0: {"class": "survival"}, 1: {"class": "continuity"}, 2: {"class": "growth"},
+	} {
+		if got, err := Tier(fields); err != nil || got != want {
+			t.Errorf("%v: %d, %v", fields, got, err)
+		}
+	}
+	for _, fields := range []map[string]any{{}, {"class": ""}, {"class": nil}} {
+		if got, err := Tier(fields); err != nil || got != 2 {
+			t.Errorf("%v must count as growth: %d, %v", fields, got, err)
+		}
+	}
+	for _, fields := range []map[string]any{{"class": "luxury"}, {"class": int64(1)}, {"class": true}} {
+		if _, err := Tier(fields); err == nil {
+			t.Errorf("%v was accepted", fields)
+		}
+	}
+}
+
+func TestCost(t *testing.T) {
+	cases := []struct {
+		fields map[string]any
+		want   float64
+	}{
+		{map[string]any{}, 3},
+		{map[string]any{"effort": int64(0)}, 1},
+		{map[string]any{"effort": int64(2), "units": int64(19)}, 2},
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(4)}, 2 * 3},
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(0)}, 2},
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": nil}, 2},
+		{map[string]any{"effort": int64(2), "units_from_forge": true}, 2},
+		{map[string]any{"effort": int64(2), "units_from_forge": false, "units": int64(4)}, 2},
+	}
+	for _, c := range cases {
+		if got, err := Cost(c.fields); err != nil || got != c.want {
+			t.Errorf("Cost(%v) = %v, %v; want %v", c.fields, got, err, c.want)
+		}
+	}
+	if _, err := Cost(map[string]any{"effort": "2"}); err == nil {
+		t.Error("effort as text was accepted")
+	}
+}
+
+func TestUrgency(t *testing.T) {
+	cases := map[string]float64{"": 0, "2026-10-13": 2, "2026-09-01": 2, "2026-10-20": 1, "2026-10-20T23:59:00": 1, "2026-11-17": 2.0 / 6}
+	for due, want := range cases {
+		fields := map[string]any{}
+		if due != "" {
+			fields["due"] = due
+		}
+		if got, err := Urgency(fields, day); err != nil || math.Abs(got-want) > 1e-12 {
+			t.Errorf("due %q: %v, %v; want %v", due, got, err, want)
+		}
+	}
+	for _, due := range []any{"next week", "2026-13-01", int64(20261013)} {
+		if _, err := Urgency(map[string]any{"due": due}, day); err == nil {
+			t.Errorf("due %v was accepted", due)
+		}
+	}
+}
+
+func TestScore(t *testing.T) {
+	// (gain 2 + log2(1+3) + reuse log2(1 + 3*3) + 0) / effort 2 = (2 + 2 + 3.3219...) / 2
+	got, err := Score(map[string]any{"gain": int64(2), "effort": int64(2), "consumers": int64(4), "recurs": int64(2)}, 3, day)
+	if err != nil || got != 3.66 {
+		t.Fatalf("score %v, %v; want 3.66", got, err)
+	}
+	if got, err := Score(map[string]any{}, 0, day); err != nil || got != 1 {
+		t.Fatalf("defaults: %v, %v; want gain 3 / effort 3 = 1", got, err)
+	}
+	for _, fields := range []map[string]any{{"gain": "high"}, {"gain": nil}, {"consumers": "many"}, {"due": "soon"}, {"effort": []any{1}}} {
+		if _, err := Score(fields, 0, day); err == nil {
+			t.Errorf("%v was accepted", fields)
+		}
+	}
+}

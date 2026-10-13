@@ -1,0 +1,21 @@
+S1    surv s=1.0  g2e2 unblocks 0  idea     g1        Node S1
+B1    surv s=0.4  g1e5 unblocks 1  idea     g1        Node B1
+C1    cont s=4.0  g4e1 unblocks 0  idea     g1        Node C1
+G1    grow s=5.0  g5e1 unblocks 0  idea     g1        Node G1
+R1    grow s=2.66 g2e2 unblocks 0  idea     g1        Node R1
+Due0  grow s=2.5  g3e2 unblocks 0  idea     g1        Node Due0
+Over  grow s=2.5  g3e2 unblocks 0  idea     g1        Node Over
+Due7  grow s=2.0  g3e2 unblocks 0  idea     g1        Node Due7
+P1    grow s=2.0  g3e2 unblocks 1  done-partial g1        Node P1
+U2    grow s=2.0  g4e2 unblocks 0  idea     g1        Node U2
+U3    grow s=2.0  g4e2 unblocks 0  idea     g1        Node U3
+H     grow s=1.94 g2e3 unblocks 13 idea     g1        Hub that unblocks many
+D1    grow s=1.5  g3e2 unblocks 0  idea     g1        Node D1
+E1    grow s=1.5  g3e2 unblocks 0  idea     g1        Node E1
+Long  grow s=1.5  g3e2 unblocks 0  idea     a-very-long-group-name xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+T2    grow s=1.5  g3e2 unblocks 0  idea     g1        Node T2
+T10   grow s=1.5  g3e2 unblocks 0  idea     g1        Node T10
+a1    grow s=1.5  g3e2 unblocks 0  idea     g1        Node a1
+a01   grow s=1.5  g3e2 unblocks 0  idea     g1        Node a01
+F1    grow s=1.25 g2.5e2 unblocks 0  idea     g1        Node F1
+(22 ready; showing 20)

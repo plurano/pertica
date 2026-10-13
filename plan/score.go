@@ -1,0 +1,217 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package plan
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The plan score of the reference (program_dag.score, cost, urgency, tier):
+// gain over effort, with saturating reach, reuse and deadline terms and no
+// caps. Every function reads a node's fields the way the reference reads its
+// dict: an absent field takes the reference default, a field of the wrong type
+// is an error where the reference would raise.
+
+// Score is program_dag.score: (gain + log2(1 + reach) + reuse + urgency) / cost,
+// rounded to two decimals as Python's round does. reach is the number of open
+// nodes the node unblocks; today is the date the deadline term counts from.
+func Score(fields map[string]any, reach int, today time.Time) (float64, error) {
+	gain, err := number(fields, "gain", 3)
+	if err != nil {
+		return 0, err
+	}
+	reuse, err := Reuse(fields)
+	if err != nil {
+		return 0, err
+	}
+	urgency, err := Urgency(fields, today)
+	if err != nil {
+		return 0, err
+	}
+	cost, err := Cost(fields)
+	if err != nil {
+		return 0, err
+	}
+	return Round2((gain + math.Log2(1+float64(reach)) + reuse + urgency) / cost), nil
+}
+
+// Reuse is the reuse term: log2(1 + max(consumers - 1, 0) * (1 + recurs)). A
+// node whose output several repositories consume removes work each of them
+// would repeat; reach cannot see that.
+func Reuse(fields map[string]any) (float64, error) {
+	consumers, err := number(fields, "consumers", 0)
+	if err != nil {
+		return 0, err
+	}
+	recurs, err := number(fields, "recurs", 0)
+	if err != nil {
+		return 0, err
+	}
+	return math.Log2(1 + math.Max(consumers-1, 0)*(1+recurs)), nil
+}
+
+// Cost is program_dag.cost: max(effort, 1); for a forge milestone
+// (units_from_forge) scaled by 1 + log2(max(units or 1, 1)), so a milestone of
+// many issues weighs more than one of a single issue.
+func Cost(fields map[string]any) (float64, error) {
+	effort, err := number(fields, "effort", 3)
+	if err != nil {
+		return 0, err
+	}
+	effort = math.Max(effort, 1)
+	if !truthy(fields["units_from_forge"]) {
+		return effort, nil
+	}
+	units := 1.0
+	if value := fields["units"]; truthy(value) {
+		if units, err = toFloat("units", value); err != nil {
+			return 0, err
+		}
+	}
+	return effort * (1 + math.Log2(math.Max(units, 1))), nil
+}
+
+// Urgency is program_dag.urgency: 2 / (1 + max(days left, 0) / 7) for a node
+// with a due date, 0 without one. Due today or overdue adds 2, a week left 1.
+func Urgency(fields map[string]any, today time.Time) (float64, error) {
+	due := fields["due"]
+	if !truthy(due) {
+		return 0, nil
+	}
+	text := []rune(Repr(due))
+	if len(text) > 10 {
+		text = text[:10]
+	}
+	day, err := time.Parse(time.DateOnly, string(text))
+	if err != nil {
+		return 0, fmt.Errorf("due %q is not a date: %w", string(text), err)
+	}
+	from := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
+	left := int(math.Round(day.Sub(from).Hours() / 24))
+	return 2 / (1 + float64(max(left, 0))/7), nil
+}
+
+// Tier is program_dag.tier: the index of the node's class in Classes. No class
+// (or an empty one) counts as growth; an unknown class is an error, so a typing
+// error never ranks silently as growth.
+func Tier(fields map[string]any) (int, error) {
+	value := fields["class"]
+	if !truthy(value) {
+		return slices.Index(Classes, "growth"), nil
+	}
+	if name, ok := value.(string); ok {
+		if i := slices.Index(Classes, name); i >= 0 {
+			return i, nil
+		}
+	}
+	return 0, fmt.Errorf("class must be one of %s, got %v", strings.Join(Classes, ", "), value)
+}
+
+// Round2 rounds to two decimals the way Python's round(x, 2) does: the exact
+// binary value, correctly rounded, ties to even.
+func Round2(x float64) float64 {
+	rounded, err := strconv.ParseFloat(strconv.FormatFloat(x, 'f', 2, 64), 64)
+	if err != nil {
+		return x
+	}
+	return rounded
+}
+
+// Repr formats a JSON value as Python's str() does for the scalar types:
+// None, True and False, whole numbers as digits, floats as repr (3.0, 1e-05),
+// text as itself.
+func Repr(v any) string {
+	switch x := v.(type) {
+	case nil:
+		return "None"
+	case bool:
+		if x {
+			return "True"
+		}
+		return "False"
+	case string:
+		return x
+	case float64:
+		return floatRepr(x)
+	}
+	if n, ok := WholeNumber(v); ok {
+		return strconv.FormatInt(n, 10)
+	}
+	return fmt.Sprint(v)
+}
+
+// floatRepr is Python's repr of a float: the shortest text that reads back to
+// the same value, scientific below 1e-4 and from 1e16 on, ".0" on whole values.
+func floatRepr(f float64) string {
+	switch {
+	case math.IsNaN(f):
+		return "nan"
+	case math.IsInf(f, 1):
+		return "inf"
+	case math.IsInf(f, -1):
+		return "-inf"
+	}
+	if abs := math.Abs(f); abs != 0 && (abs < 1e-4 || abs >= 1e16) {
+		return strconv.FormatFloat(f, 'e', -1, 64)
+	}
+	text := strconv.FormatFloat(f, 'f', -1, 64)
+	if !strings.Contains(text, ".") {
+		text += ".0"
+	}
+	return text
+}
+
+// number reads a numeric field; an absent field takes the default.
+func number(fields map[string]any, name string, fallback float64) (float64, error) {
+	value, present := fields[name]
+	if !present {
+		return fallback, nil
+	}
+	return toFloat(name, value)
+}
+
+func toFloat(name string, value any) (float64, error) {
+	switch x := value.(type) {
+	case float64:
+		return x, nil
+	case bool:
+		if x {
+			return 1, nil
+		}
+		return 0, nil
+	}
+	if n, ok := WholeNumber(value); ok {
+		return float64(n), nil
+	}
+	return 0, fmt.Errorf("%s must be a number, got %v", name, value)
+}
+
+// truthy is Python's truth value of a JSON value.
+func truthy(v any) bool {
+	switch x := v.(type) {
+	case nil:
+		return false
+	case bool:
+		return x
+	case string:
+		return x != ""
+	case float64:
+		return x != 0
+	case []any:
+		return len(x) > 0
+	case []string:
+		return len(x) > 0
+	case map[string]any:
+		return len(x) > 0
+	}
+	if n, ok := WholeNumber(v); ok {
+		return n != 0
+	}
+	return true
+}

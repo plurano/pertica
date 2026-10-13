@@ -90,6 +90,13 @@ The plan rules of the controller's planning graph live in the package `plan`. Th
 added node needs and the fields a set may replace. Wire them in with
 `Options{Settable: plan.Settable, CheckFields: ...plan.Check(kind == pertica.EventAdd, fields)}`.
 
+`plan` also holds the plan score of the reference (`program_dag.score`), with the same results:
+
+- the score is `(gain + log2(1 + reach) + reuse + urgency) / cost`, rounded as Python's `round(x, 2)`;
+- the reuse term comes from `consumers` and `recurs`, and the deadline term from `due`;
+- cost is `effort`, scaled by `units` for a forge milestone (`units_from_forge`);
+- the rank classes are survival, continuity and growth (`Tier`).
+
 ## Command line
 
 `cmd/pertica` works on a planning folder of the reference evaluator, `dag_sparse.py`, and replaces
@@ -100,6 +107,8 @@ go install github.com/plurano/pertica/cmd/pertica@latest
 pertica run --dir planning           # fold new events, re-evaluate sparsely, verify, write
 pertica ev --dir planning '{"k":"state","node":"A","state":"done","ev":"merged"}'
 pertica status --dir planning --json # status and reach of every node, as JSON; writes nothing
+pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan score
+pertica waiting --dir planning       # the open needs of the nodes not done, ranked
 pertica selftest                     # the reference cases against a temporary folder
 ```
 
@@ -140,9 +149,18 @@ The folder holds three files:
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 
-`run` prints the report of `dag_sparse.py run` line for line, with one difference: the score column
-(`s=...`) is left out. The score is the plan's own and stays out of pertica. To compare with the
-reference, drop `s=<score>` and the padding after it from each transition line.
+`run` prints the report of `dag_sparse.py run` line for line, with one difference: its transition
+lines leave out the score column (`s=...`). To compare with the reference, drop `s=<score>` and the
+padding after it from each transition line.
+
+`frontier [N]` (default 20) and `waiting` print exactly what `dag_sparse.py frontier` and
+`dag_sparse.py waiting` print, score column included. Like the reference, they read
+`program-dag.json` only and count due dates from today. They rank nodes by:
+
+1. class: a node takes the best class among the open nodes it unblocks;
+2. score, highest first;
+3. natural ID order;
+4. file order, when all of these are equal.
 
 The files are written the way the reference writes them, with Python's `json.dumps` formatting
 (`indent=1` for the graph, `indent=0` for the status, `", "` and `": "` in event lines). Every key
