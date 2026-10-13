@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GOLANGCI_LINT_VERSION: "v2.13.2"
+  GOLANGCI_LINT_VERSION: "v2.14.0"
   REUSE_VERSION: "6.2.0"
   GOTOOLCHAIN: local
 
@@ -72,9 +72,10 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # Built from source with the Go of go.mod: the released v2.13.2 binary was
-      # built with an older Go and cannot read Go 1.27 export data ("export data
-      # version 5 is greater than maximum supported version 4").
+      # v2.14.0 is the first release whose golang.org/x/tools (0.50.0) reads the
+      # export data of Go 1.27.2 (pkgbits V5); v2.13.2 fails with "export data
+      # version 5 is greater than maximum supported version 4". goinstall builds
+      # it with the Go of go.mod, so the linter is never older than the tree.
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
