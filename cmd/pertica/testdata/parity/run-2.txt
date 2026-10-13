@@ -1,0 +1,5 @@
+events applied: 4; re-evaluated 4 of 8 nodes; 3 transitions
+  B     waiting:decision:auth  -> ready                          An API title that is clearly longer than fifty-two c
+  N2    ready                  -> done                           Node N2
+  N10   blocked:N2             -> blocked:D                      Node N10
+totals: active 1, blocked 3, done 2, ready 2

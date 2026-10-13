@@ -1,0 +1,13 @@
+{
+"applied": 0,
+"at": "AT",
+"status": {
+"A": "ready",
+"B": "blocked:A",
+"C": "blocked:B",
+"D": "active ahead:A",
+"N2": "ready",
+"N10": "blocked:N2",
+"E": "ready+"
+}
+}

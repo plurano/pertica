@@ -1,0 +1,141 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+// Command pertica runs the controller's planning folder on the pertica
+// library: it reads program-dag.json, dag-events.jsonl and dag-status.json,
+// the files of the reference evaluator dag_sparse.py, and prints the same run
+// report, without the plan score column.
+//
+//	pertica run --dir D               fold new events, re-evaluate sparsely, verify, write
+//	pertica ev --dir D JSON...        validate events and append them (stdin when none given)
+//	pertica selftest                  the reference cases against a temporary folder
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"time"
+)
+
+// commandTimeout bounds one command, file I/O included.
+const commandTimeout = 10 * time.Minute
+
+// maxStdinBytes bounds the events read from standard input.
+const maxStdinBytes = 16 << 20
+
+const usage = `usage:
+  pertica run --dir D
+  pertica ev --dir D JSON...   (events from stdin, one per line, when none are given)
+  pertica selftest
+`
+
+// errUsage marks a command line that names no known command or lacks --dir.
+var errUsage = errors.New("usage")
+
+func main() {
+	os.Exit(execute(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// execute runs one command and returns the process exit code: 0 done, 1
+// refused or failed, 2 usage.
+func execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+	defer cancel()
+	err := dispatch(ctx, args, stdin, stdout)
+	if err == nil {
+		return 0
+	}
+	code, text := 1, fmt.Sprintf("pertica: %v\n", err)
+	if errors.Is(err, errUsage) {
+		code, text = 2, text+usage
+	}
+	if _, werr := io.WriteString(stderr, text); werr != nil {
+		return 1
+	}
+	return code
+}
+
+func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout io.Writer) error {
+	cmd, dir, rest, err := parseArgs(args)
+	if err != nil {
+		return err
+	}
+	switch cmd {
+	case "run":
+		res, err := runFolder(ctx, dir, time.Now())
+		if err != nil {
+			return err
+		}
+		return report(stdout, res)
+	case "ev":
+		return evCommand(ctx, dir, rest, stdin, stdout)
+	}
+	return selftest(ctx, stdout)
+}
+
+// parseArgs splits the command, the --dir value and the remaining arguments.
+func parseArgs(args []string) (cmd, dir string, rest []string, err error) {
+	if len(args) == 0 {
+		return "", "", nil, fmt.Errorf("%w: no command", errUsage)
+	}
+	cmd = args[0]
+	if dir, rest, err = splitDir(args[1:]); err != nil {
+		return "", "", nil, err
+	}
+	switch {
+	case cmd == "selftest" && dir == "" && len(rest) == 0:
+		return cmd, "", nil, nil
+	case cmd == "run" && dir != "" && len(rest) == 0, cmd == "ev" && dir != "":
+		return cmd, dir, rest, nil
+	}
+	return "", "", nil, fmt.Errorf("%w: %s", errUsage, strings.Join(args, " "))
+}
+
+// splitDir takes the one --dir value out of the arguments.
+func splitDir(args []string) (dir string, rest []string, err error) {
+	for i := 0; i < len(args); i++ {
+		if args[i] != "--dir" {
+			rest = append(rest, args[i])
+			continue
+		}
+		if i+1 >= len(args) || dir != "" {
+			return "", nil, fmt.Errorf("%w: --dir takes one folder", errUsage)
+		}
+		dir = args[i+1]
+		i++
+	}
+	return dir, rest, nil
+}
+
+func evCommand(ctx context.Context, dir string, lines []string, stdin io.Reader, stdout io.Writer) error {
+	if len(lines) == 0 {
+		data, err := io.ReadAll(io.LimitReader(stdin, maxStdinBytes+1))
+		if err != nil {
+			return fmt.Errorf("read stdin: %w", err)
+		}
+		if len(data) > maxStdinBytes {
+			return fmt.Errorf("stdin exceeds %d bytes", maxStdinBytes)
+		}
+		lines = nonBlankLines(string(data))
+	}
+	n, err := appendEvents(ctx, dir, lines, time.Now())
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(stdout, "%d event(s) appended\n", n)
+	return err
+}
+
+func nonBlankLines(text string) []string {
+	var out []string
+	for _, line := range strings.Split(text, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}
