@@ -157,7 +157,8 @@ The folder holds three files:
   | some of them | `set` with `units` and `units_done`; only a `note` when the node already has `units` that count something else |
   | none of them | nothing |
 
-  - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the node's `repo`
+  - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the last `owner/repo`
+    named before it in its `;`-separated segment (with or without its own `#N`), else to the node's `repo`
     field, or else the repository `--repos` names for its group (`{"default": "owner/repo",
     "groups": {"<group>": "owner/repo"}}`), or else `cordanaLLM/praetor`.
   - **Soft words:** a soft word (`none`, `related`, `partial`, `only`, `covers`, `decision`) makes

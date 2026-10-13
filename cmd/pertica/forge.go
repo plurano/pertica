@@ -31,6 +31,7 @@ const DefaultForgeRepo = "cordanaLLM/praetor"
 // Reference forms, as the summary counts them.
 const (
 	formExplicit = "owner/repo#N"
+	formCarry    = "#N via owner/repo before it"
 	formRepo     = "#N via repo field"
 	formGroup    = "#N via group"
 	formDefault  = "#N via default"
@@ -51,6 +52,10 @@ var softWords = regexp.MustCompile(`(?i)\b(none|related|partial|only|covers|deci
 // refPattern finds owner/repo#N and bare #N; a # glued to a word ("W2#3") or
 // to a path is not a reference.
 var refPattern = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])(?:([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*))?#(\d{1,7})\b`)
+
+// repoMention finds an owner/repo named in the text, with or without its own
+// #N; a bare #N after it in the same segment belongs to it.
+var repoMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)`)
 
 var repoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
@@ -99,7 +104,7 @@ func readRepoMap(ctx context.Context, path string) (repoMap, error) {
 type refSummary struct {
 	Forms           map[string]int `json:"forms"`
 	Soft            int            `json:"soft"`
-	BareAfterOwner  int            `json:"bare_after_owner_repo"`
+	Carried         []string       `json:"carried"`
 	NodesWithRefs   int            `json:"nodes_with_refs"`
 	NodesTextOnly   int            `json:"nodes_text_only"`
 	NodesSoftOnly   int            `json:"nodes_soft_only"`
@@ -154,7 +159,7 @@ func issuesText(v any) (string, bool) {
 }
 
 func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary) []forgeRef {
-	matches := refPattern.FindAllStringSubmatch(segment, maxRefsPerNode)
+	matches := refPattern.FindAllStringSubmatchIndex(segment, maxRefsPerNode)
 	if len(matches) == 0 {
 		return nil
 	}
@@ -162,21 +167,24 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 		sum.Soft += len(matches)
 		return nil
 	}
+	mentions := repoMention.FindAllStringSubmatchIndex(segment, maxRefsPerNode)
 	refs := make([]forgeRef, 0, len(matches))
-	sawOwner := false
 	for _, m := range matches {
 		number := 0
-		if _, err := fmt.Sscanf(m[2], "%d", &number); err != nil || number <= 0 {
+		if _, err := fmt.Sscanf(segment[m[4]:m[5]], "%d", &number); err != nil || number <= 0 {
 			continue
 		}
 		ref := forgeRef{Number: number}
-		if m[1] != "" {
-			ref.Repo, ref.Form, sawOwner = m[1], formExplicit, true
-		} else {
-			ref.Repo, ref.Form = bareRepo(n, repos)
-			if sawOwner {
-				sum.BareAfterOwner++
+		switch carried := lastMention(segment, mentions, m[4]-1); {
+		case m[2] >= 0:
+			ref.Repo, ref.Form = segment[m[2]:m[3]], formExplicit
+		case carried != "":
+			ref.Repo, ref.Form = carried, formCarry
+			if line := fmt.Sprintf("%s %s", n.ID, ref); !slices.Contains(sum.Carried, line) {
+				sum.Carried = append(sum.Carried, line)
 			}
+		default:
+			ref.Repo, ref.Form = bareRepo(n, repos)
 		}
 		sum.Forms[ref.Form]++
 		refs = append(refs, ref)
@@ -184,8 +192,20 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 	return refs
 }
 
-// bareRepo resolves a bare #N: the node's repo field, its group's repository,
-// else the default.
+// lastMention is the last owner/repo named before position hash (the # of a
+// bare reference) in the segment, or "".
+func lastMention(segment string, mentions [][]int, hash int) string {
+	last := ""
+	for _, mm := range mentions {
+		if mm[3] <= hash {
+			last = segment[mm[2]:mm[3]]
+		}
+	}
+	return last
+}
+
+// bareRepo resolves a bare #N that no owner/repo before it in its segment
+// claims: the node's repo field, its group's repository, else the default.
 func bareRepo(n pertica.Node, repos repoMap) (string, string) {
 	if repo, ok := n.Fields["repo"].(string); ok && repoName.MatchString(repo) {
 		return repo, formRepo

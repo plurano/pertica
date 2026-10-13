@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/plurano/pertica"
 )
 
 // fakeForge serves GitHub's issue listing for a few repositories, perPage
@@ -79,7 +81,7 @@ func newFakeForge(t *testing.T) (*fakeForge, githubSource) {
 	f := &fakeForge{perPage: 2, broken: map[string]bool{}, calls: map[string]int{}, issues: map[string]map[int]string{
 		"cordanaLLM/praetor": {7: "open", 10: "closed", 11: "closed", 20: "closed", 60: "open", 61: "open", 66: "closed",
 			70: "open", 71: "closed", 205: "closed", 906: "open"},
-		"lusoris/praetor": {2: "closed", 6: "closed"},
+		"lusoris/praetor": {2: "closed", 6: "closed", 7: "open"},
 		"plurano/pertica": {30: "closed"},
 		"plurano/cistula": {40: "closed", 41: "open"},
 		"x/y":             {5: "open"},
@@ -143,19 +145,20 @@ func TestForgeProposals(t *testing.T) {
 	if !slices.Equal(res.Events, want) {
 		t.Fatalf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
 	}
-	// L is soft as a whole ("decision"), so its x/y#5 does not count; "W2#3" is no reference.
+	// L is soft as a whole ("decision"), so its x/y#5 does not count; "W2#3" is no
+	// reference. B's #7 follows lusoris/praetor#2 in its segment and belongs to it.
 	checkForgeSummary(t, res)
 	// One listing per repository the counted references name, every page of it:
 	// the default repository has 11 issues at 2 per page.
-	if fake.calls["cordanaLLM/praetor"] != 6 || fake.calls["lusoris/praetor"] != 1 || len(fake.calls) != 4 {
+	if fake.calls["cordanaLLM/praetor"] != 6 || fake.calls["lusoris/praetor"] != 2 || len(fake.calls) != 4 {
 		t.Fatalf("calls %v", fake.calls)
 	}
 }
 
 func checkForgeSummary(t *testing.T, res forgeResult) {
 	t.Helper()
-	wantForms := map[string]int{formExplicit: 2, formRepo: 1, formGroup: 2, formDefault: 15}
-	if !maps.Equal(res.Refs.Forms, wantForms) || res.Refs.Soft != 4 || res.Refs.BareAfterOwner != 1 {
+	wantForms := map[string]int{formExplicit: 2, formCarry: 1, formRepo: 1, formGroup: 2, formDefault: 14}
+	if !maps.Equal(res.Refs.Forms, wantForms) || res.Refs.Soft != 4 || !slices.Equal(res.Refs.Carried, []string{"B lusoris/praetor#7"}) {
 		t.Fatalf("refs %+v", res.Refs)
 	}
 	checkForgeOutcomes(t, res)
@@ -169,6 +172,38 @@ func checkForgeOutcomes(t *testing.T, res forgeResult) {
 	}
 	if res.Done != 3 || res.Partial != 1 || res.Notes != 1 {
 		t.Fatalf("counts done %d partial %d notes %d", res.Done, res.Partial, res.Notes)
+	}
+}
+
+// TestForgeCarry checks the carry rule: a bare #N takes the last owner/repo
+// named before it in its ;-segment, with or without its own #N; a ; ends the
+// carry, a repository named after the #N does not reach back, and the carry
+// comes before the node's repo field.
+func TestForgeCarry(t *testing.T) {
+	cases := []struct {
+		issues string
+		fields map[string]any
+		want   []string
+	}{
+		{"lusoris/k8s #4850 #4852", nil, []string{"lusoris/k8s#4850 " + formCarry, "lusoris/k8s#4852 " + formCarry}},
+		{"lusoris/praetor#2 #7; #8", nil, []string{"lusoris/praetor#2 " + formExplicit, "lusoris/praetor#7 " + formCarry, "cordanaLLM/praetor#8 " + formDefault}},
+		{"#9 then lusoris/praetor", nil, []string{"cordanaLLM/praetor#9 " + formDefault}},
+		{"x/y#1 #2; #3", map[string]any{"repo": "plurano/pertica"}, []string{"x/y#1 " + formExplicit, "x/y#2 " + formCarry, "plurano/pertica#3 " + formRepo}},
+		{"a/b #1 c/d #2", nil, []string{"a/b#1 " + formCarry, "c/d#2 " + formCarry}},
+	}
+	for _, c := range cases {
+		n := pertica.Node{ID: "X", Fields: map[string]any{"issues": c.issues}}
+		for k, v := range c.fields {
+			n.Fields[k] = v
+		}
+		sum := refSummary{Forms: map[string]int{}}
+		var got []string
+		for _, r := range nodeRefs(n, repoMap{Default: DefaultForgeRepo}, &sum) {
+			got = append(got, r.String()+" "+r.Form)
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%q: got %q, want %q", c.issues, got, c.want)
+		}
 	}
 }
 
