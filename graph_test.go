@@ -35,7 +35,7 @@ func TestNewRefuses(t *testing.T) {
 		{"need with comma", []Node{{ID: "A", State: StateIdea, Needs: map[string]string{"decision:x,y": ""}}}, ErrInvalidNode},
 		{"need kind without name", []Node{{ID: "A", State: StateIdea, Needs: map[string]string{"decision:": ""}}}, ErrInvalidNode},
 		{"ref list not strings", []Node{{ID: "A", State: StateIdea, Fields: map[string]any{"answers": []any{1}}}}, ErrInvalidNode},
-		{"ref list empty", []Node{{ID: "A", State: StateIdea, Fields: map[string]any{"answers": []string{}}}}, ErrInvalidNode},
+		{"ref list with a blank id", []Node{{ID: "A", State: StateIdea, Fields: map[string]any{"answers": []any{" "}}}}, ErrInvalidNode},
 		{"too many dependencies", []Node{tooMany}, ErrInvalidNode},
 	}
 	for _, tc := range cases {
@@ -73,6 +73,28 @@ func TestNewAtTheLimits(t *testing.T) {
 	}
 	if got := statusText(t, g, "X"); got != "ready" {
 		t.Fatalf("X = %s, want ready", got)
+	}
+}
+
+// TestNewKeepsEmptyRefList accepts a node with an empty ref list, a shape the
+// reference evaluator left behind in real graphs, and keeps it on output; a
+// ref event may still not bring an empty list.
+func TestNewKeepsEmptyRefList(t *testing.T) {
+	for _, empty := range []any{[]any{}, []string{}, []string(nil)} {
+		g, err := New([]Node{{ID: "A", State: StateIdea, Fields: map[string]any{"answers": empty}}}, Options{})
+		if err != nil {
+			t.Fatalf("%#v: %v", empty, err)
+		}
+		list, ok := g.Nodes()[0].Fields["answers"].([]string)
+		if !ok || list == nil || len(list) != 0 {
+			t.Fatalf("%#v kept as %#v", empty, g.Nodes()[0].Fields["answers"])
+		}
+		expectRefused(t, g, ErrInvalidEvent, "ref with an empty list", `{"k":"ref","node":"A","answers":[]}`)
+		mustStep(t, g, `{"k":"ref","node":"A","answers":["x-1"]}`)
+		mustStep(t, g, `{"k":"ref","node":"A","drop":{"answers":["x-1"]}}`)
+		if _, kept := g.Nodes()[0].Fields["answers"]; kept {
+			t.Fatal("a list a drop emptied must be removed, as in the reference")
+		}
 	}
 }
 

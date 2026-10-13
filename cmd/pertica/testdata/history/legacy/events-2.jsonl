@@ -1,0 +1,3 @@
+{"k": "need-", "node": "B", "need": "decision:x", "ev": "answered"}
+{"k": "ref", "node": "B", "answers": ["x-1"]}
+{"k": "ref", "node": "C", "reports": ["r-1"]}

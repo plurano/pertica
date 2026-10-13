@@ -1,0 +1,57 @@
+{
+ "id": "history",
+ "title": "History shapes",
+ "groups": {
+  "g1": "Group one"
+ },
+ "nodes": [
+  {
+   "id": "A",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node A",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "B",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node B",
+   "next": "",
+   "deps": [
+    "A"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "C",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node C",
+   "next": "",
+   "deps": [
+    "B"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "D",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node D",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  }
+ ]
+}

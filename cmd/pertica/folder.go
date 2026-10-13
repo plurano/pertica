@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/plurano/pertica"
@@ -134,13 +135,52 @@ func (f *folder) loadEvents(ctx context.Context) error {
 		if len(f.events) >= maxEvents {
 			return fmt.Errorf("%s holds more than %d events", eventsName, maxEvents)
 		}
-		ev, err := pertica.ParseEvent([]byte(line))
+		ev, err := parseHistoryEvent([]byte(line))
 		if err != nil {
 			return fmt.Errorf("%s line %d: %w", eventsName, i+1, err)
 		}
 		f.events = append(f.events, eventLine{raw: []byte(line), ev: ev})
 	}
 	return nil
+}
+
+// historyIgnored is the allow-list of keys a logged event may carry beyond
+// its kind's own, per kind: keys the reference evaluator accepted and ignored,
+// found in real history. Reading the log drops them; ev refuses them in new
+// events, so new history stays clean. Nothing outside this list is accepted.
+var historyIgnored = map[pertica.EventKind][]string{
+	// need- closes the need on every node carrying it; the reference ignored a node key.
+	pertica.EventNeedClose: {"node"},
+}
+
+// parseHistoryEvent parses one logged event: the strict event form, after
+// dropping the keys historyIgnored allows for its kind.
+func parseHistoryEvent(line []byte) (pertica.Event, error) {
+	var head struct {
+		K string `json:"k"`
+	}
+	if err := json.Unmarshal(line, &head); err != nil {
+		return pertica.ParseEvent(line)
+	}
+	ignored := historyIgnored[pertica.EventKind(head.K)]
+	if len(ignored) == 0 {
+		return pertica.ParseEvent(line)
+	}
+	obj, err := parseObject(line)
+	if err != nil {
+		return pertica.Event{}, err
+	}
+	kept := object{vals: make(map[string]json.RawMessage, len(obj.keys))}
+	for _, key := range obj.keys {
+		if !slices.Contains(ignored, key) {
+			kept.set(key, obj.vals[key])
+		}
+	}
+	var buf bytes.Buffer
+	if err := kept.compact(&buf); err != nil {
+		return pertica.Event{}, err
+	}
+	return pertica.ParseEvent(buf.Bytes())
 }
 
 // fresh returns the events not folded yet.

@@ -115,6 +115,11 @@ The folder holds three files:
   writes `program-dag.json` (only when events were folded) and `dag-status.json`.
 - **`ev`** checks the events against the graph with the log's pending events folded in. It then
   appends them, each with a `ts`. A refused batch appends nothing.
+- **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
+  accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
+  carry `node`, which is ignored because `need-` closes the need on every node that carries it.
+  `ev` refuses that key in new events, so new history stays clean. A node may hold an empty ref
+  list such as `"answers": []`, and it is kept on write.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 
