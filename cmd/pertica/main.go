@@ -8,6 +8,7 @@
 //
 //	pertica run --dir D               fold new events, re-evaluate sparsely, verify, write
 //	pertica ev --dir D JSON...        validate events and append them (stdin when none given)
+//	pertica status --dir D --json     print the full-pass status and reach of every node; writes nothing
 //	pertica selftest                  the reference cases against a temporary folder
 package main
 
@@ -17,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 )
@@ -30,6 +32,7 @@ const maxStdinBytes = 16 << 20
 const usage = `usage:
   pertica run --dir D
   pertica ev --dir D JSON...   (events from stdin, one per line, when none are given)
+  pertica status --dir D --json
   pertica selftest
 `
 
@@ -73,6 +76,12 @@ func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout io.Wri
 		return report(stdout, res)
 	case "ev":
 		return evCommand(ctx, dir, rest, stdin, stdout)
+	case "status":
+		doc, err := statusFolder(ctx, dir)
+		if err != nil {
+			return err
+		}
+		return writeStatus(stdout, doc)
 	}
 	return selftest(ctx, stdout)
 }
@@ -86,13 +95,25 @@ func parseArgs(args []string) (cmd, dir string, rest []string, err error) {
 	if dir, rest, err = splitDir(args[1:]); err != nil {
 		return "", "", nil, err
 	}
-	switch {
-	case cmd == "selftest" && dir == "" && len(rest) == 0:
-		return cmd, "", nil, nil
-	case cmd == "run" && dir != "" && len(rest) == 0, cmd == "ev" && dir != "":
-		return cmd, dir, rest, nil
+	if !validArgs(cmd, dir, rest) {
+		return "", "", nil, fmt.Errorf("%w: %s", errUsage, strings.Join(args, " "))
 	}
-	return "", "", nil, fmt.Errorf("%w: %s", errUsage, strings.Join(args, " "))
+	return cmd, dir, rest, nil
+}
+
+// validArgs reports whether a command got the arguments it takes.
+func validArgs(cmd, dir string, rest []string) bool {
+	switch cmd {
+	case "selftest":
+		return dir == "" && len(rest) == 0
+	case "run":
+		return dir != "" && len(rest) == 0
+	case "ev":
+		return dir != ""
+	case "status":
+		return dir != "" && slices.Equal(rest, []string{"--json"})
+	}
+	return false
 }
 
 // splitDir takes the one --dir value out of the arguments.

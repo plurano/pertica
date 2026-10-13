@@ -1,0 +1,50 @@
+{
+ "nodes": [
+  {
+   "id": "A",
+   "status": "done+",
+   "reach": 5
+  },
+  {
+   "id": "B",
+   "status": "ready",
+   "reach": 2
+  },
+  {
+   "id": "C",
+   "status": "blocked:B",
+   "reach": 0
+  },
+  {
+   "id": "D",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N2",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N10",
+   "status": "blocked:D",
+   "reach": 0
+  },
+  {
+   "id": "E",
+   "status": "ready+",
+   "reach": 1
+  },
+  {
+   "id": "F",
+   "status": "blocked:B",
+   "reach": 0
+  }
+ ],
+ "totals": {
+  "active": 1,
+  "blocked": 3,
+  "done": 2,
+  "ready": 2
+ }
+}

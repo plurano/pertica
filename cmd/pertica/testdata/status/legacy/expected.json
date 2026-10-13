@@ -1,0 +1,28 @@
+{
+ "nodes": [
+  {
+   "id": "A",
+   "status": "ready",
+   "reach": 2
+  },
+  {
+   "id": "B",
+   "status": "blocked:A",
+   "reach": 1
+  },
+  {
+   "id": "C",
+   "status": "blocked:B",
+   "reach": 0
+  },
+  {
+   "id": "D",
+   "status": "ready",
+   "reach": 0
+  }
+ ],
+ "totals": {
+  "blocked": 2,
+  "ready": 2
+ }
+}

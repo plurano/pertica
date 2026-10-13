@@ -99,6 +99,7 @@ it:
 go install github.com/plurano/pertica/cmd/pertica@latest
 pertica run --dir planning           # fold new events, re-evaluate sparsely, verify, write
 pertica ev --dir planning '{"k":"state","node":"A","state":"done","ev":"merged"}'
+pertica status --dir planning --json # status and reach of every node, as JSON; writes nothing
 pertica selftest                     # the reference cases against a temporary folder
 ```
 
@@ -120,6 +121,22 @@ The folder holds three files:
   carry `node`, which is ignored because `need-` closes the need on every node that carries it.
   `ev` refuses that key in new events, so new history stays clean. A node may hold an empty ref
   list such as `"answers": []`, and it is kept on write.
+- **`status --json`** prints one JSON document and writes nothing. It is for readers that would
+  otherwise recompute statuses:
+
+  - for every node, in file order: `id`, the `status` text, `kind`, the `finished` bit, `open` (the
+    dependencies or needs the status names) and `reach`;
+  - `totals` by kind;
+  - `applied` and `pending` events.
+
+  The statuses are a full pass over `program-dag.json`, so pending events are not in them. `reach`
+  is the number of open nodes that depend on the node, directly or through other open nodes, as the
+  plan score reads it. Done nodes are neither counted nor passed through.
+
+  ```json
+  {"id": "C", "status": "blocked:B", "kind": "blocked", "finished": false, "open": ["B"], "reach": 0}
+  ```
+
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 
