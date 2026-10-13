@@ -214,10 +214,20 @@ func (g *Graph) checkDeps(n *Node) error {
 	return nil
 }
 
-// natCompare orders IDs the way the reference evaluator does: runs of digits
-// compare as numbers, everything else as text ("N2" before "N10"). IDs that
-// compare equal that way ("a01", "a1") fall back to plain text order.
+// natCompare is NaturalOrder with a total tie-break: IDs that compare equal
+// there ("a01", "a1") fall back to plain text order.
 func natCompare(a, b string) int {
+	if c := NaturalOrder(a, b); c != 0 {
+		return c
+	}
+	return strings.Compare(a, b)
+}
+
+// NaturalOrder compares IDs the way the reference evaluator's nat key does:
+// runs of ASCII digits compare as numbers, everything else as text ("N2"
+// before "N10"). IDs that differ only in leading zeros ("a01", "a1") compare
+// equal, as they do there; a stable sort then keeps their input order.
+func NaturalOrder(a, b string) int {
 	x, y := a, b
 	for steps := 0; steps <= len(a)+len(b); steps++ {
 		var tx, ty string
@@ -238,7 +248,7 @@ func natCompare(a, b string) int {
 			return c
 		}
 	}
-	return strings.Compare(a, b)
+	return 0
 }
 
 // compareEnds orders two remainders of which at least one is empty: the shorter
