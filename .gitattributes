@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Text files are stored and checked out with LF on every platform. The parity test compares
+# command output byte for byte with files under cmd/pertica/testdata; a Windows checkout with
+# core.autocrlf=true turned them into CRLF and the test failed on the Windows runner.
+* text=auto eol=lf
