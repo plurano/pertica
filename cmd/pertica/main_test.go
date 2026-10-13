@@ -65,6 +65,9 @@ func statusWithoutTime(t *testing.T, data []byte) map[string]any {
 		t.Fatal(err)
 	}
 	snap["at"] = "AT"
+	// The reference writes no prefix pin; pertica's own is checked by the lock tests.
+	delete(snap, "applied_bytes")
+	delete(snap, "applied_sha256")
 	return snap
 }
 
@@ -144,8 +147,8 @@ func unchangedFiles(t *testing.T, dir string) func() {
 			if err == nil && !bytes.Equal(before[name], data) || err != nil && before[name] != nil {
 				t.Fatalf("%s changed", name)
 			}
-			if _, err := os.Stat(filepath.Join(dir, name+".new")); !os.IsNotExist(err) {
-				t.Fatalf("%s.new left behind", name)
+			if left, err := filepath.Glob(filepath.Join(dir, name+".*.new")); err != nil || len(left) > 0 {
+				t.Fatalf("temporary file left behind: %v (%v)", left, err)
 			}
 		}
 	}

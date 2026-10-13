@@ -30,7 +30,15 @@ type runResult struct {
 // runFolder folds the events after "applied" into the graph, re-evaluates
 // sparsely, checks the result against a full pass and writes both files. A
 // refused event or a mismatch leaves the files unwritten.
-func runFolder(ctx context.Context, dir string, now time.Time) (runResult, error) {
+func runFolder(ctx context.Context, dir string, now time.Time) (out runResult, err error) {
+	err = withLock(ctx, dir, true, func() error {
+		out, err = runLocked(ctx, dir, now)
+		return err
+	})
+	return out, err
+}
+
+func runLocked(ctx context.Context, dir string, now time.Time) (runResult, error) {
 	f, err := loadFolder(ctx, dir)
 	if err != nil {
 		return runResult{}, err
@@ -77,7 +85,8 @@ func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLin
 			return err
 		}
 	}
-	data, err := renderStatus(len(f.events), now.Format(timeFormat), f.order(fresh), g.Snapshot())
+	end, hash := f.prefixOf()
+	data, err := renderStatus(len(f.events), end, hash, now.Format(timeFormat), f.order(fresh), g.Snapshot())
 	if err != nil {
 		return fmt.Errorf("render %s: %w", statusName, err)
 	}

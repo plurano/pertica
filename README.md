@@ -253,7 +253,18 @@ The folder holds three files:
     with its dependents blocked; the run goes on. A cycle refuses the run (exit 1).
   - `--json` prints the same data as one JSON document.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
-- **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
+- **Atomic writes:** a graph or status write goes to a temporary file of its own process
+  (`<file>.<random>.new`) and is renamed over the file. `ev` appends to `dag-events.jsonl`
+  (`O_APPEND`) and never rewrites it.
+- **One writer at a time:** `ev`, `forge --apply` and `run` hold an exclusive lock on
+  `dag-events.jsonl.lock` around their read, check and write. On Unix the lock is `flock(2)`, so
+  pertica, Python's `fcntl.flock` and `flock(1)` exclude each other; on Windows it is `LockFileEx`.
+  A writer waits at most 300 s for the lock, then fails and writes nothing. `status` takes the
+  lock when the lock file exists and never creates it.
+- **Pinned history:** `dag-status.json` records `applied_bytes` and `applied_sha256`, the length
+  and hash of the log prefix `run` folded. A log whose prefix changed afterwards is refused, with
+  the line range named. A status without them, as the reference writes it, is accepted, and the
+  next `run` adds them.
 
 `run` prints the report of `dag_sparse.py run` line for line, with one difference: its transition
 lines leave out the score column (`s=...`). To compare with the reference, drop `s=<score>` and the
