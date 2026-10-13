@@ -1,0 +1,10101 @@
+{
+ "id": "realshape",
+ "title": "Real-shaped plan",
+ "groups": {
+  "g0": "Group 0",
+  "g1": "Group 1",
+  "g2": "Group 2",
+  "g3": "Group 3",
+  "g4": "Group 4",
+  "g5": "Group 5",
+  "g6": "Group 6",
+  "g7": "Group 7",
+  "g8": "Group 8",
+  "g9": "Group 9"
+ },
+ "meta": {
+  "source": "synthetic",
+  "seed": 20261013
+ },
+ "nodes": [
+  {
+   "id": "N0",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 0",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "evidence": "merged #0"
+  },
+  {
+   "id": "N1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 1",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 1
+  },
+  {
+   "id": "N2",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 2",
+   "next": "",
+   "deps": [
+    "N1"
+   ],
+   "gain": 4,
+   "effort": 2
+  },
+  {
+   "id": "N3",
+   "group": "g3",
+   "kind": "research",
+   "state": "planned",
+   "title": "Docs <draft> & notes 3",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "consumers": 2,
+   "recurs": 0
+  },
+  {
+   "id": "N4",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 4",
+   "next": "wait | review",
+   "deps": [
+    "N0",
+    "N1",
+    "N3"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "evidence": "merged #4"
+  },
+  {
+   "id": "N5",
+   "group": "g5",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 5",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3
+  },
+  {
+   "id": "N6",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 6",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N7",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 7",
+   "next": "write it",
+   "deps": [
+    "N1",
+    "N5"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "I",
+   "forge": [
+    "fo-22",
+    "fo-4",
+    "fo-47"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N8",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 8",
+   "next": "",
+   "deps": [
+    "N4"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "goal": "B",
+   "evidence": "merged #8"
+  },
+  {
+   "id": "N9",
+   "group": "g2",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 9",
+   "next": "write it",
+   "deps": [
+    "N0",
+    "N4"
+   ],
+   "gain": 3,
+   "effort": 1
+  },
+  {
+   "id": "N10",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 10",
+   "next": "write it",
+   "deps": [
+    "N1",
+    "N9"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N11",
+   "group": "g4",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 11",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "answers": [
+    "an-28",
+    "an-38"
+   ]
+  },
+  {
+   "id": "N12",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 12",
+   "next": "wait | review",
+   "deps": [
+    "N9"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N13",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 13",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival",
+   "goal": "A"
+  },
+  {
+   "id": "N14",
+   "group": "g0",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "API \u2013 v2 14",
+   "next": "write it",
+   "deps": [
+    "N9",
+    "N13"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "goal": "I",
+   "evidence": "merged #14",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N15",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 15",
+   "next": "write it",
+   "deps": [
+    "N2",
+    "N9"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "evidence": "merged #15",
+   "answers": [
+    "an-11"
+   ]
+  },
+  {
+   "id": "N16",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 16",
+   "next": "wait | review",
+   "deps": [
+    "N14"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "growth"
+  },
+  {
+   "id": "N17",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 17",
+   "next": "",
+   "deps": [
+    "N10"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity",
+   "consumers": 0,
+   "recurs": 2,
+   "evidence": "merged #17",
+   "weight": 0.5
+  },
+  {
+   "id": "N18",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 18",
+   "next": "write it",
+   "deps": [
+    "N5"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "evidence": "merged #18",
+   "reports": [
+    "re-11",
+    "re-8"
+   ]
+  },
+  {
+   "id": "N19",
+   "group": "g5",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 19",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "goal": "B"
+  },
+  {
+   "id": "N20",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 20",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "class": "growth",
+   "needs": {
+    "decision:d20": "pick one"
+   }
+  },
+  {
+   "id": "N21",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 21",
+   "next": "wait | review",
+   "deps": [
+    "N4",
+    "N5"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "survival",
+   "answers": [
+    "an-1",
+    "an-28",
+    "an-29"
+   ]
+  },
+  {
+   "id": "N22",
+   "group": "g1",
+   "kind": "research",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 22",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "growth",
+   "needs_closed": [
+    {
+     "need": "operator:o22",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N23",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 23",
+   "next": "write it",
+   "deps": [
+    "N1"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "growth",
+   "weight": 2.25
+  },
+  {
+   "id": "N24",
+   "group": "g3",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 24",
+   "next": "write it",
+   "deps": [
+    "N2",
+    "N3",
+    "N11"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival",
+   "forge": [
+    "fo-31",
+    "fo-43"
+   ]
+  },
+  {
+   "id": "N25",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 25",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N26",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 26",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 2
+  },
+  {
+   "id": "N27",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 27",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "due": "2026-11-24",
+   "consumers": 5,
+   "recurs": 0
+  },
+  {
+   "id": "N28",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 28",
+   "next": "write it",
+   "deps": [
+    "N2"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "A",
+   "due": "2026-12-15",
+   "answers": [
+    "an-20",
+    "an-34",
+    "an-7"
+   ]
+  },
+  {
+   "id": "N29",
+   "group": "g1",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 29",
+   "next": "write it",
+   "deps": [
+    "N4"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "consumers": 5,
+   "recurs": 1
+  },
+  {
+   "id": "N30",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "API \u2013 v2 30",
+   "next": "wait | review",
+   "deps": [
+    "N14"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "units": 12,
+   "units_done": 9,
+   "units_from_forge": true,
+   "reports": [
+    "re-24",
+    "re-41",
+    "re-43"
+   ]
+  },
+  {
+   "id": "N31",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 31",
+   "next": "",
+   "deps": [
+    "N1",
+    "N3",
+    "N16"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "needs": {
+    "decision:d31": "pick one"
+   }
+  },
+  {
+   "id": "N32",
+   "group": "g4",
+   "kind": "research",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 32",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N33",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 33",
+   "next": "write it",
+   "deps": [
+    "N31"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "continuity"
+  },
+  {
+   "id": "N34",
+   "group": "g6",
+   "kind": "research",
+   "state": "planned",
+   "title": "API \u2013 v2 34",
+   "next": "write it",
+   "deps": [
+    "N12",
+    "N21"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "answers": [
+    "an-33",
+    "an-39"
+   ],
+   "forge": [
+    "fo-41",
+    "fo-8"
+   ]
+  },
+  {
+   "id": "N35",
+   "group": "g0",
+   "kind": "research",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 35",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "due": "2026-10-11",
+   "reports": [
+    "re-13",
+    "re-26"
+   ],
+   "weight": 1e-05
+  },
+  {
+   "id": "N36",
+   "group": "g1",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 36",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "E",
+   "units": 12,
+   "units_done": 10,
+   "units_from_forge": false,
+   "forge": [
+    "fo-10",
+    "fo-22",
+    "fo-34"
+   ]
+  },
+  {
+   "id": "N37",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 37",
+   "next": "write it",
+   "deps": [
+    "N36"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "goal": "J",
+   "due": "2026-11-25"
+  },
+  {
+   "id": "N38",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 38",
+   "next": "",
+   "deps": [
+    "N9",
+    "N12",
+    "N20"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "evidence": "merged #38"
+  },
+  {
+   "id": "N39",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 39",
+   "next": "",
+   "deps": [
+    "N15",
+    "N21"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "continuity",
+   "goal": "I",
+   "due": "2026-11-25",
+   "forge": [
+    "fo-28",
+    "fo-46",
+    "fo-47"
+   ],
+   "weight": 2.25
+  },
+  {
+   "id": "N40",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 40",
+   "next": "",
+   "deps": [
+    "N20"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "growth"
+  },
+  {
+   "id": "N41",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 41",
+   "next": "wait | review",
+   "deps": [
+    "N12",
+    "N23",
+    "N30"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "evidence": "merged #41",
+   "forge": [
+    "fo-33",
+    "fo-49",
+    "fo-50"
+   ]
+  },
+  {
+   "id": "N42",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 42",
+   "next": "write it",
+   "deps": [
+    "N14"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "survival",
+   "answers": [
+    "an-25"
+   ]
+  },
+  {
+   "id": "N43",
+   "group": "g1",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 43",
+   "next": "wait | review",
+   "deps": [
+    "N11",
+    "N14",
+    "N21"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival",
+   "due": "2026-12-05"
+  },
+  {
+   "id": "N44",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 44",
+   "next": "",
+   "deps": [
+    "N6",
+    "N15"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "needs": {
+    "decision:d44": "pick one"
+   }
+  },
+  {
+   "id": "N45",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 45",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "class": "continuity",
+   "reports": [
+    "re-11",
+    "re-21",
+    "re-33"
+   ]
+  },
+  {
+   "id": "N46",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 46",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "evidence": "merged #46",
+   "reports": [
+    "re-21",
+    "re-31"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N47",
+   "group": "g5",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Plain title 47",
+   "next": "write it",
+   "deps": [
+    "N23",
+    "N33"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "goal": "J",
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": true
+  },
+  {
+   "id": "N48",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 48",
+   "next": "write it",
+   "deps": [
+    "N42"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "consumers": 2,
+   "recurs": 1,
+   "evidence": "merged #48",
+   "forge": [
+    "fo-20",
+    "fo-3"
+   ]
+  },
+  {
+   "id": "N49",
+   "group": "g0",
+   "kind": "research",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 49",
+   "next": "",
+   "deps": [
+    "N7",
+    "N21",
+    "N48"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "consumers": 0,
+   "recurs": 2,
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": false,
+   "needs": {
+    "decision:d49": "pick one"
+   }
+  },
+  {
+   "id": "N50",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 50",
+   "next": "write it",
+   "deps": [
+    "N13",
+    "N37",
+    "N38"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "goal": "E",
+   "needs": {
+    "decision:d50": "pick one"
+   },
+   "evidence": "merged #50",
+   "answers": [
+    "an-1",
+    "an-15",
+    "an-30"
+   ]
+  },
+  {
+   "id": "N51",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 51",
+   "next": "wait | review",
+   "deps": [
+    "N44"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "units": 12,
+   "units_done": 1,
+   "units_from_forge": true
+  },
+  {
+   "id": "N52",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 52",
+   "next": "wait | review",
+   "deps": [
+    "N33"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": false
+  },
+  {
+   "id": "N53",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 53",
+   "next": "wait | review",
+   "deps": [
+    "N2",
+    "N44"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "due": "2026-12-01"
+  },
+  {
+   "id": "N54",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 54",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "due": "2026-11-01",
+   "needs": {
+    "decision:d54": "pick one"
+   },
+   "weight": 2.25
+  },
+  {
+   "id": "N55",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 55",
+   "next": "",
+   "deps": [
+    "N25"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "answers": [
+    "an-16",
+    "an-18",
+    "an-46"
+   ]
+  },
+  {
+   "id": "N56",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 56",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-12-19"
+  },
+  {
+   "id": "N57",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 57",
+   "next": "wait | review",
+   "deps": [
+    "N4"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N58",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 58",
+   "next": "",
+   "deps": [
+    "N48"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "evidence": "merged #58",
+   "answers": [
+    "an-23",
+    "an-42"
+   ],
+   "reports": [
+    "re-10",
+    "re-5"
+   ]
+  },
+  {
+   "id": "N59",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 59",
+   "next": "wait | review",
+   "deps": [
+    "N12",
+    "N27",
+    "N28"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": true,
+   "needs": {
+    "decision:d59": "pick one"
+   },
+   "evidence": "merged #59"
+  },
+  {
+   "id": "N60",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 60",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth",
+   "goal": "J",
+   "answers": [
+    "an-11",
+    "an-22"
+   ],
+   "forge": [
+    "fo-24"
+   ]
+  },
+  {
+   "id": "N61",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 61",
+   "next": "wait | review",
+   "deps": [
+    "N20",
+    "N54",
+    "N57"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "goal": "J",
+   "consumers": 1,
+   "recurs": 1
+  },
+  {
+   "id": "N62",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 62",
+   "next": "write it",
+   "deps": [
+    "N24",
+    "N43"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity"
+  },
+  {
+   "id": "N63",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 63",
+   "next": "write it",
+   "deps": [
+    "N48"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "continuity",
+   "due": "2026-12-01"
+  },
+  {
+   "id": "N64",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 64",
+   "next": "write it",
+   "deps": [
+    "N29"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "survival",
+   "consumers": 2,
+   "recurs": 2,
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": true
+  },
+  {
+   "id": "N65",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 65",
+   "next": "",
+   "deps": [
+    "N40"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "goal": "B",
+   "evidence": "merged #65",
+   "forge": [
+    "fo-46"
+   ]
+  },
+  {
+   "id": "N66",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 66",
+   "next": "wait | review",
+   "deps": [
+    "N12",
+    "N16",
+    "N40"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "continuity",
+   "evidence": "merged #66"
+  },
+  {
+   "id": "N67",
+   "group": "g4",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 67",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "class": "survival",
+   "due": "2026-11-10",
+   "needs": {
+    "decision:d67": "pick one"
+   }
+  },
+  {
+   "id": "N68",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 68",
+   "next": "",
+   "deps": [
+    "N58"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "evidence": "merged #68"
+  },
+  {
+   "id": "N69",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 69",
+   "next": "write it",
+   "deps": [
+    "N44",
+    "N56"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "consumers": 4,
+   "recurs": 1
+  },
+  {
+   "id": "N70",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 70",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N71",
+   "group": "g1",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 71",
+   "next": "wait | review",
+   "deps": [
+    "N49"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "D"
+  },
+  {
+   "id": "N72",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 72",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "evidence": "merged #72",
+   "answers": [
+    "an-23"
+   ]
+  },
+  {
+   "id": "N73",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Plain title 73",
+   "next": "write it",
+   "deps": [
+    "N5",
+    "N18",
+    "N49"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival",
+   "evidence": "merged #73"
+  },
+  {
+   "id": "N74",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 74",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "evidence": "merged #74"
+  },
+  {
+   "id": "N75",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Docs <draft> & notes 75",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "forge": [
+    "fo-42"
+   ]
+  },
+  {
+   "id": "N76",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 76",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 5,
+   "goal": "A"
+  },
+  {
+   "id": "N77",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 77",
+   "next": "",
+   "deps": [
+    "N36",
+    "N43"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N78",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 78",
+   "next": "",
+   "deps": [
+    "N48",
+    "N52",
+    "N64"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "answers": [
+    "an-16",
+    "an-38",
+    "an-42"
+   ]
+  },
+  {
+   "id": "N79",
+   "group": "g2",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Plain title 79",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "growth",
+   "consumers": 0,
+   "recurs": 1,
+   "evidence": "merged #79",
+   "answers": [
+    "an-2",
+    "an-20",
+    "an-33"
+   ]
+  },
+  {
+   "id": "N80",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 80",
+   "next": "wait | review",
+   "deps": [
+    "N4"
+   ],
+   "gain": 2,
+   "effort": 2
+  },
+  {
+   "id": "N81",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 81",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "due": "2026-10-09",
+   "consumers": 5,
+   "recurs": 2
+  },
+  {
+   "id": "N82",
+   "group": "g5",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 82",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival",
+   "units": 12,
+   "units_done": 9,
+   "units_from_forge": false,
+   "evidence": "merged #82",
+   "forge": [
+    "fo-14"
+   ]
+  },
+  {
+   "id": "N83",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 83",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "goal": "G",
+   "evidence": "merged #83"
+  },
+  {
+   "id": "N84",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 84",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 4
+  },
+  {
+   "id": "N85",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 85",
+   "next": "",
+   "deps": [
+    "N10",
+    "N11",
+    "N66"
+   ],
+   "gain": 2,
+   "effort": 3
+  },
+  {
+   "id": "N86",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 86",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "class": "survival",
+   "needs": {
+    "decision:d86": "pick one"
+   }
+  },
+  {
+   "id": "N87",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 87",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "survival",
+   "goal": "A"
+  },
+  {
+   "id": "N88",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 88",
+   "next": "",
+   "deps": [
+    "N17"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N89",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 89",
+   "next": "wait | review",
+   "deps": [
+    "N41"
+   ],
+   "gain": 4,
+   "effort": 5
+  },
+  {
+   "id": "N90",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "API \u2013 v2 90",
+   "next": "wait | review",
+   "deps": [
+    "N65"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-12-07",
+   "answers": [
+    "an-24",
+    "an-6"
+   ]
+  },
+  {
+   "id": "N91",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 91",
+   "next": "",
+   "deps": [
+    "N77"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": false
+  },
+  {
+   "id": "N92",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 92",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "class": "growth",
+   "evidence": "merged #92"
+  },
+  {
+   "id": "N93",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 93",
+   "next": "write it",
+   "deps": [
+    "N0"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N94",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 94",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "class": "growth"
+  },
+  {
+   "id": "N95",
+   "group": "g4",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 95",
+   "next": "wait | review",
+   "deps": [
+    "N1"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "class": "growth",
+   "units": 12,
+   "units_done": 6,
+   "units_from_forge": false,
+   "answers": [
+    "an-39"
+   ]
+  },
+  {
+   "id": "N96",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 96",
+   "next": "write it",
+   "deps": [
+    "N41"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "C",
+   "due": "2026-10-22"
+  },
+  {
+   "id": "N97",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Plain title 97",
+   "next": "",
+   "deps": [
+    "N6",
+    "N91",
+    "N95"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N98",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 98",
+   "next": "",
+   "deps": [
+    "N85"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "needs": {
+    "decision:d98": "pick one"
+   },
+   "needs_closed": [
+    {
+     "need": "operator:o98",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N99",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 99",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 2
+  },
+  {
+   "id": "N100",
+   "group": "g2",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 100",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "consumers": 5,
+   "recurs": 0,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N101",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 101",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "due": "2026-10-10"
+  },
+  {
+   "id": "N102",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 102",
+   "next": "write it",
+   "deps": [
+    "N19"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival",
+   "reports": [
+    "re-29"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N103",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 103",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "continuity",
+   "evidence": "merged #103"
+  },
+  {
+   "id": "N104",
+   "group": "g6",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 104",
+   "next": "",
+   "deps": [
+    "N1",
+    "N88",
+    "N97"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "growth",
+   "goal": "D"
+  },
+  {
+   "id": "N105",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 105",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "due": "2026-12-05"
+  },
+  {
+   "id": "N106",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 106",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "due": "2026-10-21",
+   "units": 12,
+   "units_done": 11,
+   "units_from_forge": true,
+   "needs": {
+    "decision:d106": "pick one"
+   }
+  },
+  {
+   "id": "N107",
+   "group": "g2",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 107",
+   "next": "wait | review",
+   "deps": [
+    "N50"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "growth",
+   "answers": [
+    "an-8"
+   ]
+  },
+  {
+   "id": "N108",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 108",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "class": "survival",
+   "goal": "F"
+  },
+  {
+   "id": "N109",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 109",
+   "next": "write it",
+   "deps": [
+    "N99"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "survival",
+   "reports": [
+    "re-46"
+   ]
+  },
+  {
+   "id": "N110",
+   "group": "g5",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 110",
+   "next": "",
+   "deps": [
+    "N39",
+    "N46"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N111",
+   "group": "g6",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 111",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "due": "2026-10-08"
+  },
+  {
+   "id": "N112",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 112",
+   "next": "write it",
+   "deps": [
+    "N19",
+    "N72",
+    "N109"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N113",
+   "group": "g1",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 113",
+   "next": "wait | review",
+   "deps": [
+    "N83",
+    "N112"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": false,
+   "answers": [
+    "an-26",
+    "an-39"
+   ]
+  },
+  {
+   "id": "N114",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 114",
+   "next": "",
+   "deps": [
+    "N37",
+    "N40",
+    "N60"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "evidence": "merged #114",
+   "forge": [
+    "fo-48"
+   ]
+  },
+  {
+   "id": "N115",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 115",
+   "next": "write it",
+   "deps": [
+    "N44"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "units": 12,
+   "units_done": 12,
+   "units_from_forge": false,
+   "answers": [
+    "an-10",
+    "an-27"
+   ]
+  },
+  {
+   "id": "N116",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 116",
+   "next": "",
+   "deps": [
+    "N41",
+    "N86"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N117",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 117",
+   "next": "wait | review",
+   "deps": [
+    "N1",
+    "N36",
+    "N43"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "evidence": "merged #117",
+   "answers": [
+    "an-1",
+    "an-32"
+   ]
+  },
+  {
+   "id": "N118",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 118",
+   "next": "wait | review",
+   "deps": [
+    "N59",
+    "N64",
+    "N84"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity"
+  },
+  {
+   "id": "N119",
+   "group": "g0",
+   "kind": "research",
+   "state": "planned",
+   "title": "API \u2013 v2 119",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3
+  },
+  {
+   "id": "N120",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 120",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "evidence": "merged #120"
+  },
+  {
+   "id": "N121",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 121",
+   "next": "write it",
+   "deps": [
+    "N6",
+    "N24",
+    "N109"
+   ],
+   "gain": 4,
+   "effort": 4
+  },
+  {
+   "id": "N122",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 122",
+   "next": "wait | review",
+   "deps": [
+    "N11"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "due": "2026-11-12",
+   "needs_closed": [
+    {
+     "need": "operator:o122",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #122",
+   "answers": [
+    "an-26"
+   ],
+   "forge": [
+    "fo-25"
+   ]
+  },
+  {
+   "id": "N123",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 123",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "class": "growth",
+   "evidence": "merged #123",
+   "reports": [
+    "re-30",
+    "re-35",
+    "re-44"
+   ],
+   "forge": [
+    "fo-6"
+   ]
+  },
+  {
+   "id": "N124",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 124",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "H",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N125",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 125",
+   "next": "wait | review",
+   "deps": [
+    "N27",
+    "N35",
+    "N121"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N126",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 126",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth",
+   "goal": "E",
+   "evidence": "merged #126"
+  },
+  {
+   "id": "N127",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 127",
+   "next": "",
+   "deps": [
+    "N19"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N128",
+   "group": "g2",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 128",
+   "next": "write it",
+   "deps": [
+    "N94"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "evidence": "merged #128"
+  },
+  {
+   "id": "N129",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 129",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "growth",
+   "consumers": 1,
+   "recurs": 2,
+   "reports": [
+    "re-27",
+    "re-50"
+   ]
+  },
+  {
+   "id": "N130",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 130",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "class": "growth",
+   "consumers": 3,
+   "recurs": 1,
+   "answers": [
+    "an-19",
+    "an-29",
+    "an-9"
+   ],
+   "reports": [
+    "re-1",
+    "re-39"
+   ]
+  },
+  {
+   "id": "N131",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 131",
+   "next": "wait | review",
+   "deps": [
+    "N123"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "needs": {
+    "decision:d131": "pick one"
+   }
+  },
+  {
+   "id": "N132",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 132",
+   "next": "",
+   "deps": [
+    "N34",
+    "N58",
+    "N70"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "growth",
+   "goal": "I",
+   "due": "2026-10-15",
+   "answers": [
+    "an-12"
+   ]
+  },
+  {
+   "id": "N133",
+   "group": "g0",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Plain title 133",
+   "next": "",
+   "deps": [
+    "N51",
+    "N71",
+    "N123"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "evidence": "merged #133"
+  },
+  {
+   "id": "N134",
+   "group": "g1",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 134",
+   "next": "write it",
+   "deps": [
+    "N2"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "survival",
+   "due": "2026-12-22",
+   "evidence": "merged #134"
+  },
+  {
+   "id": "N135",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 135",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "goal": "A",
+   "weight": 0.5
+  },
+  {
+   "id": "N136",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 136",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "continuity",
+   "consumers": 2,
+   "recurs": 2
+  },
+  {
+   "id": "N137",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 137",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "evidence": "merged #137"
+  },
+  {
+   "id": "N138",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "Docs <draft> & notes 138",
+   "next": "",
+   "deps": [
+    "N61"
+   ],
+   "gain": 4,
+   "effort": 5
+  },
+  {
+   "id": "N139",
+   "group": "g6",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "API \u2013 v2 139",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "growth",
+   "evidence": "merged #139"
+  },
+  {
+   "id": "N140",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 140",
+   "next": "write it",
+   "deps": [
+    "N17",
+    "N53",
+    "N80"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N141",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 141",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-12-28"
+  },
+  {
+   "id": "N142",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "API \u2013 v2 142",
+   "next": "wait | review",
+   "deps": [
+    "N2",
+    "N42"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N143",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 143",
+   "next": "write it",
+   "deps": [
+    "N5",
+    "N69",
+    "N118"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N144",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 144",
+   "next": "",
+   "deps": [
+    "N63",
+    "N128"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival",
+   "goal": "D",
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": false,
+   "needs": {
+    "decision:d144": "pick one"
+   },
+   "evidence": "merged #144"
+  },
+  {
+   "id": "N145",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "API \u2013 v2 145",
+   "next": "",
+   "deps": [
+    "N132"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity",
+   "due": "2026-11-11",
+   "consumers": 3,
+   "recurs": 2
+  },
+  {
+   "id": "N146",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 146",
+   "next": "",
+   "deps": [
+    "N111"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "evidence": "merged #146"
+  },
+  {
+   "id": "N147",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 147",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "survival",
+   "evidence": "merged #147"
+  },
+  {
+   "id": "N148",
+   "group": "g1",
+   "kind": "research",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 148",
+   "next": "write it",
+   "deps": [
+    "N50",
+    "N87",
+    "N108"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "survival",
+   "needs": {
+    "decision:d148": "pick one"
+   }
+  },
+  {
+   "id": "N149",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 149",
+   "next": "wait | review",
+   "deps": [
+    "N43"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "forge": [
+    "fo-34"
+   ]
+  },
+  {
+   "id": "N150",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 150",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "class": "survival",
+   "goal": "D",
+   "answers": [
+    "an-46"
+   ],
+   "forge": [
+    "fo-28"
+   ]
+  },
+  {
+   "id": "N151",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 151",
+   "next": "write it",
+   "deps": [
+    "N99"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "answers": [
+    "an-14",
+    "an-31",
+    "an-47"
+   ]
+  },
+  {
+   "id": "N152",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 152",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "goal": "H"
+  },
+  {
+   "id": "N153",
+   "group": "g6",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 153",
+   "next": "wait | review",
+   "deps": [
+    "N11",
+    "N69",
+    "N82"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "needs": {
+    "decision:d153": "pick one"
+   }
+  },
+  {
+   "id": "N154",
+   "group": "g0",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 154",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival",
+   "evidence": "merged #154"
+  },
+  {
+   "id": "N155",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "API \u2013 v2 155",
+   "next": "",
+   "deps": [
+    "N59",
+    "N150"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-10-17",
+   "evidence": "merged #155"
+  },
+  {
+   "id": "N156",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 156",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "evidence": "merged #156"
+  },
+  {
+   "id": "N157",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 157",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "continuity"
+  },
+  {
+   "id": "N158",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 158",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N159",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 159",
+   "next": "",
+   "deps": [
+    "N16",
+    "N18",
+    "N132"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "goal": "J",
+   "reports": [
+    "re-2"
+   ]
+  },
+  {
+   "id": "N160",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 160",
+   "next": "wait | review",
+   "deps": [
+    "N3",
+    "N152"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "survival"
+  },
+  {
+   "id": "N161",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "Docs <draft> & notes 161",
+   "next": "write it",
+   "deps": [
+    "N74",
+    "N79",
+    "N127"
+   ],
+   "gain": 5,
+   "effort": 3
+  },
+  {
+   "id": "N162",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 162",
+   "next": "wait | review",
+   "deps": [
+    "N18",
+    "N62",
+    "N105"
+   ],
+   "gain": 2,
+   "effort": 1
+  },
+  {
+   "id": "N163",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 163",
+   "next": "write it",
+   "deps": [
+    "N25",
+    "N135",
+    "N149"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "growth",
+   "weight": 2.25
+  },
+  {
+   "id": "N164",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 164",
+   "next": "write it",
+   "deps": [
+    "N70",
+    "N147"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity"
+  },
+  {
+   "id": "N165",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 165",
+   "next": "",
+   "deps": [
+    "N75"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "units": 12,
+   "units_done": 10,
+   "units_from_forge": true,
+   "evidence": "merged #165"
+  },
+  {
+   "id": "N166",
+   "group": "g5",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 166",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 5,
+   "class": "survival",
+   "needs": {
+    "decision:d166": "pick one"
+   },
+   "reports": [
+    "re-26",
+    "re-3"
+   ],
+   "forge": [
+    "fo-1",
+    "fo-2",
+    "fo-21"
+   ]
+  },
+  {
+   "id": "N167",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 167",
+   "next": "write it",
+   "deps": [
+    "N23",
+    "N138",
+    "N147"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N168",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 168",
+   "next": "write it",
+   "deps": [
+    "N37"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "goal": "B",
+   "evidence": "merged #168"
+  },
+  {
+   "id": "N169",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "API \u2013 v2 169",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "consumers": 4,
+   "recurs": 0,
+   "needs_closed": [
+    {
+     "need": "operator:o169",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N170",
+   "group": "g2",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 170",
+   "next": "wait | review",
+   "deps": [
+    "N51"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "goal": "J",
+   "needs": {
+    "decision:d170": "pick one"
+   }
+  },
+  {
+   "id": "N171",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 171",
+   "next": "",
+   "deps": [
+    "N130"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity"
+  },
+  {
+   "id": "N172",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 172",
+   "next": "write it",
+   "deps": [
+    "N101"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "needs_closed": [
+    {
+     "need": "operator:o172",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #172"
+  },
+  {
+   "id": "N173",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 173",
+   "next": "",
+   "deps": [
+    "N119"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N174",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 174",
+   "next": "wait | review",
+   "deps": [
+    "N48"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "A",
+   "due": "2026-11-14",
+   "answers": [
+    "an-24"
+   ]
+  },
+  {
+   "id": "N175",
+   "group": "g0",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 175",
+   "next": "",
+   "deps": [
+    "N65",
+    "N74"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "continuity",
+   "reports": [
+    "re-22",
+    "re-32",
+    "re-48"
+   ]
+  },
+  {
+   "id": "N176",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 176",
+   "next": "wait | review",
+   "deps": [
+    "N133"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "survival",
+   "evidence": "merged #176"
+  },
+  {
+   "id": "N177",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 177",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth",
+   "due": "2026-12-18",
+   "needs": {
+    "decision:d177": "pick one"
+   },
+   "evidence": "merged #177",
+   "reports": [
+    "re-1",
+    "re-8"
+   ]
+  },
+  {
+   "id": "N178",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 178",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "due": "2026-10-23"
+  },
+  {
+   "id": "N179",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 179",
+   "next": "write it",
+   "deps": [
+    "N45"
+   ],
+   "gain": 1,
+   "effort": 4
+  },
+  {
+   "id": "N180",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 180",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "answers": [
+    "an-1"
+   ],
+   "forge": [
+    "fo-49"
+   ]
+  },
+  {
+   "id": "N181",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 181",
+   "next": "",
+   "deps": [
+    "N73"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "evidence": "merged #181",
+   "answers": [
+    "an-12",
+    "an-37",
+    "an-44"
+   ],
+   "reports": [
+    "re-4"
+   ]
+  },
+  {
+   "id": "N182",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 182",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "class": "continuity",
+   "evidence": "merged #182"
+  },
+  {
+   "id": "N183",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 183",
+   "next": "wait | review",
+   "deps": [
+    "N75",
+    "N93",
+    "N95"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N184",
+   "group": "g2",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 184",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "goal": "C",
+   "needs": {
+    "decision:d184": "pick one"
+   },
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N185",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 185",
+   "next": "",
+   "deps": [
+    "N20"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": false
+  },
+  {
+   "id": "N186",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 186",
+   "next": "wait | review",
+   "deps": [
+    "N60"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "answers": [
+    "an-12"
+   ]
+  },
+  {
+   "id": "N187",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Docs <draft> & notes 187",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "consumers": 6,
+   "recurs": 0
+  },
+  {
+   "id": "N188",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 188",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "class": "continuity",
+   "evidence": "merged #188",
+   "reports": [
+    "re-45"
+   ]
+  },
+  {
+   "id": "N189",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 189",
+   "next": "",
+   "deps": [
+    "N57",
+    "N99"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "evidence": "merged #189"
+  },
+  {
+   "id": "N190",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 190",
+   "next": "wait | review",
+   "deps": [
+    "N45",
+    "N52",
+    "N99"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "survival",
+   "goal": "F",
+   "due": "2026-10-08",
+   "reports": [
+    "re-26",
+    "re-36",
+    "re-46"
+   ]
+  },
+  {
+   "id": "N191",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "API \u2013 v2 191",
+   "next": "wait | review",
+   "deps": [
+    "N56",
+    "N92"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival"
+  },
+  {
+   "id": "N192",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 192",
+   "next": "wait | review",
+   "deps": [
+    "N71",
+    "N190"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "goal": "H"
+  },
+  {
+   "id": "N193",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "API \u2013 v2 193",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N194",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 194",
+   "next": "write it",
+   "deps": [
+    "N182"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N195",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 195",
+   "next": "wait | review",
+   "deps": [
+    "N22",
+    "N37"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity",
+   "due": "2026-12-10"
+  },
+  {
+   "id": "N196",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 196",
+   "next": "write it",
+   "deps": [
+    "N4"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "survival",
+   "goal": "I",
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": false
+  },
+  {
+   "id": "N197",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 197",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "consumers": 6,
+   "recurs": 0
+  },
+  {
+   "id": "N198",
+   "group": "g2",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 198",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "survival",
+   "goal": "F",
+   "needs_closed": [
+    {
+     "need": "operator:o198",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N199",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 199",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "due": "2026-12-20",
+   "answers": [
+    "an-17"
+   ]
+  },
+  {
+   "id": "N200",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 200",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "consumers": 1,
+   "recurs": 1
+  },
+  {
+   "id": "N201",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "API \u2013 v2 201",
+   "next": "",
+   "deps": [
+    "N178",
+    "N192",
+    "N193"
+   ],
+   "gain": 3,
+   "effort": 5
+  },
+  {
+   "id": "N202",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 202",
+   "next": "",
+   "deps": [
+    "N32",
+    "N44",
+    "N186"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "growth",
+   "due": "2026-11-22",
+   "evidence": "merged #202"
+  },
+  {
+   "id": "N203",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Docs <draft> & notes 203",
+   "next": "write it",
+   "deps": [
+    "N112",
+    "N116",
+    "N172"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "needs": {
+    "decision:d203": "pick one"
+   }
+  },
+  {
+   "id": "N204",
+   "group": "g1",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 204",
+   "next": "write it",
+   "deps": [
+    "N60",
+    "N88",
+    "N182"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "goal": "D",
+   "due": "2026-11-19",
+   "answers": [
+    "an-13",
+    "an-23"
+   ]
+  },
+  {
+   "id": "N205",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 205",
+   "next": "",
+   "deps": [
+    "N21"
+   ],
+   "gain": 2,
+   "effort": 3
+  },
+  {
+   "id": "N206",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 206",
+   "next": "wait | review",
+   "deps": [
+    "N111",
+    "N160",
+    "N175"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "forge": [
+    "fo-38"
+   ]
+  },
+  {
+   "id": "N207",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 207",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N208",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 208",
+   "next": "write it",
+   "deps": [
+    "N16",
+    "N107"
+   ],
+   "gain": 3,
+   "effort": 5
+  },
+  {
+   "id": "N209",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 209",
+   "next": "",
+   "deps": [
+    "N76",
+    "N85"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "evidence": "merged #209"
+  },
+  {
+   "id": "N210",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 210",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N211",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 211",
+   "next": "write it",
+   "deps": [
+    "N54",
+    "N111"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "consumers": 0,
+   "recurs": 1,
+   "answers": [
+    "an-30",
+    "an-36"
+   ]
+  },
+  {
+   "id": "N212",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 212",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "weight": 2.25
+  },
+  {
+   "id": "N213",
+   "group": "g3",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 213",
+   "next": "write it",
+   "deps": [
+    "N0"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N214",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 214",
+   "next": "",
+   "deps": [
+    "N192"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "continuity",
+   "consumers": 2,
+   "recurs": 1
+  },
+  {
+   "id": "N215",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 215",
+   "next": "",
+   "deps": [
+    "N4"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "reports": [
+    "re-17",
+    "re-48"
+   ]
+  },
+  {
+   "id": "N216",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 216",
+   "next": "",
+   "deps": [
+    "N198"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "class": "survival",
+   "due": "2026-11-13",
+   "consumers": 3,
+   "recurs": 2
+  },
+  {
+   "id": "N217",
+   "group": "g0",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 217",
+   "next": "",
+   "deps": [
+    "N64"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "consumers": 4,
+   "recurs": 2,
+   "forge": [
+    "fo-30",
+    "fo-39"
+   ]
+  },
+  {
+   "id": "N218",
+   "group": "g1",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 218",
+   "next": "wait | review",
+   "deps": [
+    "N115",
+    "N184"
+   ],
+   "gain": 4,
+   "effort": 5
+  },
+  {
+   "id": "N219",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 219",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-10-03"
+  },
+  {
+   "id": "N220",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 220",
+   "next": "",
+   "deps": [
+    "N203"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "goal": "G",
+   "due": "2026-11-11"
+  },
+  {
+   "id": "N221",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 221",
+   "next": "",
+   "deps": [
+    "N22"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "goal": "E"
+  },
+  {
+   "id": "N222",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 222",
+   "next": "wait | review",
+   "deps": [
+    "N84"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "due": "2026-12-01",
+   "evidence": "merged #222"
+  },
+  {
+   "id": "N223",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 223",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 5
+  },
+  {
+   "id": "N224",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "API \u2013 v2 224",
+   "next": "write it",
+   "deps": [
+    "N20",
+    "N28"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "evidence": "merged #224"
+  },
+  {
+   "id": "N225",
+   "group": "g1",
+   "kind": "research",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 225",
+   "next": "wait | review",
+   "deps": [
+    "N19",
+    "N53",
+    "N54"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N226",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 226",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "continuity",
+   "consumers": 5,
+   "recurs": 0
+  },
+  {
+   "id": "N227",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 227",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "survival",
+   "forge": [
+    "fo-17",
+    "fo-29"
+   ]
+  },
+  {
+   "id": "N228",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 228",
+   "next": "",
+   "deps": [
+    "N95",
+    "N102"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "due": "2026-12-08",
+   "needs": {
+    "decision:d228": "pick one"
+   }
+  },
+  {
+   "id": "N229",
+   "group": "g5",
+   "kind": "research",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 229",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N230",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 230",
+   "next": "wait | review",
+   "deps": [
+    "N50",
+    "N100",
+    "N115"
+   ],
+   "gain": 5,
+   "effort": 5
+  },
+  {
+   "id": "N231",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 231",
+   "next": "write it",
+   "deps": [
+    "N154",
+    "N216"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "evidence": "merged #231"
+  },
+  {
+   "id": "N232",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 232",
+   "next": "",
+   "deps": [
+    "N143"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-10-13"
+  },
+  {
+   "id": "N233",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 233",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 1
+  },
+  {
+   "id": "N234",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 234",
+   "next": "wait | review",
+   "deps": [
+    "N89"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity",
+   "due": "2026-11-08"
+  },
+  {
+   "id": "N235",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 235",
+   "next": "write it",
+   "deps": [
+    "N69",
+    "N107",
+    "N193"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "N236",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 236",
+   "next": "wait | review",
+   "deps": [
+    "N135"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "survival",
+   "due": "2026-10-26"
+  },
+  {
+   "id": "N237",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 237",
+   "next": "write it",
+   "deps": [
+    "N98",
+    "N168",
+    "N224"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "goal": "D"
+  },
+  {
+   "id": "N238",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Plain title 238",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "growth"
+  },
+  {
+   "id": "N239",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 239",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "goal": "E",
+   "due": "2026-12-18",
+   "needs_closed": [
+    {
+     "need": "operator:o239",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "answers": [
+    "an-19"
+   ]
+  },
+  {
+   "id": "N240",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 240",
+   "next": "",
+   "deps": [
+    "N123",
+    "N191"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "forge": [
+    "fo-19",
+    "fo-21"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N241",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 241",
+   "next": "",
+   "deps": [
+    "N70"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth",
+   "goal": "A"
+  },
+  {
+   "id": "N242",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 242",
+   "next": "",
+   "deps": [
+    "N207"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity"
+  },
+  {
+   "id": "N243",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "API \u2013 v2 243",
+   "next": "wait | review",
+   "deps": [
+    "N52",
+    "N224"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "due": "2026-12-10"
+  },
+  {
+   "id": "N244",
+   "group": "g6",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "API \u2013 v2 244",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "consumers": 1,
+   "recurs": 1
+  },
+  {
+   "id": "N245",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 245",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N246",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 246",
+   "next": "",
+   "deps": [
+    "N196"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "continuity",
+   "needs": {
+    "decision:d246": "pick one"
+   },
+   "weight": 0.5
+  },
+  {
+   "id": "N247",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 247",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "class": "survival",
+   "consumers": 4,
+   "recurs": 2,
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": true
+  },
+  {
+   "id": "N248",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 248",
+   "next": "",
+   "deps": [
+    "N15",
+    "N184",
+    "N209"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "due": "2026-11-01",
+   "reports": [
+    "re-47"
+   ]
+  },
+  {
+   "id": "N249",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 249",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "class": "continuity"
+  },
+  {
+   "id": "N250",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 250",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "goal": "B"
+  },
+  {
+   "id": "N251",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 251",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "due": "2026-12-27",
+   "evidence": "merged #251"
+  },
+  {
+   "id": "N252",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 252",
+   "next": "write it",
+   "deps": [
+    "N137",
+    "N231",
+    "N236"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "survival",
+   "evidence": "merged #252"
+  },
+  {
+   "id": "N253",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 253",
+   "next": "write it",
+   "deps": [
+    "N159",
+    "N162",
+    "N173"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "needs": {
+    "decision:d253": "pick one"
+   }
+  },
+  {
+   "id": "N254",
+   "group": "g2",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "API \u2013 v2 254",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-10-06",
+   "consumers": 3,
+   "recurs": 0,
+   "needs_closed": [
+    {
+     "need": "operator:o254",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N255",
+   "group": "g3",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Plain title 255",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N256",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 256",
+   "next": "write it",
+   "deps": [
+    "N61",
+    "N107",
+    "N160"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "needs_closed": [
+    {
+     "need": "operator:o256",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N257",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 257",
+   "next": "",
+   "deps": [
+    "N42",
+    "N86",
+    "N169"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:d257": "pick one"
+   }
+  },
+  {
+   "id": "N258",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 258",
+   "next": "wait | review",
+   "deps": [
+    "N98",
+    "N143",
+    "N173"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "continuity",
+   "reports": [
+    "re-38"
+   ]
+  },
+  {
+   "id": "N259",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 259",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "survival",
+   "consumers": 4,
+   "recurs": 2,
+   "needs": {
+    "decision:d259": "pick one"
+   }
+  },
+  {
+   "id": "N260",
+   "group": "g1",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 260",
+   "next": "",
+   "deps": [
+    "N130"
+   ],
+   "gain": 1,
+   "effort": 2
+  },
+  {
+   "id": "N261",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 261",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "goal": "I",
+   "units": 12,
+   "units_done": 1,
+   "units_from_forge": false
+  },
+  {
+   "id": "N262",
+   "group": "g3",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "API \u2013 v2 262",
+   "next": "write it",
+   "deps": [
+    "N115",
+    "N206",
+    "N230"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "growth",
+   "goal": "H",
+   "needs_closed": [
+    {
+     "need": "operator:o262",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #262",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N263",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 263",
+   "next": "wait | review",
+   "deps": [
+    "N238"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival"
+  },
+  {
+   "id": "N264",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 264",
+   "next": "",
+   "deps": [
+    "N212"
+   ],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N265",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 265",
+   "next": "",
+   "deps": [
+    "N238",
+    "N240"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "goal": "A",
+   "needs_closed": [
+    {
+     "need": "operator:o265",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #265",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N266",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 266",
+   "next": "",
+   "deps": [
+    "N50"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "evidence": "merged #266"
+  },
+  {
+   "id": "N267",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 267",
+   "next": "wait | review",
+   "deps": [
+    "N187"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival",
+   "goal": "I"
+  },
+  {
+   "id": "N268",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 268",
+   "next": "wait | review",
+   "deps": [
+    "N126",
+    "N153"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "goal": "A",
+   "due": "2026-10-13"
+  },
+  {
+   "id": "N269",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 269",
+   "next": "",
+   "deps": [
+    "N148"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "continuity",
+   "consumers": 1,
+   "recurs": 2,
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": true
+  },
+  {
+   "id": "N270",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "Docs <draft> & notes 270",
+   "next": "",
+   "deps": [
+    "N2",
+    "N205"
+   ],
+   "gain": 5,
+   "effort": 5
+  },
+  {
+   "id": "N271",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 271",
+   "next": "",
+   "deps": [
+    "N155"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "units": 12,
+   "units_done": 10,
+   "units_from_forge": true,
+   "forge": [
+    "fo-36",
+    "fo-50"
+   ],
+   "weight": 1e-05
+  },
+  {
+   "id": "N272",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "API \u2013 v2 272",
+   "next": "wait | review",
+   "deps": [
+    "N242"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "growth",
+   "reports": [
+    "re-31",
+    "re-45"
+   ]
+  },
+  {
+   "id": "N273",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 273",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity"
+  },
+  {
+   "id": "N274",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 274",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "growth",
+   "goal": "C",
+   "evidence": "merged #274",
+   "reports": [
+    "re-16",
+    "re-28"
+   ]
+  },
+  {
+   "id": "N275",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 275",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity"
+  },
+  {
+   "id": "N276",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 276",
+   "next": "wait | review",
+   "deps": [
+    "N152",
+    "N183",
+    "N266"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "survival",
+   "reports": [
+    "re-26",
+    "re-40",
+    "re-48"
+   ]
+  },
+  {
+   "id": "N277",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 277",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "due": "2026-10-08",
+   "forge": [
+    "fo-1",
+    "fo-39",
+    "fo-44"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N278",
+   "group": "g5",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 278",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 3,
+   "class": "continuity"
+  },
+  {
+   "id": "N279",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 279",
+   "next": "write it",
+   "deps": [
+    "N166"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "growth",
+   "needs": {
+    "decision:d279": "pick one"
+   }
+  },
+  {
+   "id": "N280",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "API \u2013 v2 280",
+   "next": "wait | review",
+   "deps": [
+    "N195",
+    "N268"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth",
+   "goal": "G",
+   "consumers": 2,
+   "recurs": 1
+  },
+  {
+   "id": "N281",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 281",
+   "next": "wait | review",
+   "deps": [
+    "N231"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "G",
+   "needs": {
+    "decision:d281": "pick one"
+   }
+  },
+  {
+   "id": "N282",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 282",
+   "next": "write it",
+   "deps": [
+    "N208"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "answers": [
+    "an-21",
+    "an-4",
+    "an-43"
+   ],
+   "reports": [
+    "re-23",
+    "re-42"
+   ]
+  },
+  {
+   "id": "N283",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Docs <draft> & notes 283",
+   "next": "wait | review",
+   "deps": [
+    "N252"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "survival",
+   "needs": {
+    "decision:d283": "pick one"
+   }
+  },
+  {
+   "id": "N284",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 284",
+   "next": "wait | review",
+   "deps": [
+    "N250"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "reports": [
+    "re-38",
+    "re-42"
+   ]
+  },
+  {
+   "id": "N285",
+   "group": "g5",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 285",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "class": "growth",
+   "goal": "A",
+   "weight": 1e-05
+  },
+  {
+   "id": "N286",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 286",
+   "next": "write it",
+   "deps": [
+    "N275"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N287",
+   "group": "g0",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 287",
+   "next": "",
+   "deps": [
+    "N79"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "growth",
+   "evidence": "merged #287"
+  },
+  {
+   "id": "N288",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 288",
+   "next": "write it",
+   "deps": [
+    "N1"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "units": 12,
+   "units_done": 5,
+   "units_from_forge": true
+  },
+  {
+   "id": "N289",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 289",
+   "next": "",
+   "deps": [
+    "N243"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "growth",
+   "evidence": "merged #289",
+   "answers": [
+    "an-18",
+    "an-29",
+    "an-5"
+   ]
+  },
+  {
+   "id": "N290",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 290",
+   "next": "",
+   "deps": [
+    "N156"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "growth",
+   "goal": "G",
+   "consumers": 6,
+   "recurs": 1
+  },
+  {
+   "id": "N291",
+   "group": "g4",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 291",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "A",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N292",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 292",
+   "next": "write it",
+   "deps": [
+    "N62"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "goal": "J",
+   "due": "2026-10-18",
+   "consumers": 1,
+   "recurs": 0,
+   "needs": {
+    "decision:d292": "pick one"
+   }
+  },
+  {
+   "id": "N293",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 293",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity",
+   "due": "2026-10-23",
+   "needs": {
+    "decision:d293": "pick one"
+   }
+  },
+  {
+   "id": "N294",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 294",
+   "next": "",
+   "deps": [
+    "N49",
+    "N159"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "needs_closed": [
+    {
+     "need": "operator:o294",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "answers": [
+    "an-33",
+    "an-44"
+   ]
+  },
+  {
+   "id": "N295",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 295",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "goal": "D",
+   "due": "2026-11-16",
+   "evidence": "merged #295"
+  },
+  {
+   "id": "N296",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "Docs <draft> & notes 296",
+   "next": "write it",
+   "deps": [
+    "N98",
+    "N172",
+    "N223"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "evidence": "merged #296",
+   "answers": [
+    "an-42",
+    "an-43"
+   ]
+  },
+  {
+   "id": "N297",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 297",
+   "next": "wait | review",
+   "deps": [
+    "N101",
+    "N108",
+    "N283"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "forge": [
+    "fo-45"
+   ]
+  },
+  {
+   "id": "N298",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 298",
+   "next": "wait | review",
+   "deps": [
+    "N114",
+    "N236"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N299",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 299",
+   "next": "",
+   "deps": [
+    "N176"
+   ],
+   "gain": 2,
+   "effort": 5
+  },
+  {
+   "id": "N300",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 300",
+   "next": "wait | review",
+   "deps": [
+    "N244"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity",
+   "due": "2026-11-03",
+   "units": 12,
+   "units_done": 9,
+   "units_from_forge": false
+  },
+  {
+   "id": "N301",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "API \u2013 v2 301",
+   "next": "wait | review",
+   "deps": [
+    "N227"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "goal": "D",
+   "due": "2026-10-27",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N302",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 302",
+   "next": "write it",
+   "deps": [
+    "N145"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "evidence": "merged #302"
+  },
+  {
+   "id": "N303",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 303",
+   "next": "write it",
+   "deps": [
+    "N226"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N304",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 304",
+   "next": "write it",
+   "deps": [
+    "N26",
+    "N183"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "needs": {
+    "decision:d304": "pick one"
+   },
+   "answers": [
+    "an-40",
+    "an-41"
+   ]
+  },
+  {
+   "id": "N305",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 305",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "due": "2026-11-24",
+   "forge": [
+    "fo-1"
+   ]
+  },
+  {
+   "id": "N306",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 306",
+   "next": "wait | review",
+   "deps": [
+    "N79"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "continuity",
+   "needs": {
+    "decision:d306": "pick one"
+   }
+  },
+  {
+   "id": "N307",
+   "group": "g6",
+   "kind": "research",
+   "state": "planned",
+   "title": "Docs <draft> & notes 307",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "goal": "G",
+   "due": "2026-12-14"
+  },
+  {
+   "id": "N308",
+   "group": "g0",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 308",
+   "next": "wait | review",
+   "deps": [
+    "N36"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N309",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 309",
+   "next": "write it",
+   "deps": [
+    "N20",
+    "N154"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "consumers": 0,
+   "recurs": 0,
+   "evidence": "merged #309",
+   "reports": [
+    "re-34",
+    "re-48"
+   ]
+  },
+  {
+   "id": "N310",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 310",
+   "next": "wait | review",
+   "deps": [
+    "N64"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "class": "growth",
+   "units": 12,
+   "units_done": 12,
+   "units_from_forge": false,
+   "reports": [
+    "re-1",
+    "re-40",
+    "re-46"
+   ]
+  },
+  {
+   "id": "N311",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 311",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "answers": [
+    "an-1",
+    "an-14"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N312",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 312",
+   "next": "",
+   "deps": [
+    "N4"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival",
+   "goal": "B",
+   "evidence": "merged #312"
+  },
+  {
+   "id": "N313",
+   "group": "g5",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 313",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "forge": [
+    "fo-12",
+    "fo-39",
+    "fo-7"
+   ]
+  },
+  {
+   "id": "N314",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 314",
+   "next": "",
+   "deps": [
+    "N14",
+    "N98",
+    "N234"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-12-13",
+   "evidence": "merged #314"
+  },
+  {
+   "id": "N315",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 315",
+   "next": "",
+   "deps": [
+    "N97",
+    "N150",
+    "N234"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "consumers": 3,
+   "recurs": 2,
+   "evidence": "merged #315"
+  },
+  {
+   "id": "N316",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 316",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 4,
+   "goal": "C",
+   "evidence": "merged #316"
+  },
+  {
+   "id": "N317",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 317",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N318",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 318",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "goal": "C",
+   "evidence": "merged #318"
+  },
+  {
+   "id": "N319",
+   "group": "g4",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 319",
+   "next": "write it",
+   "deps": [
+    "N64",
+    "N82",
+    "N268"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "due": "2026-11-19",
+   "needs_closed": [
+    {
+     "need": "operator:o319",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N320",
+   "group": "g5",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 320",
+   "next": "",
+   "deps": [
+    "N148",
+    "N189",
+    "N218"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "due": "2026-12-01",
+   "weight": 1e-05
+  },
+  {
+   "id": "N321",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 321",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth",
+   "evidence": "merged #321"
+  },
+  {
+   "id": "N322",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 322",
+   "next": "wait | review",
+   "deps": [
+    "N296"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "due": "2026-12-07",
+   "evidence": "merged #322"
+  },
+  {
+   "id": "N323",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 323",
+   "next": "write it",
+   "deps": [
+    "N127",
+    "N193"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N324",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 324",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "due": "2026-11-07"
+  },
+  {
+   "id": "N325",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 325",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 4,
+   "needs": {
+    "decision:d325": "pick one"
+   }
+  },
+  {
+   "id": "N326",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 326",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "class": "continuity",
+   "evidence": "merged #326"
+  },
+  {
+   "id": "N327",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 327",
+   "next": "",
+   "deps": [
+    "N202"
+   ],
+   "gain": 5,
+   "effort": 1
+  },
+  {
+   "id": "N328",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 328",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N329",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 329",
+   "next": "write it",
+   "deps": [
+    "N224"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "goal": "J"
+  },
+  {
+   "id": "N330",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 330",
+   "next": "",
+   "deps": [
+    "N301",
+    "N303"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-11-15"
+  },
+  {
+   "id": "N331",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 331",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "survival",
+   "due": "2026-11-06"
+  },
+  {
+   "id": "N332",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 332",
+   "next": "write it",
+   "deps": [
+    "N131"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth",
+   "evidence": "merged #332",
+   "reports": [
+    "re-22",
+    "re-47"
+   ]
+  },
+  {
+   "id": "N333",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 333",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-11-02",
+   "consumers": 3,
+   "recurs": 1,
+   "evidence": "merged #333"
+  },
+  {
+   "id": "N334",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 334",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "reports": [
+    "re-41",
+    "re-44",
+    "re-5"
+   ]
+  },
+  {
+   "id": "N335",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 335",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "needs": {
+    "decision:d335": "pick one"
+   },
+   "evidence": "merged #335"
+  },
+  {
+   "id": "N336",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 336",
+   "next": "",
+   "deps": [
+    "N206"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity",
+   "goal": "D"
+  },
+  {
+   "id": "N337",
+   "group": "g1",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 337",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N338",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 338",
+   "next": "wait | review",
+   "deps": [
+    "N195",
+    "N322"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "growth",
+   "goal": "F"
+  },
+  {
+   "id": "N339",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 339",
+   "next": "write it",
+   "deps": [
+    "N90",
+    "N132"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "reports": [
+    "re-29",
+    "re-34",
+    "re-46"
+   ]
+  },
+  {
+   "id": "N340",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 340",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N341",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 341",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "class": "continuity",
+   "evidence": "merged #341"
+  },
+  {
+   "id": "N342",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 342",
+   "next": "write it",
+   "deps": [
+    "N45",
+    "N65",
+    "N138"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": true
+  },
+  {
+   "id": "N343",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 343",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "survival",
+   "evidence": "merged #343",
+   "forge": [
+    "fo-30",
+    "fo-40",
+    "fo-41"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N344",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 344",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "needs": {
+    "decision:d344": "pick one"
+   }
+  },
+  {
+   "id": "N345",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 345",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N346",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 346",
+   "next": "wait | review",
+   "deps": [
+    "N149"
+   ],
+   "gain": 1,
+   "effort": 3
+  },
+  {
+   "id": "N347",
+   "group": "g4",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Plain title 347",
+   "next": "write it",
+   "deps": [
+    "N242"
+   ],
+   "gain": 2,
+   "effort": 3
+  },
+  {
+   "id": "N348",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 348",
+   "next": "wait | review",
+   "deps": [
+    "N104",
+    "N181"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": true,
+   "evidence": "merged #348",
+   "weight": 1e-05
+  },
+  {
+   "id": "N349",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 349",
+   "next": "write it",
+   "deps": [
+    "N17",
+    "N186"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "reports": [
+    "re-19",
+    "re-28"
+   ]
+  },
+  {
+   "id": "N350",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 350",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "answers": [
+    "an-35",
+    "an-5"
+   ]
+  },
+  {
+   "id": "N351",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 351",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "goal": "I",
+   "evidence": "merged #351"
+  },
+  {
+   "id": "N352",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 352",
+   "next": "wait | review",
+   "deps": [
+    "N27",
+    "N52",
+    "N137"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "growth",
+   "needs": {
+    "decision:d352": "pick one"
+   }
+  },
+  {
+   "id": "N353",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 353",
+   "next": "wait | review",
+   "deps": [
+    "N152",
+    "N224"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "growth",
+   "needs": {
+    "decision:d353": "pick one"
+   },
+   "reports": [
+    "re-28"
+   ]
+  },
+  {
+   "id": "N354",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "API \u2013 v2 354",
+   "next": "wait | review",
+   "deps": [
+    "N122"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N355",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 355",
+   "next": "",
+   "deps": [
+    "N80",
+    "N336"
+   ],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N356",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 356",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N357",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 357",
+   "next": "",
+   "deps": [
+    "N177"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival",
+   "reports": [
+    "re-7"
+   ]
+  },
+  {
+   "id": "N358",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 358",
+   "next": "wait | review",
+   "deps": [
+    "N74",
+    "N349"
+   ],
+   "gain": 3,
+   "effort": 3
+  },
+  {
+   "id": "N359",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 359",
+   "next": "wait | review",
+   "deps": [
+    "N168",
+    "N244"
+   ],
+   "gain": 4,
+   "effort": 3
+  },
+  {
+   "id": "N360",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 360",
+   "next": "write it",
+   "deps": [
+    "N304"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "due": "2026-11-28"
+  },
+  {
+   "id": "N361",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 361",
+   "next": "wait | review",
+   "deps": [
+    "N334"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival",
+   "evidence": "merged #361"
+  },
+  {
+   "id": "N362",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 362",
+   "next": "write it",
+   "deps": [
+    "N145"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": true,
+   "evidence": "merged #362"
+  },
+  {
+   "id": "N363",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 363",
+   "next": "",
+   "deps": [
+    "N303"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "class": "growth",
+   "answers": [
+    "an-23",
+    "an-7"
+   ],
+   "reports": [
+    "re-30"
+   ]
+  },
+  {
+   "id": "N364",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 364",
+   "next": "wait | review",
+   "deps": [
+    "N19"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "survival",
+   "evidence": "merged #364"
+  },
+  {
+   "id": "N365",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 365",
+   "next": "wait | review",
+   "deps": [
+    "N112",
+    "N348"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N366",
+   "group": "g2",
+   "kind": "research",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 366",
+   "next": "",
+   "deps": [
+    "N218",
+    "N358"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "continuity",
+   "evidence": "merged #366"
+  },
+  {
+   "id": "N367",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 367",
+   "next": "",
+   "deps": [
+    "N120"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival",
+   "units": 12,
+   "units_done": 12,
+   "units_from_forge": false,
+   "reports": [
+    "re-14",
+    "re-17"
+   ]
+  },
+  {
+   "id": "N368",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 368",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N369",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 369",
+   "next": "wait | review",
+   "deps": [
+    "N33"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "continuity",
+   "consumers": 6,
+   "recurs": 1,
+   "weight": 0.5
+  },
+  {
+   "id": "N370",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 370",
+   "next": "",
+   "deps": [
+    "N41",
+    "N124"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "consumers": 1,
+   "recurs": 0,
+   "evidence": "merged #370"
+  },
+  {
+   "id": "N371",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 371",
+   "next": "wait | review",
+   "deps": [
+    "N10",
+    "N153",
+    "N182"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "goal": "A",
+   "due": "2026-12-13"
+  },
+  {
+   "id": "N372",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Plain title 372",
+   "next": "write it",
+   "deps": [
+    "N331"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "needs_closed": [
+    {
+     "need": "operator:o372",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N373",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 373",
+   "next": "write it",
+   "deps": [
+    "N261",
+    "N302"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "class": "growth"
+  },
+  {
+   "id": "N374",
+   "group": "g3",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 374",
+   "next": "write it",
+   "deps": [
+    "N62"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "consumers": 4,
+   "recurs": 1
+  },
+  {
+   "id": "N375",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 375",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "growth",
+   "consumers": 0,
+   "recurs": 0
+  },
+  {
+   "id": "N376",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 376",
+   "next": "write it",
+   "deps": [
+    "N285"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "units": 12,
+   "units_done": 9,
+   "units_from_forge": false,
+   "needs": {
+    "decision:d376": "pick one"
+   }
+  },
+  {
+   "id": "N377",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 377",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "needs": {
+    "decision:d377": "pick one"
+   }
+  },
+  {
+   "id": "N378",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 378",
+   "next": "write it",
+   "deps": [
+    "N271"
+   ],
+   "gain": 2,
+   "effort": 5
+  },
+  {
+   "id": "N379",
+   "group": "g1",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 379",
+   "next": "",
+   "deps": [
+    "N180",
+    "N300"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "goal": "A"
+  },
+  {
+   "id": "N380",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 380",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "consumers": 3,
+   "recurs": 0
+  },
+  {
+   "id": "N381",
+   "group": "g3",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 381",
+   "next": "wait | review",
+   "deps": [
+    "N253"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-11-21"
+  },
+  {
+   "id": "N382",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 382",
+   "next": "",
+   "deps": [
+    "N318"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": true
+  },
+  {
+   "id": "N383",
+   "group": "g5",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 383",
+   "next": "wait | review",
+   "deps": [
+    "N188",
+    "N342"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "due": "2026-12-26"
+  },
+  {
+   "id": "N384",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 384",
+   "next": "",
+   "deps": [
+    "N116",
+    "N172"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N385",
+   "group": "g0",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 385",
+   "next": "wait | review",
+   "deps": [
+    "N213"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "goal": "H"
+  },
+  {
+   "id": "N386",
+   "group": "g1",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 386",
+   "next": "write it",
+   "deps": [
+    "N351"
+   ],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N387",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 387",
+   "next": "write it",
+   "deps": [
+    "N23",
+    "N257"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "survival",
+   "consumers": 3,
+   "recurs": 0,
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": true,
+   "answers": [
+    "an-19",
+    "an-28"
+   ]
+  },
+  {
+   "id": "N388",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 388",
+   "next": "",
+   "deps": [
+    "N378"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "growth",
+   "goal": "H",
+   "units": 12,
+   "units_done": 6,
+   "units_from_forge": true,
+   "needs_closed": [
+    {
+     "need": "operator:o388",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N389",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 389",
+   "next": "write it",
+   "deps": [
+    "N262",
+    "N376"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "class": "growth",
+   "goal": "D"
+  },
+  {
+   "id": "N390",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 390",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N391",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 391",
+   "next": "wait | review",
+   "deps": [
+    "N4"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": false
+  },
+  {
+   "id": "N392",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 392",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "evidence": "merged #392",
+   "forge": [
+    "fo-28"
+   ]
+  },
+  {
+   "id": "N393",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 393",
+   "next": "wait | review",
+   "deps": [
+    "N281"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "forge": [
+    "fo-7"
+   ]
+  },
+  {
+   "id": "N394",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 394",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "survival",
+   "goal": "I",
+   "reports": [
+    "re-4",
+    "re-6",
+    "re-7"
+   ]
+  },
+  {
+   "id": "N395",
+   "group": "g3",
+   "kind": "research",
+   "state": "done",
+   "title": "Docs <draft> & notes 395",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N396",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 396",
+   "next": "wait | review",
+   "deps": [
+    "N333"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "growth",
+   "consumers": 2,
+   "recurs": 1
+  },
+  {
+   "id": "N397",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 397",
+   "next": "",
+   "deps": [
+    "N33",
+    "N182",
+    "N212"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N398",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 398",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 4,
+   "units": 12,
+   "units_done": 11,
+   "units_from_forge": true
+  },
+  {
+   "id": "N399",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 399",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "J"
+  },
+  {
+   "id": "N400",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 400",
+   "next": "",
+   "deps": [
+    "N94",
+    "N151",
+    "N290"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "answers": [
+    "an-46",
+    "an-6"
+   ],
+   "forge": [
+    "fo-3",
+    "fo-37"
+   ]
+  },
+  {
+   "id": "N401",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 401",
+   "next": "",
+   "deps": [
+    "N114"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N402",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 402",
+   "next": "write it",
+   "deps": [
+    "N162"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "goal": "C",
+   "units": 12,
+   "units_done": 5,
+   "units_from_forge": false
+  },
+  {
+   "id": "N403",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "API \u2013 v2 403",
+   "next": "write it",
+   "deps": [
+    "N333",
+    "N365"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N404",
+   "group": "g5",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "API \u2013 v2 404",
+   "next": "",
+   "deps": [
+    "N99"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "evidence": "merged #404"
+  },
+  {
+   "id": "N405",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 405",
+   "next": "",
+   "deps": [
+    "N96",
+    "N369",
+    "N371"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "goal": "G",
+   "due": "2026-10-04",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N406",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 406",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "goal": "D",
+   "reports": [
+    "re-16",
+    "re-26",
+    "re-29"
+   ]
+  },
+  {
+   "id": "N407",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 407",
+   "next": "wait | review",
+   "deps": [
+    "N55",
+    "N389"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "needs": {
+    "decision:d407": "pick one"
+   },
+   "evidence": "merged #407",
+   "reports": [
+    "re-23",
+    "re-3",
+    "re-44"
+   ]
+  },
+  {
+   "id": "N408",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 408",
+   "next": "",
+   "deps": [
+    "N233"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "class": "growth",
+   "reports": [
+    "re-21",
+    "re-9"
+   ]
+  },
+  {
+   "id": "N409",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 409",
+   "next": "write it",
+   "deps": [
+    "N394"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "class": "continuity",
+   "needs_closed": [
+    {
+     "need": "operator:o409",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N410",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 410",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "continuity",
+   "evidence": "merged #410",
+   "answers": [
+    "an-40"
+   ]
+  },
+  {
+   "id": "N411",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 411",
+   "next": "",
+   "deps": [
+    "N25"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "class": "survival",
+   "due": "2026-11-18"
+  },
+  {
+   "id": "N412",
+   "group": "g6",
+   "kind": "research",
+   "state": "planned",
+   "title": "Docs <draft> & notes 412",
+   "next": "write it",
+   "deps": [
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "growth",
+   "goal": "H",
+   "needs_closed": [
+    {
+     "need": "operator:o412",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N413",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 413",
+   "next": "",
+   "deps": [
+    "N163",
+    "N310"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "growth",
+   "units": 12,
+   "units_done": 0,
+   "units_from_forge": false,
+   "evidence": "merged #413"
+  },
+  {
+   "id": "N414",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 414",
+   "next": "write it",
+   "deps": [
+    "N74",
+    "N132",
+    "N210"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "continuity",
+   "evidence": "merged #414",
+   "answers": [
+    "an-17",
+    "an-18",
+    "an-33"
+   ]
+  },
+  {
+   "id": "N415",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Plain title 415",
+   "next": "wait | review",
+   "deps": [
+    "N14",
+    "N153"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "A"
+  },
+  {
+   "id": "N416",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 416",
+   "next": "wait | review",
+   "deps": [
+    "N201"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "goal": "A",
+   "units": 12,
+   "units_done": 8,
+   "units_from_forge": true
+  },
+  {
+   "id": "N417",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 417",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity",
+   "goal": "H"
+  },
+  {
+   "id": "N418",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 418",
+   "next": "write it",
+   "deps": [
+    "N7",
+    "N97",
+    "N156"
+   ],
+   "gain": 5,
+   "effort": 3
+  },
+  {
+   "id": "N419",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 419",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "reports": [
+    "re-4",
+    "re-42"
+   ]
+  },
+  {
+   "id": "N420",
+   "group": "g0",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 420",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 3,
+   "class": "continuity",
+   "reports": [
+    "re-46"
+   ]
+  },
+  {
+   "id": "N421",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 421",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "class": "survival",
+   "consumers": 6,
+   "recurs": 0
+  },
+  {
+   "id": "N422",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 422",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "class": "growth",
+   "evidence": "merged #422"
+  },
+  {
+   "id": "N423",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 423",
+   "next": "write it",
+   "deps": [
+    "N69",
+    "N329"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "forge": [
+    "fo-32",
+    "fo-43"
+   ]
+  },
+  {
+   "id": "N424",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 424",
+   "next": "wait | review",
+   "deps": [
+    "N183",
+    "N319"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "class": "continuity",
+   "due": "2026-10-04",
+   "needs": {
+    "decision:d424": "pick one"
+   },
+   "reports": [
+    "re-28",
+    "re-45"
+   ]
+  },
+  {
+   "id": "N425",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 425",
+   "next": "wait | review",
+   "deps": [
+    "N182",
+    "N220",
+    "N273"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N426",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 426",
+   "next": "",
+   "deps": [
+    "N7",
+    "N198"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "consumers": 1,
+   "recurs": 1,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N427",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Docs <draft> & notes 427",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 2
+  },
+  {
+   "id": "N428",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 428",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "due": "2026-10-04"
+  },
+  {
+   "id": "N429",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 429",
+   "next": "",
+   "deps": [
+    "N347"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "growth",
+   "forge": [
+    "fo-11",
+    "fo-23"
+   ]
+  },
+  {
+   "id": "N430",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 430",
+   "next": "write it",
+   "deps": [
+    "N41"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N431",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 431",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N432",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 432",
+   "next": "",
+   "deps": [
+    "N413"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity",
+   "due": "2026-11-25",
+   "evidence": "merged #432",
+   "answers": [
+    "an-16",
+    "an-22",
+    "an-45"
+   ]
+  },
+  {
+   "id": "N433",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 433",
+   "next": "write it",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "survival",
+   "answers": [
+    "an-21"
+   ]
+  },
+  {
+   "id": "N434",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 434",
+   "next": "wait | review",
+   "deps": [
+    "N13"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "survival",
+   "goal": "H",
+   "units": 12,
+   "units_done": 6,
+   "units_from_forge": true,
+   "reports": [
+    "re-32"
+   ]
+  },
+  {
+   "id": "N435",
+   "group": "g1",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 435",
+   "next": "wait | review",
+   "deps": [
+    "N79",
+    "N101",
+    "N197"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "growth",
+   "needs_closed": [
+    {
+     "need": "operator:o435",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "forge": [
+    "fo-41"
+   ]
+  },
+  {
+   "id": "N436",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 436",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "class": "continuity",
+   "answers": [
+    "an-13",
+    "an-21",
+    "an-24"
+   ]
+  },
+  {
+   "id": "N437",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 437",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "consumers": 2,
+   "recurs": 0,
+   "needs_closed": [
+    {
+     "need": "operator:o437",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N438",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Plain title 438",
+   "next": "",
+   "deps": [
+    "N311"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "survival",
+   "goal": "G",
+   "evidence": "merged #438"
+  },
+  {
+   "id": "N439",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 439",
+   "next": "write it",
+   "deps": [
+    "N14",
+    "N208",
+    "N251"
+   ],
+   "gain": 3,
+   "effort": 1,
+   "goal": "G",
+   "answers": [
+    "an-3",
+    "an-43",
+    "an-44"
+   ]
+  },
+  {
+   "id": "N440",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 440",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N441",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 441",
+   "next": "wait | review",
+   "deps": [
+    "N238"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival"
+  },
+  {
+   "id": "N442",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 442",
+   "next": "write it",
+   "deps": [
+    "N305"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N443",
+   "group": "g2",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 443",
+   "next": "",
+   "deps": [
+    "N398"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity",
+   "goal": "E"
+  },
+  {
+   "id": "N444",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 444",
+   "next": "wait | review",
+   "deps": [
+    "N278",
+    "N391",
+    "N405"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival",
+   "evidence": "merged #444",
+   "forge": [
+    "fo-42"
+   ]
+  },
+  {
+   "id": "N445",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 445",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "continuity",
+   "goal": "I",
+   "consumers": 0,
+   "recurs": 1,
+   "units": 12,
+   "units_done": 11,
+   "units_from_forge": true
+  },
+  {
+   "id": "N446",
+   "group": "g5",
+   "kind": "research",
+   "state": "idea",
+   "title": "Docs <draft> & notes 446",
+   "next": "write it",
+   "deps": [
+    "N161"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "consumers": 1,
+   "recurs": 0
+  },
+  {
+   "id": "N447",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 447",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "survival",
+   "due": "2026-11-06"
+  },
+  {
+   "id": "N448",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 448",
+   "next": "wait | review",
+   "deps": [
+    "N14"
+   ],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N449",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 449",
+   "next": "write it",
+   "deps": [
+    "N121"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "continuity",
+   "answers": [
+    "an-18",
+    "an-38"
+   ]
+  },
+  {
+   "id": "N450",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 450",
+   "next": "write it",
+   "deps": [
+    "N120",
+    "N155",
+    "N226"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "weight": 2.25
+  },
+  {
+   "id": "N451",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 451",
+   "next": "wait | review",
+   "deps": [
+    "N298",
+    "N310",
+    "N430"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "survival",
+   "consumers": 4,
+   "recurs": 0
+  },
+  {
+   "id": "N452",
+   "group": "g4",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 452",
+   "next": "wait | review",
+   "deps": [
+    "N64"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "growth",
+   "needs_closed": [
+    {
+     "need": "operator:o452",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #452"
+  },
+  {
+   "id": "N453",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "API \u2013 v2 453",
+   "next": "write it",
+   "deps": [
+    "N241",
+    "N353"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N454",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 454",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival",
+   "due": "2026-12-16",
+   "forge": [
+    "fo-28",
+    "fo-50",
+    "fo-8"
+   ]
+  },
+  {
+   "id": "N455",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 455",
+   "next": "",
+   "deps": [
+    "N182",
+    "N239"
+   ],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N456",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 456",
+   "next": "",
+   "deps": [
+    "N95",
+    "N279",
+    "N335"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity",
+   "needs": {
+    "decision:d456": "pick one"
+   }
+  },
+  {
+   "id": "N457",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 457",
+   "next": "write it",
+   "deps": [
+    "N121",
+    "N323"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N458",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 458",
+   "next": "wait | review",
+   "deps": [
+    "N185"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "growth",
+   "evidence": "merged #458"
+  },
+  {
+   "id": "N459",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 459",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 3,
+   "due": "2026-12-08",
+   "weight": 1e-05
+  },
+  {
+   "id": "N460",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Docs <draft> & notes 460",
+   "next": "write it",
+   "deps": [
+    "N313"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "consumers": 5,
+   "recurs": 2
+  },
+  {
+   "id": "N461",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 461",
+   "next": "wait | review",
+   "deps": [
+    "N89",
+    "N190"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N462",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 462",
+   "next": "wait | review",
+   "deps": [
+    "N264"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival",
+   "due": "2026-11-13",
+   "answers": [
+    "an-40"
+   ],
+   "forge": [
+    "fo-28"
+   ]
+  },
+  {
+   "id": "N463",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 463",
+   "next": "wait | review",
+   "deps": [
+    "N21"
+   ],
+   "gain": 5,
+   "effort": 2,
+   "goal": "H",
+   "evidence": "merged #463"
+  },
+  {
+   "id": "N464",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 464",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "continuity",
+   "evidence": "merged #464",
+   "weight": 0.5
+  },
+  {
+   "id": "N465",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 465",
+   "next": "wait | review",
+   "deps": [
+    "N1",
+    "N264",
+    "N376"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth",
+   "consumers": 0,
+   "recurs": 1
+  },
+  {
+   "id": "N466",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 466",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": true,
+   "needs_closed": [
+    {
+     "need": "operator:o466",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #466",
+   "reports": [
+    "re-32"
+   ]
+  },
+  {
+   "id": "N467",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "API \u2013 v2 467",
+   "next": "",
+   "deps": [
+    "N214"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "goal": "F",
+   "units": 12,
+   "units_done": 3,
+   "units_from_forge": true,
+   "needs": {
+    "decision:d467": "pick one"
+   }
+  },
+  {
+   "id": "N468",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 468",
+   "next": "write it",
+   "deps": [
+    "N372"
+   ],
+   "gain": 1,
+   "effort": 2
+  },
+  {
+   "id": "N469",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 469",
+   "next": "write it",
+   "deps": [
+    "N194",
+    "N314",
+    "N462"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "consumers": 0,
+   "recurs": 2,
+   "needs": {
+    "decision:d469": "pick one"
+   }
+  },
+  {
+   "id": "N470",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 470",
+   "next": "write it",
+   "deps": [
+    "N313"
+   ],
+   "gain": 5,
+   "effort": 1
+  },
+  {
+   "id": "N471",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 471",
+   "next": "",
+   "deps": [
+    "N440"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "units": 12,
+   "units_done": 1,
+   "units_from_forge": true
+  },
+  {
+   "id": "N472",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 472",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 3,
+   "class": "growth",
+   "weight": 2.25
+  },
+  {
+   "id": "N473",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 473",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "reports": [
+    "re-31"
+   ]
+  },
+  {
+   "id": "N474",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 474",
+   "next": "wait | review",
+   "deps": [
+    "N20"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N475",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "API \u2013 v2 475",
+   "next": "",
+   "deps": [
+    "N204",
+    "N365",
+    "N399"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "class": "growth",
+   "goal": "B"
+  },
+  {
+   "id": "N476",
+   "group": "g0",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 476",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 4
+  },
+  {
+   "id": "N477",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 477",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 4
+  },
+  {
+   "id": "N478",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 478",
+   "next": "wait | review",
+   "deps": [
+    "N73",
+    "N261"
+   ],
+   "gain": 1,
+   "effort": 3
+  },
+  {
+   "id": "N479",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 479",
+   "next": "write it",
+   "deps": [
+    "N332"
+   ],
+   "gain": 1,
+   "effort": 3
+  },
+  {
+   "id": "N480",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 480",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "class": "survival",
+   "goal": "G",
+   "evidence": "merged #480"
+  },
+  {
+   "id": "N481",
+   "group": "g5",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 481",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity",
+   "due": "2026-12-06",
+   "reports": [
+    "re-30",
+    "re-46",
+    "re-5"
+   ]
+  },
+  {
+   "id": "N482",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 482",
+   "next": "wait | review",
+   "deps": [
+    "N170",
+    "N413",
+    "N433"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "growth",
+   "needs_closed": [
+    {
+     "need": "operator:o482",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #482",
+   "reports": [
+    "re-28",
+    "re-36"
+   ]
+  },
+  {
+   "id": "N483",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 483",
+   "next": "write it",
+   "deps": [
+    "N137",
+    "N283",
+    "N386"
+   ],
+   "gain": 2,
+   "effort": 2
+  },
+  {
+   "id": "N484",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 484",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N485",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 485",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 5,
+   "due": "2026-10-14",
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": false,
+   "evidence": "merged #485",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N486",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 486",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N487",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "API \u2013 v2 487",
+   "next": "",
+   "deps": [
+    "N179",
+    "N242",
+    "N443"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth",
+   "needs": {
+    "decision:d487": "pick one"
+   }
+  },
+  {
+   "id": "N488",
+   "group": "g5",
+   "kind": "research",
+   "state": "done",
+   "title": "API \u2013 v2 488",
+   "next": "write it",
+   "deps": [
+    "N297"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "C",
+   "needs_closed": [
+    {
+     "need": "operator:o488",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #488",
+   "answers": [
+    "an-28"
+   ]
+  },
+  {
+   "id": "N489",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "API \u2013 v2 489",
+   "next": "wait | review",
+   "deps": [
+    "N88"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "needs": {
+    "decision:d489": "pick one"
+   },
+   "forge": [
+    "fo-22",
+    "fo-40"
+   ]
+  },
+  {
+   "id": "N490",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 490",
+   "next": "",
+   "deps": [
+    "N189",
+    "N375",
+    "N433"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "due": "2026-12-12",
+   "consumers": 4,
+   "recurs": 2
+  },
+  {
+   "id": "N491",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 491",
+   "next": "",
+   "deps": [
+    "N253"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "goal": "D"
+  },
+  {
+   "id": "N492",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 492",
+   "next": "write it",
+   "deps": [
+    "N365"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "needs_closed": [
+    {
+     "need": "operator:o492",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N493",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 493",
+   "next": "",
+   "deps": [
+    "N9",
+    "N101",
+    "N393"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "continuity",
+   "evidence": "merged #493"
+  },
+  {
+   "id": "N494",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 494",
+   "next": "write it",
+   "deps": [
+    "N138"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "due": "2026-11-22",
+   "needs": {
+    "decision:d494": "pick one"
+   }
+  },
+  {
+   "id": "N495",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 495",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N496",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 496",
+   "next": "write it",
+   "deps": [
+    "N336"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "survival",
+   "evidence": "merged #496"
+  },
+  {
+   "id": "N497",
+   "group": "g0",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 497",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N498",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 498",
+   "next": "write it",
+   "deps": [
+    "N216",
+    "N358"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity",
+   "goal": "H",
+   "weight": 1.0
+  },
+  {
+   "id": "N499",
+   "group": "g2",
+   "kind": "research",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 499",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "goal": "B",
+   "consumers": 5,
+   "recurs": 0
+  },
+  {
+   "id": "N500",
+   "group": "g3",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 500",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N501",
+   "group": "g4",
+   "kind": "research",
+   "state": "done",
+   "title": "Docs <draft> & notes 501",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "class": "continuity",
+   "evidence": "merged #501"
+  },
+  {
+   "id": "N502",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 502",
+   "next": "write it",
+   "deps": [
+    "N62"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "survival",
+   "consumers": 1,
+   "recurs": 2,
+   "needs_closed": [
+    {
+     "need": "operator:o502",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "weight": 0.5
+  },
+  {
+   "id": "N503",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Docs <draft> & notes 503",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 5,
+   "units": 12,
+   "units_done": 5,
+   "units_from_forge": false
+  },
+  {
+   "id": "N504",
+   "group": "g0",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 504",
+   "next": "wait | review",
+   "deps": [
+    "N402"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "goal": "J",
+   "units": 12,
+   "units_done": 2,
+   "units_from_forge": false,
+   "evidence": "merged #504"
+  },
+  {
+   "id": "N505",
+   "group": "g1",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 505",
+   "next": "write it",
+   "deps": [
+    "N488"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "survival",
+   "goal": "D",
+   "due": "2026-12-08",
+   "consumers": 2,
+   "recurs": 1,
+   "needs_closed": [
+    {
+     "need": "operator:o505",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N506",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 506",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "units": 12,
+   "units_done": 10,
+   "units_from_forge": false
+  },
+  {
+   "id": "N507",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 507",
+   "next": "",
+   "deps": [
+    "N35",
+    "N283"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "reports": [
+    "re-14",
+    "re-37"
+   ]
+  },
+  {
+   "id": "N508",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Plain title 508",
+   "next": "wait | review",
+   "deps": [
+    "N188"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N509",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 509",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "goal": "H",
+   "due": "2026-10-06",
+   "reports": [
+    "re-21",
+    "re-30",
+    "re-36"
+   ]
+  },
+  {
+   "id": "N510",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 510",
+   "next": "write it",
+   "deps": [
+    "N493"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "continuity",
+   "due": "2026-12-09"
+  },
+  {
+   "id": "N511",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 511",
+   "next": "write it",
+   "deps": [
+    "N91",
+    "N282",
+    "N390"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "goal": "B",
+   "consumers": 1,
+   "recurs": 2,
+   "needs": {
+    "decision:d511": "pick one"
+   }
+  },
+  {
+   "id": "N512",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 512",
+   "next": "",
+   "deps": [
+    "N148"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "goal": "A",
+   "units": 12,
+   "units_done": 1,
+   "units_from_forge": false,
+   "evidence": "merged #512"
+  },
+  {
+   "id": "N513",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 513",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 5,
+   "evidence": "merged #513",
+   "answers": [
+    "an-18",
+    "an-49"
+   ]
+  },
+  {
+   "id": "N514",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 514",
+   "next": "",
+   "deps": [
+    "N85"
+   ],
+   "gain": 2,
+   "effort": 3
+  },
+  {
+   "id": "N515",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 515",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "reports": [
+    "re-31",
+    "re-39",
+    "re-49"
+   ]
+  },
+  {
+   "id": "N516",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 516",
+   "next": "",
+   "deps": [
+    "N180",
+    "N297"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "consumers": 0,
+   "recurs": 1
+  },
+  {
+   "id": "N517",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 517",
+   "next": "wait | review",
+   "deps": [
+    "N143"
+   ],
+   "gain": 3,
+   "effort": 3,
+   "goal": "F",
+   "due": "2026-11-27",
+   "needs": {
+    "decision:d517": "pick one"
+   },
+   "evidence": "merged #517"
+  },
+  {
+   "id": "N518",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Docs <draft> & notes 518",
+   "next": "",
+   "deps": [
+    "N368"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "N519",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Docs <draft> & notes 519",
+   "next": "write it",
+   "deps": [
+    "N175"
+   ],
+   "gain": 1,
+   "effort": 5,
+   "class": "survival",
+   "goal": "E"
+  },
+  {
+   "id": "N520",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "API \u2013 v2 520",
+   "next": "",
+   "deps": [
+    "N339",
+    "N352",
+    "N364"
+   ],
+   "gain": 3,
+   "effort": 3
+  },
+  {
+   "id": "N521",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 521",
+   "next": "write it",
+   "deps": [
+    "N338"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "consumers": 1,
+   "recurs": 1,
+   "evidence": "merged #521"
+  },
+  {
+   "id": "N522",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 522",
+   "next": "write it",
+   "deps": [
+    "N436",
+    "N450"
+   ],
+   "gain": 2,
+   "effort": 4,
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": false
+  },
+  {
+   "id": "N523",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "API \u2013 v2 523",
+   "next": "",
+   "deps": [
+    "N48",
+    "N194"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N524",
+   "group": "g6",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 524",
+   "next": "write it",
+   "deps": [
+    "N2"
+   ],
+   "gain": 4,
+   "effort": 4
+  },
+  {
+   "id": "N525",
+   "group": "g0",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 525",
+   "next": "wait | review",
+   "deps": [
+    "N333"
+   ],
+   "gain": 4,
+   "effort": 3,
+   "class": "continuity",
+   "forge": [
+    "fo-29",
+    "fo-36",
+    "fo-48"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   },
+   "weight": 1.0
+  },
+  {
+   "id": "N526",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 526",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 5
+  },
+  {
+   "id": "N527",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 527",
+   "next": "write it",
+   "deps": [
+    "N203",
+    "N337",
+    "N455"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "forge": [
+    "fo-8"
+   ]
+  },
+  {
+   "id": "N528",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 528",
+   "next": "wait | review",
+   "deps": [
+    "N25"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "goal": "B"
+  },
+  {
+   "id": "N529",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 529",
+   "next": "",
+   "deps": [
+    "N224",
+    "N526"
+   ],
+   "gain": 2,
+   "effort": 1
+  },
+  {
+   "id": "N530",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 530",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 3
+  },
+  {
+   "id": "N531",
+   "group": "g6",
+   "kind": "decision",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 531",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 4,
+   "forge": [
+    "fo-33"
+   ]
+  },
+  {
+   "id": "N532",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 532",
+   "next": "write it",
+   "deps": [],
+   "gain": 1,
+   "effort": 2,
+   "goal": "J"
+  },
+  {
+   "id": "N533",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 533",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 4,
+   "class": "survival",
+   "needs_closed": [
+    {
+     "need": "operator:o533",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N534",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 534",
+   "next": "wait | review",
+   "deps": [
+    "N159",
+    "N476",
+    "N488"
+   ],
+   "gain": 2,
+   "effort": 4
+  },
+  {
+   "id": "N535",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 535",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth",
+   "evidence": "merged #535",
+   "reports": [
+    "re-15",
+    "re-23",
+    "re-48"
+   ]
+  },
+  {
+   "id": "N536",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 536",
+   "next": "write it",
+   "deps": [
+    "N368"
+   ],
+   "gain": 4,
+   "effort": 2
+  },
+  {
+   "id": "N537",
+   "group": "g5",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Plain title 537",
+   "next": "wait | review",
+   "deps": [
+    "N395"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "survival",
+   "consumers": 2,
+   "recurs": 1,
+   "needs": {
+    "decision:d537": "pick one"
+   }
+  },
+  {
+   "id": "N538",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 538",
+   "next": "",
+   "deps": [
+    "N181",
+    "N424"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "survival",
+   "due": "2026-11-06"
+  },
+  {
+   "id": "N539",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 539",
+   "next": "write it",
+   "deps": [
+    "N92",
+    "N134",
+    "N386"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "evidence": "merged #539"
+  },
+  {
+   "id": "N540",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 540",
+   "next": "wait | review",
+   "deps": [
+    "N108",
+    "N500"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth",
+   "evidence": "merged #540",
+   "answers": [
+    "an-19"
+   ]
+  },
+  {
+   "id": "N541",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 541",
+   "next": "write it",
+   "deps": [
+    "N9",
+    "N163",
+    "N174"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N542",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 542",
+   "next": "",
+   "deps": [
+    "N168",
+    "N441"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-12-06"
+  },
+  {
+   "id": "N543",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 543",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "survival",
+   "evidence": "merged #543",
+   "weight": 1e-05
+  },
+  {
+   "id": "N544",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 544",
+   "next": "",
+   "deps": [
+    "N348"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity"
+  },
+  {
+   "id": "N545",
+   "group": "g6",
+   "kind": "research",
+   "state": "planned",
+   "title": "Plain title 545",
+   "next": "",
+   "deps": [
+    "N73"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N546",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 546",
+   "next": "write it",
+   "deps": [
+    "N8",
+    "N199"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "due": "2026-10-03",
+   "evidence": "merged #546"
+  },
+  {
+   "id": "N547",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 547",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth"
+  },
+  {
+   "id": "N548",
+   "group": "g2",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 548",
+   "next": "write it",
+   "deps": [
+    "N8"
+   ],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "H",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N549",
+   "group": "g3",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 549",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "class": "growth"
+  },
+  {
+   "id": "N550",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 550",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 3,
+   "class": "survival",
+   "needs_closed": [
+    {
+     "need": "operator:o550",
+     "ev": "answered",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "id": "N551",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 551",
+   "next": "",
+   "deps": [
+    "N333"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "class": "growth"
+  },
+  {
+   "id": "N552",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 552",
+   "next": "",
+   "deps": [
+    "N144",
+    "N374"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "survival"
+  },
+  {
+   "id": "N553",
+   "group": "g0",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 553",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "goal": "E"
+  },
+  {
+   "id": "N554",
+   "group": "g1",
+   "kind": "research",
+   "state": "done",
+   "title": "Plain title 554",
+   "next": "wait | review",
+   "deps": [
+    "N36",
+    "N134",
+    "N397"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "class": "growth",
+   "goal": "D",
+   "evidence": "merged #554"
+  },
+  {
+   "id": "N555",
+   "group": "g2",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Docs <draft> & notes 555",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 1,
+   "class": "growth",
+   "due": "2026-12-03"
+  },
+  {
+   "id": "N556",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 556",
+   "next": "",
+   "deps": [
+    "N529"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "N557",
+   "group": "g4",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 557",
+   "next": "wait | review",
+   "deps": [
+    "N161"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": false,
+   "evidence": "merged #557"
+  },
+  {
+   "id": "N558",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Plain title 558",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 3,
+   "goal": "B",
+   "units": 12,
+   "units_done": 7,
+   "units_from_forge": false
+  },
+  {
+   "id": "N559",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 559",
+   "next": "",
+   "deps": [
+    "N158",
+    "N251",
+    "N315"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth",
+   "due": "2026-12-02"
+  },
+  {
+   "id": "N560",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "Plain title 560",
+   "next": "write it",
+   "deps": [
+    "N294",
+    "N402"
+   ],
+   "gain": 1,
+   "effort": 4,
+   "class": "growth",
+   "goal": "B",
+   "evidence": "merged #560"
+  },
+  {
+   "id": "N561",
+   "group": "g1",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 561",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 3,
+   "class": "survival",
+   "goal": "B"
+  },
+  {
+   "id": "N562",
+   "group": "g2",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Docs <draft> & notes 562",
+   "next": "",
+   "deps": [
+    "N454"
+   ],
+   "gain": 3,
+   "effort": 3
+  },
+  {
+   "id": "N563",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 563",
+   "next": "wait | review",
+   "deps": [
+    "N18",
+    "N239",
+    "N461"
+   ],
+   "gain": 4,
+   "effort": 4,
+   "class": "continuity"
+  },
+  {
+   "id": "N564",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 564",
+   "next": "wait | review",
+   "deps": [
+    "N366"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "continuity",
+   "reports": [
+    "re-15"
+   ]
+  },
+  {
+   "id": "N565",
+   "group": "g5",
+   "kind": "decision",
+   "state": "idea",
+   "title": "Plain title 565",
+   "next": "",
+   "deps": [
+    "N112"
+   ],
+   "gain": 5,
+   "effort": 5,
+   "class": "continuity",
+   "due": "2026-10-05",
+   "answers": [
+    "an-40",
+    "an-5"
+   ]
+  },
+  {
+   "id": "N566",
+   "group": "g6",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 566",
+   "next": "write it",
+   "deps": [
+    "N352"
+   ],
+   "gain": 5,
+   "effort": 5
+  },
+  {
+   "id": "N567",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done-partial",
+   "title": "API \u2013 v2 567",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 3,
+   "class": "survival"
+  },
+  {
+   "id": "N568",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 568",
+   "next": "",
+   "deps": [
+    "N132"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "goal": "E",
+   "needs": {
+    "decision:d568": "pick one"
+   },
+   "evidence": "merged #568"
+  },
+  {
+   "id": "N569",
+   "group": "g2",
+   "kind": "research",
+   "state": "in progress",
+   "title": "Schema f\u00fcr die \u00dcbersicht 569",
+   "next": "wait | review",
+   "deps": [
+    "N414",
+    "N505"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "continuity",
+   "needs": {
+    "decision:d569": "pick one"
+   }
+  },
+  {
+   "id": "N570",
+   "group": "g3",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 570",
+   "next": "",
+   "deps": [
+    "N435",
+    "N492"
+   ],
+   "gain": 3,
+   "effort": 3
+  },
+  {
+   "id": "N571",
+   "group": "g4",
+   "kind": "decision",
+   "state": "planned",
+   "title": "API \u2013 v2 571",
+   "next": "write it",
+   "deps": [
+    "N116",
+    "N133",
+    "N522"
+   ],
+   "gain": 1,
+   "effort": 3,
+   "class": "growth",
+   "answers": [
+    "an-27",
+    "an-4"
+   ]
+  },
+  {
+   "id": "N572",
+   "group": "g5",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 572",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "survival",
+   "evidence": "merged #572"
+  },
+  {
+   "id": "N573",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 573",
+   "next": "write it",
+   "deps": [
+    "N266"
+   ],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth"
+  },
+  {
+   "id": "N574",
+   "group": "g0",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 574",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 2,
+   "answers": [
+    "an-3"
+   ]
+  },
+  {
+   "id": "N575",
+   "group": "g1",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 575",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 5,
+   "effort": 3,
+   "class": "growth",
+   "needs_closed": [
+    {
+     "need": "operator:o575",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #575"
+  },
+  {
+   "id": "N576",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht 576",
+   "next": "wait | review",
+   "deps": [
+    "N30",
+    "N216"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "growth",
+   "due": "2026-10-24",
+   "evidence": "merged #576",
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N577",
+   "group": "g3",
+   "kind": "research",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 577",
+   "next": "wait | review",
+   "deps": [
+    "N204",
+    "N300"
+   ],
+   "gain": 4,
+   "effort": 5,
+   "class": "survival",
+   "goal": "D",
+   "forge": [
+    "fo-17",
+    "fo-30"
+   ],
+   "custom": {
+    "z": [
+     1,
+     2.5,
+     null,
+     true
+    ],
+    "a": {
+     "nested": "x"
+    }
+   }
+  },
+  {
+   "id": "N578",
+   "group": "g4",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Plain title 578",
+   "next": "write it",
+   "deps": [
+    "N309",
+    "N453",
+    "N554"
+   ],
+   "gain": 2,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "N579",
+   "group": "g5",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Schema f\u00fcr die \u00dcbersicht 579",
+   "next": "wait | review",
+   "deps": [
+    "N487"
+   ],
+   "gain": 3,
+   "effort": 4,
+   "class": "growth",
+   "goal": "E"
+  },
+  {
+   "id": "N580",
+   "group": "g6",
+   "kind": "decision",
+   "state": "planned",
+   "title": "Docs <draft> & notes 580",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N581",
+   "group": "g0",
+   "kind": "decision",
+   "state": "in progress",
+   "title": "Plain title 581",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 5,
+   "goal": "H",
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": true
+  },
+  {
+   "id": "N582",
+   "group": "g1",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 582",
+   "next": "write it",
+   "deps": [
+    "N222"
+   ],
+   "gain": 2,
+   "effort": 3,
+   "class": "growth",
+   "goal": "A",
+   "consumers": 1,
+   "recurs": 0,
+   "answers": [
+    "an-30",
+    "an-32",
+    "an-35"
+   ]
+  },
+  {
+   "id": "N583",
+   "group": "g2",
+   "kind": "decision",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 583",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "units": 12,
+   "units_done": 4,
+   "units_from_forge": true
+  },
+  {
+   "id": "N584",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 584",
+   "next": "",
+   "deps": [
+    "N231"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "class": "growth",
+   "evidence": "merged #584"
+  },
+  {
+   "id": "N585",
+   "group": "g4",
+   "kind": "research",
+   "state": "planned",
+   "title": "API \u2013 v2 585",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "class": "continuity",
+   "units": 12,
+   "units_done": 12,
+   "units_from_forge": false,
+   "reports": [
+    "re-47",
+    "re-5"
+   ]
+  },
+  {
+   "id": "N586",
+   "group": "g5",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 586",
+   "next": "wait | review",
+   "deps": [
+    "N223",
+    "N396",
+    "N421"
+   ],
+   "gain": 2,
+   "effort": 5,
+   "weight": 0.5
+  },
+  {
+   "id": "N587",
+   "group": "g6",
+   "kind": "research",
+   "state": "idea",
+   "title": "Plain title 587",
+   "next": "write it",
+   "deps": [
+    "N243",
+    "N458"
+   ],
+   "gain": 1,
+   "effort": 2,
+   "class": "growth"
+  },
+  {
+   "id": "N588",
+   "group": "g0",
+   "kind": "research",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 588",
+   "next": "",
+   "deps": [
+    "N75"
+   ],
+   "gain": 5,
+   "effort": 1,
+   "goal": "A"
+  },
+  {
+   "id": "N589",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "API \u2013 v2 589",
+   "next": "",
+   "deps": [
+    "N307",
+    "N376",
+    "N576"
+   ],
+   "gain": 5,
+   "effort": 4,
+   "goal": "G",
+   "reports": [
+    "re-17",
+    "re-4"
+   ]
+  },
+  {
+   "id": "N590",
+   "group": "g2",
+   "kind": "research",
+   "state": "idea",
+   "title": "API \u2013 v2 590",
+   "next": "",
+   "deps": [
+    "N83"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "N591",
+   "group": "g3",
+   "kind": "decision",
+   "state": "done",
+   "title": "Plain title 591",
+   "next": "write it",
+   "deps": [],
+   "gain": 3,
+   "effort": 1,
+   "class": "growth",
+   "units": 12,
+   "units_done": 9,
+   "units_from_forge": false,
+   "needs": {
+    "decision:d591": "pick one"
+   },
+   "needs_closed": [
+    {
+     "need": "operator:o591",
+     "ev": "answered",
+     "text": "done"
+    }
+   ],
+   "evidence": "merged #591"
+  },
+  {
+   "id": "N592",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "A title that is clearly longer than sixty characters, to test the truncation path 592",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 2,
+   "effort": 5,
+   "class": "continuity",
+   "goal": "F"
+  },
+  {
+   "id": "N593",
+   "group": "g5",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Plain title 593",
+   "next": "wait | review",
+   "deps": [],
+   "gain": 3,
+   "effort": 5,
+   "class": "survival"
+  },
+  {
+   "id": "N594",
+   "group": "g6",
+   "kind": "research",
+   "state": "done",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 594",
+   "next": "write it",
+   "deps": [
+    "N550"
+   ],
+   "gain": 1,
+   "effort": 3
+  },
+  {
+   "id": "N595",
+   "group": "g0",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Schema f\u00fcr die \u00dcbersicht 595",
+   "next": "write it",
+   "deps": [
+    "N469"
+   ],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival",
+   "goal": "G",
+   "units": 12,
+   "units_done": 0,
+   "units_from_forge": true
+  },
+  {
+   "id": "N596",
+   "group": "g1",
+   "kind": "decision",
+   "state": "idea",
+   "title": "\u00dcn\u00efc\u00f6d\u00e9 \u2713 check 596",
+   "next": "write it",
+   "deps": [
+    "N558",
+    "N581"
+   ],
+   "gain": 4,
+   "effort": 1,
+   "needs": {
+    "decision:d596": "pick one"
+   },
+   "weight": 0.5
+  },
+  {
+   "id": "N597",
+   "group": "g2",
+   "kind": "decision",
+   "state": "done",
+   "title": "Docs <draft> & notes 597",
+   "next": "wait | review",
+   "deps": [
+    "N333"
+   ],
+   "gain": 3,
+   "effort": 5,
+   "goal": "E",
+   "consumers": 5,
+   "recurs": 0,
+   "evidence": "merged #597"
+  },
+  {
+   "id": "N598",
+   "group": "g3",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "API \u2013 v2 598",
+   "next": "write it",
+   "deps": [],
+   "gain": 5,
+   "effort": 4,
+   "class": "survival",
+   "reports": [
+    "re-10",
+    "re-27",
+    "re-50"
+   ]
+  },
+  {
+   "id": "N599",
+   "group": "g4",
+   "kind": "research",
+   "state": "idea",
+   "title": "Schema f\u00fcr die \u00dcbersicht 599",
+   "next": "write it",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "needs": {
+    "decision:d599": "pick one"
+   },
+   "answers": [
+    "an-34",
+    "an-40"
+   ]
+  },
+  {
+   "id": "Q1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "unsorted deps",
+   "next": "",
+   "deps": [
+    "N500",
+    "N7",
+    "N42"
+   ],
+   "gain": 2.0,
+   "effort": 3
+  },
+  {
+   "id": "Q2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "unsorted refs",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "answers": [
+    "b-2",
+    "a-1",
+    "b-2"
+   ],
+   "reports": [
+    "z",
+    "y"
+   ]
+  },
+  {
+   "id": "Q3",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "empty reserved",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {},
+   "needs_closed": [],
+   "evidence": ""
+  },
+  {
+   "id": "Q4",
+   "state": "done",
+   "deps": [
+    "Q1"
+   ],
+   "gain": 1,
+   "effort": 1,
+   "group": "g2",
+   "kind": "decision",
+   "title": "keys in another order"
+  },
+  {
+   "id": "Q5",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "esc \u00fc \u2713 <&>",
+   "next": "",
+   "deps": [
+    "Q4",
+    "Q2"
+   ],
+   "gain": 4,
+   "effort": 2
+  }
+ ]
+}

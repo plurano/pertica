@@ -4,12 +4,16 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/plurano/pertica"
 )
 
 // esc builds a JSON \uXXXX escape without writing one in the source.
@@ -25,8 +29,18 @@ func TestParseObject(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
-	if _, err := parseArray([]byte(`[1, 2] [3]`)); err == nil {
-		t.Error("array with trailing data accepted")
+}
+
+func TestParseDag(t *testing.T) {
+	for _, bad := range []string{`{"nodes": []} []`, `{"id": "x"}`, `{"nodes": [1]}`, `{"nodes": {}}`, `{"nodes": [], "nodes": []}`,
+		`{"nodes": [{"id": "A", "id": "B"}]}`} {
+		if _, _, err := parseDag([]byte(bad)); err == nil {
+			t.Errorf("parseDag accepted %q", bad)
+		}
+	}
+	top, nodes, err := parseDag([]byte(`{"b": [1, 2], "nodes": [{"id": "A", "x": {"y": 1}}, {}], "a": 1}`))
+	if err != nil || !slices.Equal(top.keys, []string{"b", "nodes", "a"}) || len(nodes) != 2 || string(nodes[0].vals["x"]) != `{"y": 1}` {
+		t.Fatalf("parseDag: %v %v %d", err, top.keys, len(nodes))
 	}
 }
 
@@ -60,14 +74,6 @@ func TestAsciiEscape(t *testing.T) {
 func TestPySeparators(t *testing.T) {
 	got := string(pySeparators([]byte(`{"a":[1,2],"b":"x, y: \"z\\"}`)))
 	if want := `{"a": [1, 2], "b": "x, y: \"z\\"}`; got != want {
-		t.Fatalf("got %s, want %s", got, want)
-	}
-}
-
-func TestUnescapeHTML(t *testing.T) {
-	in := `"` + esc("003c") + `b` + esc("003e") + ` ` + esc("0026") + ` \\` + `u003c ` + esc("00fc") + `"`
-	want := `"<b> & \\` + `u003c ` + esc("00fc") + `"`
-	if got := string(unescapeHTML([]byte(in))); got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 }
@@ -121,5 +127,54 @@ func TestWriteAtomic(t *testing.T) {
 	}
 	if err := writeAtomic(ctx, filepath.Join(dir, "no", "such", "f"), []byte("x")); err == nil {
 		t.Fatal("write into a missing folder succeeded")
+	}
+}
+
+// TestEncoderFastPathsMatchTheEncoder checks that the direct paths of
+// valueEncoder write what the encoder itself writes, for every kind of text.
+func TestEncoderFastPathsMatchTheEncoder(t *testing.T) {
+	special := []string{"", "plain", "<&>", `q"x`, `b\s`, "tab\tx", "nl\nx", string(rune(0xfc)), string(rune(0x2713)),
+		string(rune(0x2028)), string(rune(0x2029)), string(rune(0x1f600)), "\xff", "a\x01b"}
+	values := []any{nil, true, false, int64(0), int64(-42), int64(9223372036854775807), pertica.StateInProgress,
+		[]string{}, []string{"a", "b"}, special, []string{"ok", "\xff"}}
+	for _, s := range special {
+		values = append(values, s)
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	ve := newValueEncoder()
+	for _, v := range values {
+		buf.Reset()
+		if err := enc.Encode(v); err != nil {
+			t.Fatal(err)
+		}
+		got, err := ve.encode(v)
+		if want := bytes.TrimRight(buf.Bytes(), "\n"); err != nil || !bytes.Equal(got, want) {
+			t.Errorf("%#v: got %s, encoder %s (%v)", v, got, want, err)
+		}
+	}
+}
+
+func TestWriteCompactMatchesJSONCompact(t *testing.T) {
+	docs := []string{`{"a": [1, 2, {"b": "x y"}], "c": "q \" ` + "\\\\" + ` x", "d": [ ]}`, "[\n 1,\n \"two words\",\n {\n  \"k\": null\n }\n]",
+		`"text with  spaces"`, `  42  `, "{\r\n\t\"a\" : true\r\n}"}
+	for _, doc := range docs {
+		var want, got bytes.Buffer
+		if err := json.Compact(&want, []byte(doc)); err != nil {
+			t.Fatal(err)
+		}
+		writeCompact(&got, []byte(doc))
+		if got.String() != want.String() {
+			t.Errorf("%q: got %q, json.Compact %q", doc, got.String(), want.String())
+		}
+		if !sameText([]byte(doc), want.Bytes()) {
+			t.Errorf("%q: sameText must see the compact form as the same text", doc)
+		}
+	}
+	for _, pair := range [][2]string{{`"a b"`, `"ab"`}, {`[1, 2]`, `[1,2,3]`}, {`[1,2]`, `[1,2`}, {`"x"`, `"y"`}} {
+		if sameText([]byte(pair[0]), []byte(pair[1])) {
+			t.Errorf("sameText(%q, %q) must be false", pair[0], pair[1])
+		}
 	}
 }

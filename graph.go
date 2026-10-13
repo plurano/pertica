@@ -244,6 +244,15 @@ func (g *Graph) Snapshot() map[string]Status {
 	return out
 }
 
+// Node returns a copy of one node.
+func (g *Graph) Node(id string) (Node, bool) {
+	n, ok := g.nodes[id]
+	if !ok {
+		return Node{}, false
+	}
+	return n.clone(), true
+}
+
 // Nodes returns a copy of every node in natural ID order.
 func (g *Graph) Nodes() []Node {
 	ids := slices.SortedFunc(maps.Keys(g.nodes), natCompare)

@@ -112,12 +112,12 @@ func (ev *Event) decodeKey(key string, value json.RawMessage, allowed []string) 
 }
 
 var nodeDecoders = map[string]func(*Node, json.RawMessage) error{
-	"id":           func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.ID) },
-	"state":        func(n *Node, v json.RawMessage) error { return decodeStrict(v, (*string)(&n.State)) },
-	"deps":         func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.Deps) },
+	"id":           func(n *Node, v json.RawMessage) error { return decodeText(v, &n.ID) },
+	"state":        func(n *Node, v json.RawMessage) error { return decodeText(v, (*string)(&n.State)) },
+	"deps":         func(n *Node, v json.RawMessage) error { return decodeTextList(v, &n.Deps) },
 	"needs":        func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.Needs) },
 	"needs_closed": func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.NeedsClosed) },
-	"evidence":     func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.Evidence) },
+	"evidence":     func(n *Node, v json.RawMessage) error { return decodeText(v, &n.Evidence) },
 }
 
 // UnmarshalJSON reads a node object; every key besides the reserved ones
@@ -127,25 +127,59 @@ func (n *Node) UnmarshalJSON(data []byte) error {
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidNode, err)
 	}
+	out, err := NodeFromFields(raw)
+	if err != nil {
+		return err
+	}
+	*n = out
+	return nil
+}
+
+// NodeFromFields builds a node from the raw values of a node object, keyed by
+// name, as UnmarshalJSON does once it has split the object. It lets a reader
+// that already split the object (to keep its key order) decode each value once.
+func NodeFromFields(raw map[string]json.RawMessage) (Node, error) {
 	var out Node
 	for key, value := range raw {
+		var err error
 		if dec, ok := nodeDecoders[key]; ok {
 			err = dec(&out, value)
 		} else {
 			err = out.decodeField(key, value)
 		}
 		if err != nil {
-			return fmt.Errorf("%w: key %q: %w", ErrInvalidNode, key, err)
+			return Node{}, fmt.Errorf("%w: key %q: %w", ErrInvalidNode, key, err)
 		}
 	}
-	*n = out
-	return nil
+	return out, nil
+}
+
+// decodeText decodes a JSON string, without a decoder when it has no escapes.
+func decodeText(raw json.RawMessage, into *string) error {
+	if text, ok := fastText(raw); ok {
+		*into = text
+		return nil
+	}
+	return decodeStrict(raw, into)
+}
+
+// decodeTextList decodes a JSON array of strings, without a decoder when its
+// strings have no escapes.
+func decodeTextList(raw json.RawMessage, into *[]string) error {
+	if list, ok := fastTextList(raw); ok {
+		*into = list
+		return nil
+	}
+	return decodeStrict(raw, into)
 }
 
 func (n *Node) decodeField(key string, value json.RawMessage) error {
-	v, err := decodeValue(value)
-	if err != nil {
-		return err
+	v, ok := fastValue(value)
+	if !ok {
+		var err error
+		if v, err = decodeValue(value); err != nil {
+			return err
+		}
 	}
 	if n.Fields == nil {
 		n.Fields = make(map[string]any)
@@ -157,6 +191,21 @@ func (n *Node) decodeField(key string, value json.RawMessage) error {
 // MarshalJSON writes a node object with its fields flattened; a field with a
 // reserved name is refused.
 func (n Node) MarshalJSON() ([]byte, error) {
+	out, err := n.Object()
+	if err != nil {
+		return nil, err
+	}
+	data, err := json.Marshal(out)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrInvalidNode, n.ID, err)
+	}
+	return data, nil
+}
+
+// Object returns the node as the flat object MarshalJSON writes: its fields
+// beside id, state and deps (never null), and needs, needs_closed and evidence
+// when they hold something. A field with a reserved name is refused.
+func (n Node) Object() (map[string]any, error) {
 	out := make(map[string]any, len(n.Fields)+len(reservedKeys))
 	for key, value := range n.Fields {
 		if slices.Contains(reservedKeys, key) {
@@ -178,11 +227,7 @@ func (n Node) MarshalJSON() ([]byte, error) {
 	if n.Evidence != "" {
 		out["evidence"] = n.Evidence
 	}
-	data, err := json.Marshal(out)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrInvalidNode, n.ID, err)
-	}
-	return data, nil
+	return out, nil
 }
 
 func decodeObject(data []byte) (map[string]json.RawMessage, error) {

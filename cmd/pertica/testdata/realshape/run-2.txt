@@ -1,0 +1,28 @@
+events applied: 60; re-evaluated 63 of 618 nodes; 26 transitions
+  N9    active                 -> active ahead:N7                Schema für die Übersicht 9
+  N11   active                 -> active ahead:N6                Ünïcödé ✓ check 11
+  N119  ready                  -> done                           API – v2 119
+  N146  done                   -> blocked:N111                   API – v2 146
+  N169  active                 -> done                           API – v2 169
+  N173  blocked:N119           -> ready                          Docs <draft> & notes 173
+  N191  ready                  -> waiting:operator:b2k3          API – v2 191
+  N200  ready                  -> done                           Docs <draft> & notes 200
+  N203  blocked:N116           -> active ahead:N116              Docs <draft> & notes 203
+  N233  ready                  -> ready                          Plain title 233
+  N257  blocked:N169,N42,N86   -> blocked:N42,N86                Plain title 257
+  N306  active                 -> done                           Ünïcödé ✓ check 306
+  N340  done                   -> active                         Plain title 340
+  N356  ready                  -> done                           API – v2 356
+  N391  done                   -> ready                          API – v2 391
+  N485  done                   -> ready                          Ünïcödé ✓ check 485
+  N505  ready                  -> blocked:N26                    Ünïcödé ✓ check 505
+  N512  done                   -> blocked:N148                   Ünïcödé ✓ check 512
+  N514  blocked:N85            -> done                           A title that is clearly longer than sixty characters
+  N582  ready                  -> ready                          Schema für die Übersicht 582
+  X2_24 new                    -> ready                          Added <24> – ü
+  X2_31 new                    -> blocked:N453                   Added <31> – ü
+  X2_39 new                    -> blocked:N565                   Added <39> – ü
+  X2_42 new                    -> ready                          Added <42> – ü
+  X2_51 new                    -> ready                          Added <51> – ü
+  X2_58 new                    -> ready                          Added <58> – ü
+totals: active 71, blocked 172, done 200, ready 164, waiting 11
