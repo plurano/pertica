@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Classes are the rank classes a node may declare.
@@ -36,6 +37,55 @@ type scale struct {
 
 // scales are the ranges the plan score documents.
 var scales = []scale{{"gain", 1, 5}, {"effort", 1, 5}, {"recurs", 0, 2}}
+
+// Scored are the fields the plan score reads. A new event may not set them to
+// null: the score of every node would fail on the next fold.
+var Scored = []string{"gain", "effort", "consumers", "recurs", "units", "units_done", "due"}
+
+// CheckEntry checks the fields a new event brings, before it enters the log.
+// It is Check plus what history may hold but a new event may not: null for a
+// scored field, and a due that is not a date. Folding the existing log uses
+// Check, so history written before these rules stays valid.
+func CheckEntry(add bool, fields map[string]any) error {
+	for _, name := range Scored {
+		if value, present := fields[name]; present && value == nil {
+			return fmt.Errorf("%s may not be null", name)
+		}
+	}
+	if value, present := fields["due"]; present {
+		if err := checkDue(value); err != nil {
+			return err
+		}
+	}
+	return Check(add, fields)
+}
+
+// checkDue accepts text that starts with a date, YYYY-MM-DD, as the score reads it.
+func checkDue(value any) error {
+	text, ok := value.(string)
+	if !ok {
+		return fmt.Errorf("due must be a date YYYY-MM-DD, got %v", value)
+	}
+	day := []rune(text)
+	if len(day) > 10 {
+		day = day[:10]
+	}
+	if _, err := time.Parse(time.DateOnly, string(day)); err != nil {
+		return fmt.Errorf("due must be a date YYYY-MM-DD, got %q", text)
+	}
+	return nil
+}
+
+// CheckUnits checks units_done against units on a whole node's fields, so a
+// set of units_done is held to the units an earlier event set.
+func CheckUnits(fields map[string]any) error {
+	done, hasDone := WholeNumber(fields["units_done"])
+	units, hasUnits := WholeNumber(fields["units"])
+	if hasDone && hasUnits && done > units {
+		return fmt.Errorf("units_done %d exceeds units %d", done, units)
+	}
+	return nil
+}
 
 // counts are the fields that hold a whole number of 0 or more.
 var counts = []string{"consumers", "units", "units_done"}
@@ -118,12 +168,7 @@ func checkCounts(fields map[string]any) error {
 			return fmt.Errorf("%s must be a whole number of 0 or more, got %v", name, value)
 		}
 	}
-	done, hasDone := WholeNumber(fields["units_done"])
-	units, hasUnits := WholeNumber(fields["units"])
-	if hasDone && hasUnits && done > units {
-		return fmt.Errorf("units_done %d exceeds units %d", done, units)
-	}
-	return nil
+	return CheckUnits(fields)
 }
 
 // WholeNumber returns v as an integer when it is one: int, int64 (the form

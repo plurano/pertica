@@ -22,7 +22,7 @@ import (
 const maxValueNodes = 1 << 16
 
 // metaKeys are provenance keys an event may carry; the graph does not read them.
-var metaKeys = []string{"ts", "by", "similar_ok"}
+var metaKeys = []string{"ts", "by", "similar_ok", "override"}
 
 // eventKeys are the keys each event kind may carry besides "k" and the meta keys.
 // A ref event also takes one key per ref list.

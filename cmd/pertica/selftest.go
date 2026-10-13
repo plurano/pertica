@@ -256,6 +256,10 @@ func randomEvent(rng *sequence, nodes []pertica.Node, step int) (string, error) 
 	switch rng.IntN(4) {
 	case 0:
 		ev = map[string]any{"k": "state", "node": pick, "state": states[rng.IntN(len(states))]}
+		if ev["state"] == "done" {
+			// Random histories close nodes with open dependencies on purpose.
+			ev["override"] = "selftest: random history"
+		}
 	case 1:
 		ev = map[string]any{"k": "need+", "node": pick, "need": need}
 	case 2:

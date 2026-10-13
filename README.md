@@ -149,8 +149,18 @@ The folder holds three files:
 - **`run`** folds the events after `applied` and re-evaluates sparsely. It then checks the result
   against a full pass. On a refused event or a mismatch it exits 1 and writes nothing. Otherwise it
   writes `program-dag.json` (only when events were folded) and `dag-status.json`.
-- **`ev`** checks the events against the graph with the log's pending events folded in. It then
-  appends them, each with a `ts`. A refused batch appends nothing.
+- **`ev`** checks the events against the graph with the log's pending events folded in, one after
+  the other, so an event sees the ones before it in the same call. It then appends them, each with
+  a `ts`. A refused batch appends nothing. New events meet three rules the log's history may break,
+  and folding that history stays valid:
+
+  - the fields the plan score reads (`gain`, `effort`, `consumers`, `recurs`, `units`,
+    `units_done`, `due`) may not be set to `null`, and `due` must start with a date `YYYY-MM-DD`
+    (`plan.CheckEntry`); numbers must be JSON numbers, as for every fold;
+  - `units_done` may not exceed `units` on the node the `set` leaves, so a `set` of `units_done`
+    is held to the `units` an earlier event set;
+  - `state` `done` is refused while a dependency is open, unless the event carries
+    `"override": "<reason>"`; the reason stays in the log.
 - **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
   accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
   carry `node`, which is ignored because `need-` closes the need on every node that carries it.
@@ -176,11 +186,18 @@ The folder holds three files:
   (free text) and asks GitHub for their states. It proposes events, one JSON line each, then a
   `# {...}` summary line:
 
-  | Counted issues closed | Event |
+  | Counted issues done | Event |
   | :--- | :--- |
-  | all of them | the node becomes `done` |
+  | all of them | the node becomes `done`; only a `note` while a dependency is open, since `ev` would refuse the `done` |
   | some of them | `set` with `units` and `units_done`; only a `note` when the node already has `units` that count something else |
   | none of them | nothing |
+
+  - **Done:** an issue closed as completed (or closed before GitHub recorded a reason), or a merged
+    pull request. An issue closed as `not_planned` or `duplicate`, and a pull request closed without
+    merging (`unmerged`), are never done: the summary counts them by state (`closed_not_done`) and
+    the node gets a note naming them. A close reason the forge does not know fails the run.
+  - **Reopened:** an issue reopened on a node that is done gives a note on that node, and the
+    summary counts it (`reopened_on_done`).
 
   - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the last `owner/repo`
     named before it in its `;`-separated segment (with or without its own `#N`), else to the node's `repo`
