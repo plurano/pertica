@@ -190,6 +190,10 @@ func TestForgeCarry(t *testing.T) {
 		{"#9 then lusoris/praetor", nil, []string{"cordanaLLM/praetor#9 " + formDefault}},
 		{"x/y#1 #2; #3", map[string]any{"repo": "plurano/pertica"}, []string{"x/y#1 " + formExplicit, "x/y#2 " + formCarry, "plurano/pertica#3 " + formRepo}},
 		{"a/b #1 c/d #2", nil, []string{"a/b#1 " + formCarry, "c/d#2 " + formCarry}},
+		// A file path is no repository, nor is a name whose owner part GitHub
+		// would not accept (the real graph's W19 reads this way).
+		{"#884 (internal/router/arbiter.go headroom) #888", nil, []string{"cordanaLLM/praetor#884 " + formDefault, "cordanaLLM/praetor#888 " + formDefault}},
+		{"see docs.example/x #5", nil, []string{"cordanaLLM/praetor#5 " + formDefault}},
 	}
 	for _, c := range cases {
 		n := pertica.Node{ID: "X", Fields: map[string]any{"issues": c.issues}}

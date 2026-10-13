@@ -54,8 +54,10 @@ var softWords = regexp.MustCompile(`(?i)\b(none|related|partial|only|covers|deci
 var refPattern = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])(?:([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*))?#(\d{1,7})\b`)
 
 // repoMention finds an owner/repo named in the text, with or without its own
-// #N; a bare #N after it in the same segment belongs to it.
-var repoMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)`)
+// #N; a bare #N after it in the same segment belongs to it. The owner is a
+// GitHub account name (letters, digits, hyphens), and a name followed by
+// another / is a file path ("internal/router/arbiter.go"), not a repository.
+var repoMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)`)
 
 var repoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$`)
 
@@ -197,7 +199,7 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 func lastMention(segment string, mentions [][]int, hash int) string {
 	last := ""
 	for _, mm := range mentions {
-		if mm[3] <= hash {
+		if mm[3] <= hash && !strings.HasPrefix(segment[mm[3]:], "/") {
 			last = segment[mm[2]:mm[3]]
 		}
 	}
