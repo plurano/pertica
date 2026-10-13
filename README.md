@@ -244,6 +244,29 @@ three runs per tool, each a whole process. The two reports were identical in eve
 - **Where Python is faster:** a single event at 10,000 nodes. Python's C JSON parser and writer
   are quicker there.
 
+### Reading and writing the graph file
+
+The command used to tokenize every node four times on load and decode every value twice on write.
+It now reads `program-dag.json` in one pass and encodes each value once. An unchanged value is
+recognised by its text. The output is unchanged byte for byte.
+
+`BenchmarkRunFolder` ran the commit before (1115cb1) and the commit after (3ac5702) alternately, ten
+rounds each, on 2026-10-13 on the same machine. The operator was idle, but another session ran
+tests. The table gives the median, with the range in brackets.
+
+| Nodes | Events per batch | Time before | Time after | Bytes before / after | Allocations before / after |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1 | 72.7 ms (64–98) | 39.6 ms (36–47) | 28.7 / 12.6 MB | 418 k / 135 k |
+| 1,000 | 100 | 72.9 ms (71–84) | 40.3 ms (37–66) | 29.2 / 13.2 MB | 423 k / 140 k |
+| 10,000 | 1 | 412 ms (379–514) | 158 ms (139–189) | 284 / 124 MB | 4.18 M / 1.35 M |
+| 10,000 | 100 | 405 ms (391–667) | 147 ms (140–184) | 284 / 125 MB | 4.18 M / 1.35 M |
+| 50,000 | 1 | 2.44 s (2.20–2.99) | 725 ms (622–1,104) | 1,415 / 615 MB | 20.9 M / 6.7 M |
+| 50,000 | 100 | 2.37 s (2.13–2.71) | 676 ms (627–810) | 1,416 / 615 MB | 20.9 M / 6.7 M |
+
+At 10,000 nodes a run takes 2.6 times less time, 2.3 times fewer bytes and 3.1 times fewer
+allocations than before. Each run still reads and writes the whole file, so the time grows with the
+graph, not with the batch.
+
 ### The graphs and events
 
 - **Graphs:** the generator `planGraph` is seeded, so runs repeat. It builds plan-shaped graphs:
