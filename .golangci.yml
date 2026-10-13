@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+#
+# golangci-lint v2. The complexity caps are HISS-04: min-complexity is the value a
+# function must exceed to be reported, so 10 and 15 allow exactly the declared caps.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - errorlint
+    - nilerr
+    - unused
+    - ineffassign
+    - wastedassign
+    - copyloopvar
+    - gocyclo
+    - gocognit
+    - funlen
+    - gochecknoinits
+    - nolintlint
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    gocyclo:
+      min-complexity: 10
+    gocognit:
+      min-complexity: 15
+    funlen:
+      lines: 60
+      statements: 50
+
+formatters:
+  enable:
+    - gofmt

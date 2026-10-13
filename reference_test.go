@@ -1,0 +1,228 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package pertica
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"reflect"
+	"slices"
+	"testing"
+)
+
+// The tests in this file port the self-test of the reference evaluator
+// (dag_sparse.py selftest): transitions, needs, edges, the 12 refusals, refs
+// in seven lists with drop, 200 random events with sparse equal to full, and a
+// corrupted snapshot that is caught.
+
+func TestReferenceTransitions(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	if got := statusText(t, g, "A"); got != "ready" {
+		t.Fatalf("A = %q, want ready", got)
+	}
+	if got := statusText(t, g, "B"); got != "blocked:A" {
+		t.Fatalf("B = %q, want blocked:A", got)
+	}
+	res := mustStep(t, g, `{"k":"state","node":"A","state":"done","ev":"t"}`)
+	if statusText(t, g, "B") != "ready" || statusText(t, g, "C") != "blocked:B" {
+		t.Fatalf("after A done: B %q, C %q", statusText(t, g, "B"), statusText(t, g, "C"))
+	}
+	if got := changedIDs(res); !slices.Equal(got, []string{"A", "B", "D"}) {
+		t.Fatalf("moves %v, want [A B D]", got)
+	}
+	if res.Evaluated >= res.Total {
+		t.Fatalf("sparse pass evaluated %d of %d nodes", res.Evaluated, res.Total)
+	}
+	referenceNeedsAndEdges(t, g)
+}
+
+// referenceNeedsAndEdges continues the reference sequence after A is done.
+func referenceNeedsAndEdges(t *testing.T, g *Graph) {
+	t.Helper()
+	mustStep(t, g, `{"k":"need+","node":"B","need":"decision:x","text":"pick"}`)
+	if got := statusText(t, g, "B"); got != "waiting:decision:x" {
+		t.Fatalf("B = %q, want waiting:decision:x", got)
+	}
+	res := mustStep(t, g, `{"k":"need-","need":"decision:x","ev":"answered"}`)
+	if statusText(t, g, "B") != "ready" || !slices.Equal(changedIDs(res), []string{"B"}) {
+		t.Fatalf("after need-: B %q, moves %v", statusText(t, g, "B"), changedIDs(res))
+	}
+	mustStep(t, g, `{"k":"state","node":"E","state":"in progress"}`, `{"k":"edge","node":"E","add":["C"]}`)
+	if got := statusText(t, g, "E"); got != "active ahead:C" {
+		t.Fatalf("E = %q, want active ahead:C", got)
+	}
+}
+
+// referenceRefusals are the 12 refusals of the reference self-test, in its order.
+var referenceRefusals = []struct {
+	what  string
+	want  error
+	event string
+}{
+	{"event for an unknown node", ErrUnknownNode, `{"k":"state","node":"ZZ","state":"done"}`},
+	{"edge that closes a cycle", ErrCycle, `{"k":"edge","node":"A","add":["C"]}`},
+	{"unknown state", ErrInvalidEvent, `{"k":"state","node":"A","state":"finished"}`},
+	{"units_done above units", ErrInvalidEvent, `{"k":"set","node":"E","fields":{"units":3,"units_done":4}}`},
+	{"need with an unknown kind", ErrInvalidEvent, `{"k":"need+","node":"A","need":"maybe:x"}`},
+	{"recurrence outside its scale", ErrInvalidEvent, `{"k":"set","node":"A","fields":{"recurs":3}}`},
+	{"gain outside its scale", ErrInvalidEvent, `{"k":"add","node":{"id":"Z1","group":"g","kind":"implementation","state":"idea","title":"z","next":"","deps":[],"gain":9,"effort":2}}`},
+	{"negative consumer count", ErrInvalidEvent, `{"k":"set","node":"A","fields":{"consumers":-1}}`},
+	{"ref drop with an unknown list", ErrInvalidEvent, `{"k":"ref","node":"A","drop":{"files":["x"]}}`},
+	{"ref with no answers", ErrInvalidEvent, `{"k":"ref","node":"A","answers":[]}`},
+	{"ref with an unknown list", ErrInvalidEvent, `{"k":"ref","node":"A","files":["x"]}`},
+	{"ref for an unknown node", ErrUnknownNode, `{"k":"ref","node":"ZZ","answers":["x-1"]}`},
+}
+
+func TestReferenceRefusals(t *testing.T) {
+	if len(referenceRefusals) != 12 {
+		t.Fatalf("%d refusal cases, the reference has 12", len(referenceRefusals))
+	}
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"state","node":"A","state":"done","ev":"t"}`)
+	for _, tc := range referenceRefusals {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+	// The accepted neighbour of the units refusal: units_done at or below units.
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"units":3,"units_done":2}}`)
+}
+
+func TestReferenceRefs(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	refs := func(list string) any { return g.Nodes()[0].Fields[list] }
+	mustStep(t, g, `{"k":"ref","node":"A","answers":["x-2","x-1"],"by":"t"}`, `{"k":"ref","node":"A","answers":["x-1"]}`)
+	if got := refs("answers"); !reflect.DeepEqual(got, []string{"x-1", "x-2"}) {
+		t.Fatalf("answers %v: ref must keep a sorted set", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","reports":["r-1"],"research":["rr-x.md"]}`)
+	if !reflect.DeepEqual(refs("reports"), []string{"r-1"}) || !reflect.DeepEqual(refs("answers"), []string{"x-1", "x-2"}) {
+		t.Fatalf("ref lists must stay separate: reports %v answers %v", refs("reports"), refs("answers"))
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","drop":{"answers":["x-1"],"reports":["r-1"]}}`)
+	if !reflect.DeepEqual(refs("answers"), []string{"x-2"}) || refs("reports") != nil {
+		t.Fatalf("ref drop must remove ids and empty lists: answers %v reports %v", refs("answers"), refs("reports"))
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","forge":["o/r#2","o/r#1"]}`, `{"k":"ref","node":"A","drop":{"forge":["o/r#2"]}}`)
+	if got := refs("forge"); !reflect.DeepEqual(got, []string{"o/r#1"}) {
+		t.Fatalf("forge %v: a sorted set that a drop shrinks", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","tasks":["task:0123456789ab"]}`)
+	if got := refs("tasks"); !reflect.DeepEqual(got, []string{"task:0123456789ab"}) {
+		t.Fatalf("tasks %v: task refs are a list of their own", got)
+	}
+}
+
+// randomEvent draws one event the way the reference self-test does: a state,
+// a need opened or closed, or a new node depending on up to two existing ones.
+func randomEvent(rng *rand.Rand, g *Graph, step int) Event {
+	nodes := g.Nodes()
+	ids := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		ids = append(ids, n.ID)
+	}
+	slices.Sort(ids)
+	pick := ids[rng.IntN(len(ids))]
+	need := "operator:" + string("abc"[rng.IntN(3)])
+	switch rng.IntN(4) {
+	case 0:
+		states := []State{StateDone, StateDonePartial, StateIdea, StateInProgress, StatePlanned}
+		return Event{Kind: EventState, Node: pick, State: states[rng.IntN(len(states))]}
+	case 1:
+		return Event{Kind: EventNeedOpen, Node: pick, Need: need}
+	case 2:
+		return Event{Kind: EventNeedClose, Need: need}
+	}
+	perm := rng.Perm(len(ids))
+	deps := []string{ids[perm[0]]}
+	if len(ids) > 1 {
+		deps = append(deps, ids[perm[1]])
+	}
+	n := mk(fmt.Sprintf("N%d", step), deps...)
+	n.Fields["gain"] = int64(2)
+	return Event{Kind: EventAdd, New: &n}
+}
+
+// TestRandomEventsSparseEqualsFull applies 200 random events and checks after
+// each that the sparse result equals a full recompute three ways: the graph's
+// own verified step, an unverified twin that only runs the sparse pass, and a
+// graph built fresh from the nodes.
+func TestRandomEventsSparseEqualsFull(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"state","node":"A","state":"done","ev":"t"}`, `{"k":"edge","node":"E","add":["C"]}`)
+	twinOpts := planOptions()
+	twinOpts.SkipVerify = true
+	twin, err := Resume(g.Nodes(), g.Snapshot(), twinOpts)
+	if err != nil {
+		t.Fatalf("Resume: %v", err)
+	}
+	rng := rand.New(rand.NewPCG(7, 7))
+	equal, evaluated, total := 0, 0, 0
+	for i := range 200 {
+		ev := randomEvent(rng, g, i)
+		res, err := g.Step(ev)
+		if err != nil {
+			t.Fatalf("event %d %+v: %v", i, ev, err)
+		}
+		if _, err := twin.Step(ev); err != nil {
+			t.Fatalf("twin event %d: %v", i, err)
+		}
+		full, err := New(g.Nodes(), planOptions())
+		if err != nil {
+			t.Fatalf("full rebuild after event %d: %v", i, err)
+		}
+		if !sameSnapshot(full.Snapshot(), g.Snapshot()) || !sameSnapshot(full.Snapshot(), twin.Snapshot()) {
+			t.Fatalf("event %d: sparse result differs from full recompute", i)
+		}
+		equal++
+		evaluated, total = evaluated+res.Evaluated, total+res.Total
+	}
+	if equal != 200 {
+		t.Fatalf("%d of 200 steps equal", equal)
+	}
+	if evaluated >= total {
+		t.Fatalf("sparse passes evaluated %d of %d node visits: not sparse", evaluated, total)
+	}
+	t.Logf("200 of 200 random events: sparse == full; evaluated %d of %d node visits", evaluated, total)
+}
+
+// TestCorruptedSnapshotCaught plants a wrong status in a persisted snapshot:
+// the next verified step must refuse instead of trusting it.
+func TestCorruptedSnapshotCaught(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"state","node":"A","state":"done","ev":"t"}`)
+	snap := g.Snapshot()
+	victim := slices.Sorted(func(yield func(string) bool) {
+		for id := range snap {
+			if !yield(id) {
+				return
+			}
+		}
+	})[0]
+	if snap[victim].Kind != Ready {
+		snap[victim] = Status{Kind: Ready}
+	} else {
+		snap[victim] = Status{Kind: Done, Finished: true}
+	}
+	resumed, err := Resume(g.Nodes(), snap, planOptions())
+	if err != nil {
+		t.Fatalf("Resume: %v", err)
+	}
+	expectRefused(t, resumed, ErrMismatch, "corrupted snapshot", `{"k":"set","node":"E","fields":{"next":"x"}}`)
+}
+
+// TestSameSnapshotSeesDifference proves the equality check the random test
+// relies on can fail.
+func TestSameSnapshotSeesDifference(t *testing.T) {
+	a := map[string]Status{"A": {Kind: Ready}}
+	if sameSnapshot(a, map[string]Status{"A": {Kind: Ready, Finished: true}}) {
+		t.Fatal("snapshots with different finished bits compared equal")
+	}
+	if sameSnapshot(a, map[string]Status{"B": {Kind: Ready}}) {
+		t.Fatal("snapshots over different IDs compared equal")
+	}
+	if !sameSnapshot(a, map[string]Status{"A": {Kind: Ready}}) {
+		t.Fatal("equal snapshots compared different")
+	}
+}

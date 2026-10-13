@@ -1,0 +1,179 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package pertica
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
+
+// Kind is the computed kind of a node's status.
+type Kind uint8
+
+// The five status kinds.
+const (
+	Ready Kind = iota
+	Blocked
+	Waiting
+	Active
+	Done
+)
+
+var kindNames = [...]string{Ready: "ready", Blocked: "blocked", Waiting: "waiting", Active: "active", Done: "done"}
+
+// String returns the kind's name.
+func (k Kind) String() string {
+	if int(k) < len(kindNames) {
+		return kindNames[k]
+	}
+	return fmt.Sprintf("kind(%d)", k)
+}
+
+// Status is the computed status of one node.
+type Status struct {
+	Kind Kind
+	// Open lists, sorted, the unfinished dependencies of a blocked or active node,
+	// or the open needs of a waiting node.
+	Open []string
+	// Finished is the node's own finished bit (state done or done-partial), the
+	// only thing its dependents read.
+	Finished bool
+}
+
+// String returns the text form the reference evaluator stores: "ready",
+// "blocked:A,B", "waiting:decision:x", "active", "active ahead:C", "done", with a
+// trailing "+" when the node is finished.
+func (s Status) String() string {
+	var b strings.Builder
+	b.WriteString(s.Kind.String())
+	if len(s.Open) > 0 {
+		if s.Kind == Active {
+			b.WriteString(" ahead")
+		}
+		b.WriteByte(':')
+		b.WriteString(strings.Join(s.Open, ","))
+	}
+	if s.Finished {
+		b.WriteByte('+')
+	}
+	return b.String()
+}
+
+// Equal reports whether two statuses are the same.
+func (s Status) Equal(o Status) bool {
+	return s.Kind == o.Kind && s.Finished == o.Finished && slices.Equal(s.Open, o.Open)
+}
+
+// MarshalText returns the text form of [Status.String].
+func (s Status) MarshalText() ([]byte, error) {
+	if err := s.validate(); err != nil {
+		return nil, err
+	}
+	return []byte(s.String()), nil
+}
+
+// UnmarshalText reads the text form of [Status.String].
+func (s *Status) UnmarshalText(text []byte) error {
+	parsed, err := ParseStatus(string(text))
+	if err != nil {
+		return err
+	}
+	*s = parsed
+	return nil
+}
+
+// ParseStatus reads the text form of [Status.String].
+func ParseStatus(text string) (Status, error) {
+	var s Status
+	body, finished := strings.CutSuffix(text, "+")
+	s.Finished = finished
+	head, list, hasList := strings.Cut(body, ":")
+	switch {
+	case head == "active ahead" && hasList:
+		s.Kind = Active
+	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
+		s.Kind = kindByName(head)
+	default:
+		return Status{}, fmt.Errorf("%w: unknown status %q", ErrInvalidSnapshot, text)
+	}
+	if hasList {
+		s.Open = strings.Split(list, ",")
+	}
+	if err := s.validate(); err != nil {
+		return Status{}, fmt.Errorf("%q: %w", text, err)
+	}
+	return s, nil
+}
+
+func kindByName(name string) Kind {
+	return Kind(slices.Index(kindNames[:], name))
+}
+
+// validate refuses statuses the evaluator cannot produce.
+func (s Status) validate() error {
+	if int(s.Kind) >= len(kindNames) {
+		return fmt.Errorf("%w: unknown kind %d", ErrInvalidSnapshot, s.Kind)
+	}
+	wantList := s.Kind == Blocked || s.Kind == Waiting
+	mayList := wantList || s.Kind == Active
+	if (wantList && len(s.Open) == 0) || (!mayList && len(s.Open) > 0) {
+		return fmt.Errorf("%w: %s with %d open items", ErrInvalidSnapshot, s.Kind, len(s.Open))
+	}
+	if s.Kind == Done && !s.Finished {
+		return fmt.Errorf("%w: done without its finished bit", ErrInvalidSnapshot)
+	}
+	return validateOpen(s.Open)
+}
+
+func validateOpen(open []string) error {
+	for i := 0; i < len(open); i++ {
+		if open[i] == "" || strings.ContainsAny(open[i], ",+") {
+			return fmt.Errorf("%w: bad open item %q", ErrInvalidSnapshot, open[i])
+		}
+	}
+	return nil
+}
+
+// evaluate computes the status of n from its own attributes and the finished
+// bits of its dependencies.
+func evaluate(n *Node, nodes map[string]*Node) Status {
+	st := Status{Finished: n.State.Finished()}
+	if n.State == StateDone {
+		st.Kind = Done
+		return st
+	}
+	open := openDeps(n, nodes)
+	switch {
+	case n.State == StateInProgress:
+		st.Kind, st.Open = Active, open
+	case len(open) > 0:
+		st.Kind, st.Open = Blocked, open
+	case len(n.Needs) > 0:
+		st.Kind, st.Open = Waiting, sortedKeys(n.Needs)
+	default:
+		st.Kind = Ready
+	}
+	return st
+}
+
+func openDeps(n *Node, nodes map[string]*Node) []string {
+	var open []string
+	for i := 0; i < len(n.Deps); i++ {
+		if !nodes[n.Deps[i]].State.Finished() {
+			open = append(open, n.Deps[i])
+		}
+	}
+	slices.Sort(open)
+	return open
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
