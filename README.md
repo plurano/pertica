@@ -109,6 +109,7 @@ pertica ev --dir planning '{"k":"state","node":"A","state":"done","ev":"merged"}
 pertica status --dir planning --json # status and reach of every node, as JSON; writes nothing
 pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan score
 pertica waiting --dir planning       # the open needs of the nodes not done, ranked
+pertica forge --dir planning         # issue states from the forge as proposed events (--apply to append)
 pertica selftest                     # the reference cases against a temporary folder
 ```
 
@@ -146,6 +147,26 @@ The folder holds three files:
   {"id": "C", "status": "blocked:B", "kind": "blocked", "finished": false, "open": ["B"], "reach": 0}
   ```
 
+- **`forge [--repos FILE] [--apply]`** reads each node's issue references from its `issues` field
+  (free text) and asks GitHub for their states. It proposes events, one JSON line each, then a
+  `# {...}` summary line:
+
+  | Counted issues closed | Event |
+  | :--- | :--- |
+  | all of them | the node becomes `done` |
+  | some of them | `set` with `units` and `units_done`; only a `note` when the node already has `units` that count something else |
+  | none of them | nothing |
+
+  - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the node's `repo`
+    field, or else the repository `--repos` names for its group (`{"default": "owner/repo",
+    "groups": {"<group>": "owner/repo"}}`), or else `cordanaLLM/praetor`.
+  - **Soft words:** a soft word (`none`, `related`, `partial`, `only`, `covers`, `decision`) makes
+    every reference of its `;`-separated segment not count.
+  - **Fetching:** each repository is listed once (all issues, at most 100 pages of 100). Each call
+    has a timeout. The token comes from `GITHUB_TOKEN` or `gh auth token` and is never printed.
+  - **Failures:** a failed call fails the whole run. An issue the listing lacks leaves its node
+    without a proposal, and the summary names it.
+  - **Dry run by default:** `--apply` appends the events through the same path as `ev`.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 

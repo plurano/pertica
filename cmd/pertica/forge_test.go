@@ -1,0 +1,264 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// fakeForge serves GitHub's issue listing for a few repositories, perPage
+// issues per page with a Link header to the next page. It records every
+// Authorization header, and fails the repositories named in broken.
+type fakeForge struct {
+	issues  map[string]map[int]string
+	perPage int
+	broken  map[string]bool
+	foreign bool
+	mu      sync.Mutex
+	auth    []string
+	calls   map[string]int
+}
+
+func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	f.auth = append(f.auth, r.Header.Get("Authorization"))
+	repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+	f.calls[repo]++
+	f.mu.Unlock()
+	if f.broken[repo] || r.URL.Query().Get("state") != "all" {
+		http.Error(w, "boom", http.StatusInternalServerError)
+		return
+	}
+	numbers := make([]int, 0, len(f.issues[repo]))
+	for n := range f.issues[repo] {
+		numbers = append(numbers, n)
+	}
+	slices.Sort(numbers)
+	page := 1
+	if raw := r.URL.Query().Get("page"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			http.Error(w, "bad page", http.StatusBadRequest)
+			return
+		}
+		page = n
+	}
+	from, to := (page-1)*f.perPage, min(page*f.perPage, len(numbers))
+	if to < len(numbers) {
+		next := fmt.Sprintf("http://%s/repos/%s/issues?state=all&per_page=100&page=%d", r.Host, repo, page+1)
+		if f.foreign {
+			next = "http://elsewhere.example/steal"
+		}
+		w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next", <x>; rel="last"`, next))
+	}
+	var out []map[string]any
+	for _, n := range numbers[min(from, len(numbers)):max(to, min(from, len(numbers)))] {
+		out = append(out, map[string]any{"number": n, "state": f.issues[repo][n], "title": "t"})
+	}
+	if err := json.NewEncoder(w).Encode(out); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
+func newFakeForge(t *testing.T) (*fakeForge, githubSource) {
+	t.Helper()
+	f := &fakeForge{perPage: 2, broken: map[string]bool{}, calls: map[string]int{}, issues: map[string]map[int]string{
+		"cordanaLLM/praetor": {7: "open", 10: "closed", 11: "closed", 20: "closed", 60: "open", 61: "open", 66: "closed",
+			70: "open", 71: "closed", 205: "closed", 906: "open"},
+		"lusoris/praetor": {2: "closed", 6: "closed"},
+		"plurano/pertica": {30: "closed"},
+		"plurano/cistula": {40: "closed", 41: "open"},
+		"x/y":             {5: "open"},
+	}}
+	server := httptest.NewServer(f)
+	t.Cleanup(server.Close)
+	return f, githubSource{base: server.URL, token: "test-token-value-91f2", client: server.Client(), maxPages: 10}
+}
+
+func forgeNode(id, state, issues string, extra map[string]any) map[string]any {
+	n := map[string]any{"id": id, "group": "g", "kind": "implementation", "state": state, "title": id, "next": "",
+		"deps": []string{}, "gain": 3, "effort": 2, "issues": issues}
+	for k, v := range extra {
+		n[k] = v
+	}
+	return n
+}
+
+// forgeFixture covers every reference form and outcome.
+func forgeFixture(t *testing.T) (string, repoMap) {
+	t.Helper()
+	nodes := []map[string]any{
+		forgeNode("A", "idea", "#10, #11", nil),
+		forgeNode("B", "in progress", "lusoris/praetor#2 #7; #205 #906 #66 (no public issue for W2/x)", nil),
+		forgeNode("C", "idea", "lusoris/praetor#6 (paths only)", nil),
+		forgeNode("D", "idea", "related: #20", nil),
+		forgeNode("E", "idea", "no public issue yet", nil),
+		forgeNode("F", "planned", "#30", map[string]any{"repo": "plurano/pertica"}),
+		forgeNode("G", "planned", "#40, #41", map[string]any{"group": "gx", "units": 12, "units_done": 3}),
+		forgeNode("H", "done", "#10", nil),
+		forgeNode("I", "idea", "#60 #61", nil),
+		forgeNode("J", "idea", "#70; #71", map[string]any{"units": 2, "units_done": 1}),
+		forgeNode("K", "idea", "#10 #80", nil),
+		forgeNode("L", "idea", "see W2#3 and x/y#5 and decision #11", nil),
+		forgeNode("M", "idea", "#10 #10 cordanaLLM/praetor#10", nil),
+		forgeNode("N", "idea", "", nil),
+	}
+	dir := t.TempDir()
+	data, err := json.Marshal(map[string]any{"id": "f", "title": "f", "groups": map[string]any{}, "nodes": nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(dir, dagName), data)
+	return dir, repoMap{Default: DefaultForgeRepo, Groups: map[string]string{"gx": "plurano/cistula"}}
+}
+
+func TestForgeProposals(t *testing.T) {
+	dir, repos := forgeFixture(t)
+	fake, source := newFakeForge(t)
+	res, err := forgeFolder(context.Background(), dir, repos, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`{"k":"state","node":"A","state":"done","ev":"forge: closed cordanaLLM/praetor#10, cordanaLLM/praetor#11"}`,
+		`{"k":"set","node":"B","fields":{"units":5,"units_done":3}}`,
+		`{"k":"state","node":"F","state":"done","ev":"forge: closed plurano/pertica#30"}`,
+		`{"k":"note","node":"G","text":"forge: 1 of 2 issues closed"}`,
+		`{"k":"state","node":"M","state":"done","ev":"forge: closed cordanaLLM/praetor#10"}`,
+	}
+	if !slices.Equal(res.Events, want) {
+		t.Fatalf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
+	}
+	// L is soft as a whole ("decision"), so its x/y#5 does not count; "W2#3" is no reference.
+	checkForgeSummary(t, res)
+	// One listing per repository the counted references name, every page of it:
+	// the default repository has 11 issues at 2 per page.
+	if fake.calls["cordanaLLM/praetor"] != 6 || fake.calls["lusoris/praetor"] != 1 || len(fake.calls) != 4 {
+		t.Fatalf("calls %v", fake.calls)
+	}
+}
+
+func checkForgeSummary(t *testing.T, res forgeResult) {
+	t.Helper()
+	wantForms := map[string]int{formExplicit: 2, formRepo: 1, formGroup: 2, formDefault: 15}
+	if !maps.Equal(res.Refs.Forms, wantForms) || res.Refs.Soft != 4 || res.Refs.BareAfterOwner != 1 {
+		t.Fatalf("refs %+v", res.Refs)
+	}
+	checkForgeOutcomes(t, res)
+}
+
+func checkForgeOutcomes(t *testing.T, res forgeResult) {
+	t.Helper()
+	if res.Refs.NodesSoftOnly != 3 || res.Refs.NodesTextOnly != 1 || res.Already != 1 ||
+		!slices.Equal(res.Unknown, []string{"K cordanaLLM/praetor#80"}) {
+		t.Fatalf("summary %+v", res)
+	}
+	if res.Done != 3 || res.Partial != 1 || res.Notes != 1 {
+		t.Fatalf("counts done %d partial %d notes %d", res.Done, res.Partial, res.Notes)
+	}
+}
+
+func TestForgeFailsClosed(t *testing.T) {
+	dir, repos := forgeFixture(t)
+	fake, source := newFakeForge(t)
+	fake.broken["plurano/cistula"] = true
+	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "plurano/cistula") {
+		t.Fatalf("a failing repository must fail the run: %v", err)
+	}
+	fake.broken = map[string]bool{}
+	source.maxPages = 5
+	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "more than 5 pages") {
+		t.Fatalf("pagination must be bounded: %v", err)
+	}
+	source.maxPages = 10
+	fake.foreign = true
+	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Fatalf("a next link to another host must be refused: %v", err)
+	}
+	for _, auth := range fake.auth {
+		if auth != "Bearer test-token-value-91f2" {
+			t.Fatalf("authorization %q", auth)
+		}
+	}
+}
+
+func TestForgeCommandDryRunAndApply(t *testing.T) {
+	dir, _ := forgeFixture(t)
+	fake, source := newFakeForge(t)
+	t.Setenv("PERTICA_GITHUB_API", source.base)
+	t.Setenv("GITHUB_TOKEN", source.token)
+	reposFile := filepath.Join(t.TempDir(), "repos.json")
+	mustWrite(t, reposFile, []byte(`{"default": "cordanaLLM/praetor", "groups": {"gx": "plurano/cistula"}}`))
+	code, out, errOut := execOut("forge", "--dir", dir, "--repos", reposFile)
+	if code != 0 || strings.Count(out, "\n") != 6 || !strings.Contains(out, `# {"refs":`) {
+		t.Fatalf("dry run: exit %d, out %q, stderr %q", code, out, errOut)
+	}
+	if _, err := os.Stat(filepath.Join(dir, eventsName)); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("a dry run wrote the event log")
+	}
+	if strings.Contains(out+errOut, source.token) {
+		t.Fatal("the token reached the output")
+	}
+	checkForgeApply(t, dir, reposFile)
+	if len(fake.calls) == 0 {
+		t.Fatal("the command did not reach the fake forge")
+	}
+}
+
+// checkForgeApply applies the proposals, folds them, and checks that a second
+// forge run proposes nothing new but the note on G.
+func checkForgeApply(t *testing.T, dir, reposFile string) {
+	t.Helper()
+	code, out, errOut := execOut("forge", "--dir", dir, "--repos", reposFile, "--apply")
+	if code != 0 || !strings.Contains(out, "# 5 event(s) appended") {
+		t.Fatalf("apply: exit %d, out %q, stderr %q", code, out, errOut)
+	}
+	if code, out, _ := execOut("run", "--dir", dir); code != 0 || !strings.HasPrefix(out, "events applied: 5;") {
+		t.Fatalf("run after apply: exit %d, %q", code, out)
+	}
+	code, out, _ = execOut("forge", "--dir", dir, "--repos", reposFile)
+	if code != 0 || !strings.HasPrefix(out, `{"k":"note","node":"G"`) || strings.Count(out, "\n") != 2 {
+		t.Fatalf("second run: exit %d, out %q", code, out)
+	}
+}
+
+func TestForgeArgsAndRepoMap(t *testing.T) {
+	for _, args := range [][]string{{"forge"}, {"forge", "--dir", "x", "--bogus"}, {"forge", "--dir", "x", "--repos"},
+		{"forge", "--dir", "x", "--apply", "--apply"}} {
+		if code, _, _ := execOut(args...); code != 2 {
+			t.Errorf("%q: exit %d, want 2", args, code)
+		}
+	}
+	dir := t.TempDir()
+	for _, bad := range []string{`{"default": "not a repo"}`, `{"groups": {"g": "x"}}`, `{"other": 1}`, `[`} {
+		path := filepath.Join(dir, "r.json")
+		mustWrite(t, path, []byte(bad))
+		if _, err := readRepoMap(context.Background(), path); err == nil {
+			t.Errorf("repo map %q accepted", bad)
+		}
+	}
+	if m, err := readRepoMap(context.Background(), ""); err != nil || m.Default != DefaultForgeRepo {
+		t.Fatalf("no file: %+v %v", m, err)
+	}
+}
+
+func TestForgeTokenComesFromTheEnvironment(t *testing.T) {
+	t.Setenv("GITHUB_TOKEN", " from-env ")
+	if token, err := forgeToken(context.Background()); err != nil || token != "from-env" {
+		t.Fatalf("token %q, %v", token, err)
+	}
+}
