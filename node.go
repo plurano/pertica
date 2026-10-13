@@ -67,10 +67,11 @@ func (s State) Finished() bool {
 }
 
 // ClosedNeed records a need that a need- event closed.
+// Its fields marshal in the order of the reference files: need, ev, text.
 type ClosedNeed struct {
 	Need     string `json:"need"`
-	Text     string `json:"text"`
 	Evidence string `json:"ev"`
+	Text     string `json:"text"`
 }
 
 // Node is one node of the graph.
@@ -177,14 +178,17 @@ func refSet(value any) ([]string, error) {
 	if err := checkRefIDs(items); err != nil {
 		return nil, err
 	}
+	if items == nil {
+		items = []string{}
+	}
 	slices.Sort(items)
 	return slices.Compact(items), nil
 }
 
+// checkRefIDs refuses blank and oversized ids. An empty list passes: a node may
+// hold one (the reference evaluator left "answers": [] behind in real graphs);
+// a ref event refuses an empty list itself.
 func checkRefIDs(items []string) error {
-	if len(items) == 0 {
-		return errors.New("empty list")
-	}
 	for i := 0; i < len(items); i++ {
 		if strings.TrimSpace(items[i]) == "" || len(items[i]) > MaxIDBytes {
 			return fmt.Errorf("item %d is empty or longer than %d bytes", i, MaxIDBytes)

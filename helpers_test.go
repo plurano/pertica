@@ -5,66 +5,20 @@ package pertica
 
 import (
 	"errors"
-	"fmt"
 	"maps"
 	"reflect"
 	"testing"
+
+	"github.com/plurano/pertica/plan"
 )
 
-// planSettable and planCheck reproduce the plan rules of the reference
-// evaluator (dag_sparse.py SETTABLE, check_event for add, check_scales). They
-// live in the tests: the library takes them as caller configuration.
-var planSettable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
-	"consumers", "recurs", "units", "units_done", "class", "goal", "due"}
-
-var planScales = map[string][2]int64{"gain": {1, 5}, "effort": {1, 5}, "recurs": {0, 2}}
-
+// planOptions wires the plan rules of the reference evaluator (package plan)
+// into the library, as the planning command does.
 func planOptions() Options {
-	return Options{Settable: planSettable, CheckFields: planCheck}
-}
-
-func planCheck(kind EventKind, fields map[string]any) error {
-	if kind == EventAdd {
-		for _, key := range []string{"group", "kind", "title", "next", "gain", "effort"} {
-			if _, ok := fields[key]; !ok {
-				return fmt.Errorf("missing field %s", key)
-			}
-		}
+	return Options{
+		Settable:    plan.Settable,
+		CheckFields: func(kind EventKind, fields map[string]any) error { return plan.Check(kind == EventAdd, fields) },
 	}
-	for name, scale := range planScales {
-		if v, present := fields[name]; present {
-			if i, ok := asInt(v); !ok || i < scale[0] || i > scale[1] {
-				return fmt.Errorf("%s must be a whole number from %d to %d, got %v", name, scale[0], scale[1], v)
-			}
-		}
-	}
-	return checkCounts(fields)
-}
-
-func checkCounts(fields map[string]any) error {
-	for _, name := range []string{"consumers", "units", "units_done"} {
-		if v, present := fields[name]; present {
-			if i, ok := asInt(v); !ok || i < 0 {
-				return fmt.Errorf("%s must be a whole number of 0 or more, got %v", name, v)
-			}
-		}
-	}
-	done, hasDone := asInt(fields["units_done"])
-	units, hasUnits := asInt(fields["units"])
-	if hasDone && hasUnits && done > units {
-		return fmt.Errorf("units_done %d exceeds units %d", done, units)
-	}
-	return nil
-}
-
-func asInt(v any) (int64, bool) {
-	switch x := v.(type) {
-	case int:
-		return int64(x), true
-	case int64:
-		return x, true
-	}
-	return 0, false
 }
 
 // mk builds a reference test node: idea state, plan fields filled in.

@@ -1,0 +1,70 @@
+// SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+// SPDX-License-Identifier: EUPL-1.2
+
+package plan
+
+import "testing"
+
+func full(extra map[string]any) map[string]any {
+	fields := map[string]any{"group": "g", "kind": "k", "title": "t", "next": "", "gain": int64(3), "effort": int64(2)}
+	for k, v := range extra {
+		fields[k] = v
+	}
+	return fields
+}
+
+func TestCheckAccepts(t *testing.T) {
+	cases := map[string]map[string]any{
+		"plain node":          full(nil),
+		"scale minimum":       full(map[string]any{"gain": int64(1), "effort": 1, "recurs": int64(0)}),
+		"scale maximum":       full(map[string]any{"gain": int64(5), "effort": int32(5), "recurs": int64(2)}),
+		"units_done at units": full(map[string]any{"units": int64(3), "units_done": int64(3), "consumers": int64(0)}),
+		"class and goal":      full(map[string]any{"class": "survival", "goal": "J"}),
+		"null class and goal": full(map[string]any{"class": nil, "goal": nil, "recurs": nil}),
+	}
+	for name, fields := range cases {
+		if err := Check(true, fields); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := Check(false, map[string]any{"next": "x"}); err != nil {
+		t.Errorf("set of one field: %v", err)
+	}
+}
+
+func TestCheckRefuses(t *testing.T) {
+	cases := map[string]map[string]any{
+		"gain above scale":   {"gain": int64(6)},
+		"gain below scale":   {"gain": int64(0)},
+		"effort as float":    {"effort": 2.0},
+		"recurs above scale": {"recurs": int64(3)},
+		"gain as bool":       {"gain": true},
+		"negative consumers": {"consumers": int64(-1)},
+		"units as text":      {"units": "3"},
+		"units_done > units": {"units": int64(3), "units_done": int64(4)},
+		"unknown class":      {"class": "luxury"},
+		"class as number":    {"class": int64(1)},
+		"unknown goal":       {"goal": "K"},
+	}
+	for name, fields := range cases {
+		if err := Check(false, fields); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if err := Check(true, map[string]any{"group": "g"}); err == nil {
+		t.Error("add without the required fields was accepted")
+	}
+}
+
+func TestWholeNumber(t *testing.T) {
+	for _, v := range []any{1, int64(1), int32(1)} {
+		if n, ok := WholeNumber(v); !ok || n != 1 {
+			t.Errorf("%T: %d, %v", v, n, ok)
+		}
+	}
+	for _, v := range []any{1.0, "1", nil, true} {
+		if _, ok := WholeNumber(v); ok {
+			t.Errorf("%T %v counted as a whole number", v, v)
+		}
+	}
+}

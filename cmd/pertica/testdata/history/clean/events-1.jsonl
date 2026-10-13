@@ -1,0 +1,3 @@
+{"k": "need+", "node": "B", "need": "decision:x", "text": "pick"}
+{"k": "need+", "node": "D", "need": "decision:x", "text": "pick too"}
+{"k": "state", "node": "A", "state": "done", "ev": "merged"}

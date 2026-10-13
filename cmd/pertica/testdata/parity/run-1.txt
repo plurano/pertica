@@ -1,0 +1,6 @@
+events applied: 5; re-evaluated 5 of 8 nodes; 4 transitions
+  A     ready                  -> done                           Schema für die Übersicht – Version 2
+  B     blocked:A              -> waiting:decision:auth          An API title that is clearly longer than fifty-two c
+  D     active ahead:A         -> active                         Node D
+  F     new                    -> blocked:B                      Fresh node – ünïcode
+totals: active 1, blocked 3, done 1, ready 2, waiting 1

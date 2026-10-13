@@ -85,6 +85,64 @@ The trailing `+` marks a finished node; dependents read only that bit.
 | `(*Graph).Order(score)`, `Frontier(score)`, `Reach()` | topological order, ready nodes, and the open nodes each node unblocks, ranked by a caller's score |
 | `ParseEvent(data)`, `ParseStatus(text)` | read the JSON event form and the status text form |
 
+The plan rules of the controller's planning graph live in the package `plan`. They cover the
+`gain`, `effort` and `recurs` scales, counts, `units_done` ≤ `units`, classes, goals, the fields an
+added node needs and the fields a set may replace. Wire them in with
+`Options{Settable: plan.Settable, CheckFields: ...plan.Check(kind == pertica.EventAdd, fields)}`.
+
+## Command line
+
+`cmd/pertica` works on a planning folder of the reference evaluator, `dag_sparse.py`, and replaces
+it:
+
+```sh
+go install github.com/plurano/pertica/cmd/pertica@latest
+pertica run --dir planning           # fold new events, re-evaluate sparsely, verify, write
+pertica ev --dir planning '{"k":"state","node":"A","state":"done","ev":"merged"}'
+pertica selftest                     # the reference cases against a temporary folder
+```
+
+The folder holds three files:
+
+| File | Content |
+| :--- | :--- |
+| `program-dag.json` | `{"id", "title", "groups", "nodes": [...]}` |
+| `dag-events.jsonl` | one event per line, append-only |
+| `dag-status.json` | `{"applied": <events folded>, "at": <time>, "status": {<id>: <status text>}}` |
+
+- **`run`** folds the events after `applied` and re-evaluates sparsely. It then checks the result
+  against a full pass. On a refused event or a mismatch it exits 1 and writes nothing. Otherwise it
+  writes `program-dag.json` (only when events were folded) and `dag-status.json`.
+- **`ev`** checks the events against the graph with the log's pending events folded in. It then
+  appends them, each with a `ts`. A refused batch appends nothing.
+- **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
+  accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
+  carry `node`, which is ignored because `need-` closes the need on every node that carries it.
+  `ev` refuses that key in new events, so new history stays clean. A node may hold an empty ref
+  list such as `"answers": []`, and it is kept on write.
+- **Exit codes:** 0 done, 1 refused or failed, 2 usage.
+- **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
+
+`run` prints the report of `dag_sparse.py run` line for line, with one difference: the score column
+(`s=...`) is left out. The score is the plan's own and stays out of pertica. To compare with the
+reference, drop `s=<score>` and the padding after it from each transition line.
+
+The files are written the way the reference writes them, with Python's `json.dumps` formatting
+(`indent=1` for the graph, `indent=0` for the status, `", "` and `": "` in event lines). Every key
+keeps its place, and a value that did not change keeps its bytes. `cmd/pertica/testdata/parity`
+holds the reference's own outputs on a synthetic folder, and a test replays them byte for byte.
+
+The written files can still differ from the reference's in these ways:
+
+- **Line endings.** pertica writes LF on every system. The reference writes CRLF on Windows.
+- **Sorted lists.** pertica writes the dependencies of an added node in natural order, and every
+  ref list as a sorted set. The reference keeps an added node's dependency order as given, and
+  leaves a ref list it has not touched in the order it was read.
+- **Event text.** In an event line, a non-ASCII character that was given escaped stays escaped. The
+  reference writes it unescaped.
+- **Duplicate-title guard.** `ev` does not port the reference's duplicate-title guard for added
+  nodes (`dup_guard`).
+
 ## Tests
 
 ```sh

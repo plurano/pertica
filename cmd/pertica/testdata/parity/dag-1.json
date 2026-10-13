@@ -1,0 +1,142 @@
+{
+ "id": "synthetic",
+ "title": "Synthetic plan",
+ "groups": {
+  "g1": "Group one",
+  "g2": "Gruppe zwei \u2013 Pr\u00fcfung"
+ },
+ "meta": {
+  "owner": "office",
+  "z": [
+   1,
+   2.5,
+   {
+    "b": 1,
+    "a": 2
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "id": "A",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Schema f\u00fcr die \u00dcbersicht \u2013 Version 2",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "issues": [
+    "o/r#1"
+   ],
+   "custom": {
+    "y": 1,
+    "x": [
+     true,
+     null
+    ]
+   },
+   "evidence": "merged",
+   "answers": [
+    "x-1",
+    "x-2"
+   ]
+  },
+  {
+   "id": "B",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "An API title that is clearly longer than fifty-two characters in total",
+   "next": "",
+   "deps": [
+    "A"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:auth": "token or session?"
+   }
+  },
+  {
+   "id": "C",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Node C",
+   "next": "half done",
+   "deps": [
+    "B"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "D",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Node D",
+   "next": "",
+   "deps": [
+    "A"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node N2",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N10",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node N10",
+   "next": "",
+   "deps": [
+    "N2"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-11-01"
+  },
+  {
+   "id": "E",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Node E",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "consumers": 3,
+   "recurs": 1
+  },
+  {
+   "id": "F",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Fresh node \u2013 \u00fcn\u00efcode",
+   "next": "",
+   "deps": [
+    "B",
+    "E"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "extra_field": 7
+  }
+ ]
+}

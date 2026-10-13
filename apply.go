@@ -353,6 +353,9 @@ func (g *Graph) checkRefEvent(ev Event) error {
 			if !slices.Contains(g.opts.RefLists, name) {
 				return fmt.Errorf("%w: ref: unknown list %q, want one of %s", ErrInvalidEvent, name, strings.Join(g.opts.RefLists, ", "))
 			}
+			if len(ids) == 0 {
+				return fmt.Errorf("%w: ref: list %s is empty", ErrInvalidEvent, name)
+			}
 			if err := checkRefIDs(ids); err != nil {
 				return fmt.Errorf("%w: ref: list %s: %w", ErrInvalidEvent, name, err)
 			}

@@ -1,0 +1,5 @@
+{"k": "state", "node": "A", "state": "done", "ev": "merged"}
+{"k": "need+", "node": "B", "need": "decision:auth", "text": "token or session?"}
+{"k": "add", "node": {"id": "F", "group": "g1", "kind": "implementation", "state": "idea", "title": "Fresh node – ünïcode", "next": "", "deps": ["B", "E"], "gain": 3, "effort": 2, "extra_field": 7}}
+{"k": "note", "node": "C", "text": "half done"}
+{"k": "ref", "node": "A", "answers": ["x-2", "x-1"], "by": "s"}
