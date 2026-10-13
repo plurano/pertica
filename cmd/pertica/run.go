@@ -113,10 +113,7 @@ func report(out io.Writer, r runResult) error {
 
 // totals counts the statuses by kind, sorted by kind name.
 func totals(snap map[string]pertica.Status) string {
-	counts := make(map[string]int)
-	for _, st := range snap {
-		counts[st.Kind.String()]++
-	}
+	counts := countKinds(snap)
 	kinds := make([]string, 0, len(counts))
 	for kind := range counts {
 		kinds = append(kinds, kind)
@@ -127,6 +124,15 @@ func totals(snap map[string]pertica.Status) string {
 		parts = append(parts, fmt.Sprintf("%s %d", kind, counts[kind]))
 	}
 	return "totals: " + strings.Join(parts, ", ")
+}
+
+// countKinds counts the statuses by kind name.
+func countKinds(snap map[string]pertica.Status) map[string]int {
+	counts := make(map[string]int)
+	for _, st := range snap {
+		counts[st.Kind.String()]++
+	}
+	return counts
 }
 
 // pad left-aligns s in width characters, as Python's format spec "<width".
