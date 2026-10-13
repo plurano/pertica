@@ -67,10 +67,11 @@ func (s State) Finished() bool {
 }
 
 // ClosedNeed records a need that a need- event closed.
+// Its fields marshal in the order of the reference files: need, ev, text.
 type ClosedNeed struct {
 	Need     string `json:"need"`
-	Text     string `json:"text"`
 	Evidence string `json:"ev"`
+	Text     string `json:"text"`
 }
 
 // Node is one node of the graph.
