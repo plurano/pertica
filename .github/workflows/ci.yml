@@ -8,7 +8,7 @@ name: CI
 
 'on':
   push:
-    branches: [main]
+    branches: [main, ci/workflow]  # TEMPORARY: proof runs on the task branch; reverted before review
   pull_request:
 
 permissions:
