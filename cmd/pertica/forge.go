@@ -39,7 +39,7 @@ const (
 )
 
 // forgeListItem is one entry of a node's forge ref list: owner/repo#N, nothing else.
-var forgeListItem = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)#(\d{1,7})$`)
+var forgeListItem = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9_.-]*/(?:\.[A-Za-z0-9_-]|[A-Za-z0-9])[A-Za-z0-9_.-]*)#(\d{1,7})$`)
 
 // Bounds on what one forge run reads.
 const (
@@ -63,7 +63,8 @@ var refPattern = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])(?:([A-Za-z0-9][A-Za
 // another / is a file path ("internal/router/arbiter.go"), not a repository.
 var repoMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)`)
 
-var repoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*$`)
+// repoName is owner/repo; a repository name may start with a dot (.github), never be . or ..
+var repoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*/(?:\.[A-Za-z0-9_-]|[A-Za-z0-9])[A-Za-z0-9_.-]*$`)
 
 // forgeRef is one counted issue reference of a node.
 type forgeRef struct {
@@ -201,10 +202,16 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 	return refs
 }
 
-// refListRefs reads a forge ref list: each owner/repo#N entry counts, anything
-// else is skipped.
+// refListRefs reads a forge ref list, as []string (a loaded graph) or []any
+// (decoded JSON): each owner/repo#N entry counts, anything else is skipped.
 func refListRefs(v any, sum *refSummary) []forgeRef {
 	list, ok := v.([]any)
+	if texts, isTexts := v.([]string); isTexts { // the form a loaded graph holds
+		list, ok = make([]any, len(texts)), true
+		for i, text := range texts {
+			list[i] = text
+		}
+	}
 	if !ok {
 		return nil
 	}

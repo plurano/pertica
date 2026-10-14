@@ -375,3 +375,13 @@ func TestForgeRefList(t *testing.T) {
 		t.Fatalf("bound: %d refs from %d entries", len(got), len(long))
 	}
 }
+
+// TestForgeRefListAsLoaded: a loaded graph holds a ref list as []string; the
+// forge list counts in that form too.
+func TestForgeRefListAsLoaded(t *testing.T) {
+	n := pertica.Node{ID: "T", Fields: map[string]any{"forge": []string{"plurano/pertica#30"}}}
+	refs := nodeRefs(n, repoMap{Default: "cordanaLLM/praetor"}, &refSummary{Forms: map[string]int{}})
+	if len(refs) != 1 || refs[0].String() != "plurano/pertica#30" {
+		t.Fatalf("refs %v", refs)
+	}
+}
