@@ -343,3 +343,19 @@ func TestPublishMilestoneSourceIsMilestone(t *testing.T) {
 		t.Fatalf("C: %+v", c)
 	}
 }
+
+// A node whose forge list names issues of two repositories is unplaced: no ref
+// and no group fallback picks one; a source that names the repository places it.
+func TestPublishMixedRefsUnplaced(t *testing.T) {
+	nodes := []map[string]any{
+		publishNode("A", "planned", map[string]any{"forge": []string{repoCistula + "#1", repoPertica + "#2"}}),
+		publishNode("C", "planned", map[string]any{"forge": []string{repoCistula + "#1", repoPertica + "#2"}, "source": "repo-state:" + repoPertica}),
+	}
+	res := runPublish(t, nodes, publishSnapshotJSON)
+	if !slices.ContainsFunc(res.Summary.Unplaced, func(s string) bool { return strings.HasPrefix(s, "A") }) {
+		t.Fatalf("A not unplaced: %+v", res.Summary.Unplaced)
+	}
+	if c := planned(t, res, "C"); c.Repo != repoPertica {
+		t.Fatalf("C: %+v", c)
+	}
+}

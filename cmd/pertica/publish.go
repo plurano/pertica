@@ -244,13 +244,23 @@ func nodeRepo(n pertica.Node, repos repoMap) publishTarget {
 	if p.repo, p.milestone = sourceRepo(n.Fields); p.repo != "" {
 		return p
 	}
+	named := map[string]bool{}
 	for _, r := range p.refs {
 		if r.Form == formExplicit || r.Form == formCarry || r.Form == formRefList {
-			p.repo = r.Repo
-			return p
+			named[r.Repo] = true
 		}
 	}
-	p.repo = repos.Groups[text(n.Fields["group"])]
+	switch len(named) {
+	case 0:
+		p.repo = repos.Groups[text(n.Fields["group"])]
+	case 1:
+		for repo := range named {
+			p.repo = repo
+		}
+	}
+	// refs into more than one repository name none of them (the first ref placed a
+	// golusoris roll-up in goenvoy): the node stays unplaced until its source names
+	// the repository, and no group fallback guesses one
 	return p
 }
 
