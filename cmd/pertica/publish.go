@@ -343,11 +343,7 @@ func planObject(p publishTarget, chosen map[string]publishTarget, members map[st
 	title := text(n.Fields["title"])
 	o := plannedObject{Repo: p.repo, Node: n.ID, Kind: kindIssue, Title: title,
 		BlockedBy: []string{}, Follows: []string{}, References: []string{}}
-	if isMilestone(n) || p.milestone > 0 { // a milestone address as source is that milestone, flag or not
-		o.Kind = kindMilestone
-	} else if container, ok := members[n.ID]; ok && chosen[container].repo == p.repo {
-		o.Milestone = container
-	}
+	o.Kind, o.Milestone = objectKind(p, chosen, members)
 	container := text(n.Fields["kind"]) == kindContainer
 	for _, dep := range n.Deps {
 		d, planned := chosen[dep]
@@ -368,6 +364,20 @@ func planObject(p publishTarget, chosen map[string]publishTarget, members map[st
 		o.Action, o.Carried = issueAction(o, p, chosen, snap)
 	}
 	return o
+}
+
+// objectKind is what a node projects to: a milestone (a forge milestone node,
+// a container, or a node whose source is a milestone address, flag or not), else
+// an issue, inside its container's milestone when that container is planned in
+// the same repository.
+func objectKind(p publishTarget, chosen map[string]publishTarget, members map[string]string) (kind, milestone string) {
+	if isMilestone(p.node) || p.milestone > 0 {
+		return kindMilestone, ""
+	}
+	if container, ok := members[p.node.ID]; ok && chosen[container].repo == p.repo {
+		return kindIssue, container
+	}
+	return kindIssue, ""
 }
 
 // body is the neutral text of a forge object: title, next and the reference lines.
