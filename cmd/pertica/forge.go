@@ -35,12 +35,16 @@ const (
 	formRepo     = "#N via repo field"
 	formGroup    = "#N via group"
 	formDefault  = "#N via default"
+	formRefList  = "forge ref list"
 )
+
+// forgeListItem is one entry of a node's forge ref list: owner/repo#N, nothing else.
+var forgeListItem = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)#(\d{1,7})$`)
 
 // Bounds on what one forge run reads.
 const (
 	maxRefsPerNode  = 64
-	maxForgeRepos   = 32
+	maxForgeRepos   = 128 // every fleet repository a node can name (72 on 2026-10-14)
 	maxReposBytes   = 1 << 20
 	forgeRunTimeout = 5 * time.Minute
 )
@@ -113,14 +117,17 @@ type refSummary struct {
 	UnreadableField int            `json:"issues_field_not_text"`
 }
 
-// nodeRefs parses the issues field of a node.
+// nodeRefs parses the issues field of a node and adds the entries of its forge
+// ref list, the links other tools record (research placement, coverage sync).
+// Until 2026-10-14 only the issues field counted, so a node linked through its
+// forge list never moved when its items closed.
 func nodeRefs(n pertica.Node, repos repoMap, sum *refSummary) []forgeRef {
 	text, ok := issuesText(n.Fields["issues"])
 	if !ok {
 		sum.UnreadableField++
 		return nil
 	}
-	var refs []forgeRef
+	refs := refListRefs(n.Fields["forge"], sum)
 	softBefore := sum.Soft
 	for _, segment := range strings.FieldsFunc(text, func(r rune) bool { return r == ';' || r == '\n' }) {
 		refs = append(refs, segmentRefs(n, segment, repos, sum)...)
@@ -190,6 +197,33 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 		}
 		sum.Forms[ref.Form]++
 		refs = append(refs, ref)
+	}
+	return refs
+}
+
+// refListRefs reads a forge ref list: each owner/repo#N entry counts, anything
+// else is skipped.
+func refListRefs(v any, sum *refSummary) []forgeRef {
+	list, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	var refs []forgeRef
+	for i := 0; i < len(list) && i < maxRefsPerNode; i++ {
+		entry, isText := list[i].(string)
+		if !isText {
+			continue
+		}
+		m := forgeListItem.FindStringSubmatch(entry)
+		number := 0
+		if m == nil {
+			continue
+		}
+		if _, err := fmt.Sscanf(m[2], "%d", &number); err != nil || number <= 0 {
+			continue
+		}
+		sum.Forms[formRefList]++
+		refs = append(refs, forgeRef{Repo: m[1], Number: number, Form: formRefList})
 	}
 	return refs
 }
