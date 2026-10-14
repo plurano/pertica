@@ -345,3 +345,33 @@ func TestForgeTokenComesFromTheEnvironment(t *testing.T) {
 		t.Fatalf("token %q, %v", token, err)
 	}
 }
+
+// TestForgeRefList: a node's forge ref list counts as references next to its
+// issues field; entries that are not owner/repo#N are skipped, and the bound
+// holds.
+func TestForgeRefList(t *testing.T) {
+	sum := refSummary{Forms: map[string]int{}}
+	n := pertica.Node{ID: "T", Fields: map[string]any{
+		"issues": "#4",
+		"forge":  []any{"lusoris/thrustworthy#15", "lusoris/thrustworthy", "o/r#0", "https://github.com/o/r/issues/2", 7, "plurano/pertica#30"},
+	}}
+	refs := nodeRefs(n, repoMap{Default: "cordanaLLM/praetor"}, &sum)
+	got := make([]string, 0, len(refs))
+	for _, r := range refs {
+		got = append(got, r.String()+" "+r.Form)
+	}
+	want := []string{"lusoris/thrustworthy#15 " + formRefList, "plurano/pertica#30 " + formRefList, "cordanaLLM/praetor#4 " + formDefault}
+	if !slices.Equal(got, want) {
+		t.Fatalf("refs %v, want %v", got, want)
+	}
+	if sum.Forms[formRefList] != 2 || sum.NodesWithRefs != 1 {
+		t.Fatalf("summary %+v", sum)
+	}
+	long := make([]any, maxRefsPerNode+5)
+	for i := range long {
+		long[i] = fmt.Sprintf("o/r#%d", i+1)
+	}
+	if got := refListRefs(long, &refSummary{Forms: map[string]int{}}); len(got) != maxRefsPerNode {
+		t.Fatalf("bound: %d refs from %d entries", len(got), len(long))
+	}
+}
