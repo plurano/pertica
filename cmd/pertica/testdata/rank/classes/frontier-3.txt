@@ -1,4 +1,4 @@
-GT9   surv s=6.89 g3e2 unblocks 0  planned  g1        Node GT9 graph truth
+GT9   surv s=6.93 g3e2 unblocks 0  planned  g1        Node GT9 graph truth
 S1    surv s=1.0  g2e2 unblocks 0  idea     g1        Node S1
 B1    surv s=0.4  g1e5 unblocks 1  idea     g1        Node B1
-(22 ready; showing 3)
+(23 ready; showing 3)

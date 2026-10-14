@@ -81,7 +81,7 @@ func TestCost(t *testing.T) {
 }
 
 func TestUrgency(t *testing.T) {
-	cases := map[string]float64{"": 0, "2026-10-13": 2, "2026-09-01": 2, "2026-10-20": 1, "2026-10-20T23:59:00": 1, "2026-11-17": 2.0 / 6}
+	cases := map[string]float64{"": 0, "2026-10-13": 2, "2026-09-01": 2 + 42.0/49, "2026-10-20": 1, "2026-10-20T23:59:00": 1, "2026-11-17": 2.0 / 6}
 	for due, want := range cases {
 		fields := map[string]any{}
 		if due != "" {
@@ -95,6 +95,51 @@ func TestUrgency(t *testing.T) {
 		if _, err := Urgency(map[string]any{"due": due}, day); err == nil {
 			t.Errorf("due %v was accepted", due)
 		}
+	}
+}
+
+// Equal nodes rank by their due date: overdue first, then due today, near, far
+// and none. Scores are rounded, so the dates sit far enough apart to differ.
+func TestScoreRanksDueDates(t *testing.T) {
+	order := []struct{ name, due string }{
+		{"overdue", "2026-10-06"}, {"today", "2026-10-13"}, {"near", "2026-10-15"}, {"far", "2026-12-31"}, {"none", ""},
+	}
+	var last float64
+	for i, c := range order {
+		fields := map[string]any{"gain": int64(3), "effort": int64(2)}
+		if c.due != "" {
+			fields["due"] = c.due
+		}
+		got, err := Score(fields, 0, day)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		t.Logf("%-7s due %-10s score %v", c.name, c.due, got)
+		if i > 0 && got >= last {
+			t.Errorf("%s scores %v, not below %s at %v", c.name, got, order[i-1].name, last)
+		}
+		last = got
+	}
+}
+
+// The term is monotone through the due date itself: a day before it scores less
+// than the day, a day after it more, and no overdue node passes the bound.
+func TestUrgencyAtTheDueDate(t *testing.T) {
+	at := func(due string) float64 {
+		t.Helper()
+		got, err := Urgency(map[string]any{"due": due}, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	before, on, after := at("2026-10-14"), at("2026-10-13"), at("2026-10-12")
+	t.Logf("due tomorrow %v, today %v, yesterday %v", before, on, after)
+	if on != 2 || before >= on || after <= on {
+		t.Errorf("want tomorrow < today = 2 < yesterday, got %v, %v, %v", before, on, after)
+	}
+	if far := at("1970-01-01"); far >= UrgencyBound || far <= after {
+		t.Errorf("56 years overdue: %v, want above %v and below %v", far, after, UrgencyBound)
 	}
 }
 

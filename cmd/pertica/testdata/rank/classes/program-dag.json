@@ -544,6 +544,18 @@
    "gain": 3,
    "effort": 2,
    "rank_input": true
+  },
+  {
+   "id": "Late7",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Node Late7 a week overdue",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "due": "2026-10-06"
   }
  ]
 }

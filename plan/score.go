@@ -95,8 +95,15 @@ func Cost(fields map[string]any) (float64, error) {
 	return effort * (1 + math.Log2(math.Max(units, 1))), nil
 }
 
-// Urgency is program_dag.urgency: 2 / (1 + max(days left, 0) / 7) for a node
-// with a due date, 0 without one. Due today or overdue adds 2, a week left 1.
+// UrgencyBound is the ceiling the deadline term approaches as a node stays
+// overdue; it never reaches it.
+const UrgencyBound = 3
+
+// Urgency is the deadline term, 0 for a node without a due date. Before the
+// date it is 2 / (1 + days left / 7): a week left adds 1, due today 2. Past it
+// the term keeps rising, 2 + days late / (days late + 7), so a node a week late
+// adds 2.5 and none reaches UrgencyBound. The term falls with every day left
+// and stays within [0, UrgencyBound).
 func Urgency(fields map[string]any, today time.Time) (float64, error) {
 	due := fields["due"]
 	if !truthy(due) {
@@ -112,7 +119,11 @@ func Urgency(fields map[string]any, today time.Time) (float64, error) {
 	}
 	from := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, time.UTC)
 	left := int(math.Round(day.Sub(from).Hours() / 24))
-	return 2 / (1 + float64(max(left, 0))/7), nil
+	if left < 0 {
+		late := float64(-left)
+		return 2 + (UrgencyBound-2)*late/(late+7), nil
+	}
+	return 2 / (1 + float64(left)/7), nil
 }
 
 // Tier is program_dag.tier: the index of the node's class in Classes. No class
