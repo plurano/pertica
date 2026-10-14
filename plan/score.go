@@ -105,7 +105,7 @@ func Tier(fields map[string]any) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if parked, _ := fields["parked"].(bool); parked {
+	if parked, ok := fields["parked"].(bool); ok && parked {
 		return ParkedTier, nil
 	}
 	if floor, ok := severityFloor[fmt.Sprint(fields["severity"])]; ok && floor < own {

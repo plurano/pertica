@@ -100,18 +100,12 @@ func ParseStatus(text string) (Status, error) {
 	body, finished := strings.CutSuffix(text, "+")
 	s.Finished = finished
 	head, list, hasList := strings.Cut(body, ":")
-	if rest, ok := strings.CutPrefix(head, "active partial"); ok && (rest == "" || rest == " ahead") {
-		s.Partial = true
-		head = "active" + rest
-	}
-	switch {
-	case head == "active ahead" && hasList:
-		s.Kind = Active
-	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
-		s.Kind = kindByName(head)
-	default:
+	head, s.Partial = cutPartial(head)
+	kind, ok := kindOfHead(head, hasList)
+	if !ok {
 		return Status{}, fmt.Errorf("%w: unknown status %q", ErrInvalidSnapshot, text)
 	}
+	s.Kind = kind
 	if hasList {
 		s.Open = strings.Split(list, ",")
 	}
@@ -119,6 +113,26 @@ func ParseStatus(text string) (Status, error) {
 		return Status{}, fmt.Errorf("%q: %w", text, err)
 	}
 	return s, nil
+}
+
+// cutPartial reads the partial mark of "active partial" and "active partial ahead".
+func cutPartial(head string) (string, bool) {
+	if rest, ok := strings.CutPrefix(head, "active partial"); ok && (rest == "" || rest == " ahead") {
+		return "active" + rest, true
+	}
+	return head, false
+}
+
+// kindOfHead is the kind a status head names, given whether an open list follows.
+func kindOfHead(head string, hasList bool) (Kind, bool) {
+	switch {
+	case head == "active ahead" && hasList:
+		return Active, true
+	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
+		return kindByName(head), true
+	default:
+		return 0, false
+	}
 }
 
 func kindByName(name string) Kind {
@@ -135,13 +149,22 @@ func (s Status) validate() error {
 	if (wantList && len(s.Open) == 0) || (!mayList && len(s.Open) > 0) {
 		return fmt.Errorf("%w: %s with %d open items", ErrInvalidSnapshot, s.Kind, len(s.Open))
 	}
+	if err := s.validateFinished(); err != nil {
+		return err
+	}
+	return validateOpen(s.Open)
+}
+
+// validateFinished refuses a partial mark outside a finished active node and a done node
+// without its finished bit.
+func (s Status) validateFinished() error {
 	if s.Partial && (s.Kind != Active || !s.Finished) {
 		return fmt.Errorf("%w: partial outside a finished active node", ErrInvalidSnapshot)
 	}
 	if s.Kind == Done && !s.Finished {
 		return fmt.Errorf("%w: done without its finished bit", ErrInvalidSnapshot)
 	}
-	return validateOpen(s.Open)
+	return nil
 }
 
 func validateOpen(open []string) error {
