@@ -244,13 +244,23 @@ func nodeRepo(n pertica.Node, repos repoMap) publishTarget {
 	if p.repo, p.milestone = sourceRepo(n.Fields); p.repo != "" {
 		return p
 	}
+	named := map[string]bool{}
 	for _, r := range p.refs {
 		if r.Form == formExplicit || r.Form == formCarry || r.Form == formRefList {
-			p.repo = r.Repo
-			return p
+			named[r.Repo] = true
 		}
 	}
-	p.repo = repos.Groups[text(n.Fields["group"])]
+	switch len(named) {
+	case 0:
+		p.repo = repos.Groups[text(n.Fields["group"])]
+	case 1:
+		for repo := range named {
+			p.repo = repo
+		}
+	}
+	// refs into more than one repository name none of them (the first ref placed a
+	// golusoris roll-up in goenvoy): the node stays unplaced until its source names
+	// the repository, and no group fallback guesses one
 	return p
 }
 
@@ -343,11 +353,7 @@ func planObject(p publishTarget, chosen map[string]publishTarget, members map[st
 	title := text(n.Fields["title"])
 	o := plannedObject{Repo: p.repo, Node: n.ID, Kind: kindIssue, Title: title,
 		BlockedBy: []string{}, Follows: []string{}, References: []string{}}
-	if isMilestone(n) {
-		o.Kind = kindMilestone
-	} else if container, ok := members[n.ID]; ok && chosen[container].repo == p.repo {
-		o.Milestone = container
-	}
+	o.Kind, o.Milestone = objectKind(p, chosen, members)
 	container := text(n.Fields["kind"]) == kindContainer
 	for _, dep := range n.Deps {
 		d, planned := chosen[dep]
@@ -368,6 +374,20 @@ func planObject(p publishTarget, chosen map[string]publishTarget, members map[st
 		o.Action, o.Carried = issueAction(o, p, chosen, snap)
 	}
 	return o
+}
+
+// objectKind is what a node projects to: a milestone (a forge milestone node,
+// a container, or a node whose source is a milestone address, flag or not), else
+// an issue, inside its container's milestone when that container is planned in
+// the same repository.
+func objectKind(p publishTarget, chosen map[string]publishTarget, members map[string]string) (kind, milestone string) {
+	if isMilestone(p.node) || p.milestone > 0 {
+		return kindMilestone, ""
+	}
+	if container, ok := members[p.node.ID]; ok && chosen[container].repo == p.repo {
+		return kindIssue, container
+	}
+	return kindIssue, ""
 }
 
 // body is the neutral text of a forge object: title, next and the reference lines.
