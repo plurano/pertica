@@ -607,13 +607,13 @@
 "Q3": "ready",
 "Q4": "done+",
 "Q5": "blocked:Q2",
+"X1_43": "blocked:N175",
 "X1_15": "ready",
-"X1_1": "blocked:N110",
 "X1_29": "blocked:N238",
 "X1_53": "blocked:N439",
-"X1_43": "blocked:N175",
 "X1_10": "blocked:N308",
-"X1_26": "blocked:N585"
+"X1_26": "blocked:N585",
+"X1_1": "blocked:N110"
 },
 "rules": "needs-first.v2"
 }
