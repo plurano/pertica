@@ -520,6 +520,30 @@
    "class": "survival",
    "severity": "P0",
    "parked": true
+  },
+  {
+   "id": "GT9",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Node GT9 graph truth",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "rank_input": true
+  },
+  {
+   "id": "GT8",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Node GT8 graph truth done",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "rank_input": true
   }
  ]
 }

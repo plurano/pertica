@@ -22,6 +22,12 @@ import (
 // rounded to two decimals as Python's round does. reach is the number of open
 // nodes the node unblocks; today is the date the deadline term counts from.
 func Score(fields map[string]any, reach int, today time.Time) (float64, error) {
+	return ScoreLifted(fields, reach, today, false, 0)
+}
+
+// ScoreLifted is Score plus the structural lift of a graph-truth node: the value
+// per cost term, then RankLift beside it (not under the cost), as program_dag.score.
+func ScoreLifted(fields map[string]any, reach int, today time.Time, done bool, openCount int) (float64, error) {
 	gain, err := number(fields, "gain", 3)
 	if err != nil {
 		return 0, err
@@ -38,7 +44,19 @@ func Score(fields map[string]any, reach int, today time.Time) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return Round2((gain + math.Log2(1+float64(reach)) + reuse + urgency) / cost), nil
+	return Round2((gain+math.Log2(1+float64(reach))+reuse+urgency)/cost + RankLift(fields, done, openCount)), nil
+}
+
+// RankLift is the lift of a graph-truth node (field rank_input): the rank of every
+// open node reads it, so it counts each as a consumer, log2(1 + open nodes), derived
+// at compute time and never stored. A done or parked node lifts nothing.
+func RankLift(fields map[string]any, done bool, openCount int) float64 {
+	input, isBool := fields["rank_input"].(bool)
+	parked, parkedBool := fields["parked"].(bool)
+	if !isBool || !input || (parkedBool && parked) || done || openCount <= 0 {
+		return 0
+	}
+	return math.Log2(1 + float64(openCount))
 }
 
 // Reuse is the reuse term: log2(1 + max(consumers - 1, 0) * (1 + recurs)). A

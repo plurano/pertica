@@ -22,7 +22,7 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 // Settable are the fields a set event may replace.
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
-	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked"}
+	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input"}
 
 // Required are the fields an added node must carry besides id, state and deps,
 // which the library checks itself.
@@ -64,12 +64,22 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkScales(fields); err != nil {
 		return err
 	}
-	if value, ok := fields["parked"]; ok {
-		if _, isBool := value.(bool); !isBool {
-			return fmt.Errorf("parked must be true or false, got %v", value)
-		}
+	if err := checkFlags(fields); err != nil {
+		return err
 	}
 	return checkCounts(fields)
+}
+
+// checkFlags refuses a parked or rank_input value that is not true or false.
+func checkFlags(fields map[string]any) error {
+	for _, key := range []string{"parked", "rank_input"} {
+		if value, ok := fields[key]; ok {
+			if _, isBool := value.(bool); !isBool {
+				return fmt.Errorf("%s must be true or false, got %v", key, value)
+			}
+		}
+	}
+	return nil
 }
 
 func checkLabel(fields map[string]any, name string, allowed []string) error {

@@ -136,3 +136,32 @@ func TestTierSeverityAndParked(t *testing.T) {
 		}
 	}
 }
+
+// RankLift: log2(1 + open nodes) for an open, unparked graph-truth node; nothing
+// for a done, parked or plain node, or without open nodes.
+func TestRankLift(t *testing.T) {
+	gt := map[string]any{"rank_input": true}
+	if got := RankLift(gt, false, 63); got != 6 {
+		t.Errorf("lift %v, want 6", got)
+	}
+	for name, c := range map[string]struct {
+		fields map[string]any
+		done   bool
+		open   int
+	}{
+		"done":     {gt, true, 63},
+		"parked":   {map[string]any{"rank_input": true, "parked": true}, false, 63},
+		"plain":    {map[string]any{}, false, 63},
+		"false":    {map[string]any{"rank_input": false}, false, 63},
+		"no nodes": {gt, false, 0},
+	} {
+		if got := RankLift(c.fields, c.done, c.open); got != 0 {
+			t.Errorf("%s: lift %v, want 0", name, got)
+		}
+	}
+	plain, errPlain := ScoreLifted(map[string]any{"gain": int64(3), "effort": int64(2)}, 0, day, false, 63)
+	lifted, errLifted := ScoreLifted(map[string]any{"gain": int64(3), "effort": int64(2), "rank_input": true}, 0, day, false, 63)
+	if errPlain != nil || errLifted != nil || lifted != plain+6 {
+		t.Errorf("lift beside the cost term: %v vs %v", lifted, plain)
+	}
+}
