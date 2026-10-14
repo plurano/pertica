@@ -126,7 +126,7 @@ func TestStatusKinds(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"done": "done+", "partial": "ready+", "open": "ready", "ready": "ready", "blocked": "blocked:open",
+		"done": "done+", "partial": "active partial+", "open": "ready", "ready": "ready", "blocked": "blocked:open",
 		"waiting": "waiting:decision:a,operator:b", "active": "active", "ahead": "active ahead:open",
 		"partwait": "waiting:external:x+",
 	}

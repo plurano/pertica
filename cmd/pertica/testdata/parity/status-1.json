@@ -8,7 +8,8 @@
 "D": "active",
 "N2": "ready",
 "N10": "blocked:N2",
-"E": "ready+",
+"E": "active partial+",
 "F": "blocked:B"
-}
+},
+"rules": "needs-first.v2"
 }

@@ -56,7 +56,9 @@ func rankFolder(ctx context.Context, dir string, today time.Time) (ranking, erro
 	}
 	for id, rn := range r.nodes {
 		for _, down := range reach[id] {
-			rn.tier = min(rn.tier, own[down])
+			if rn.tier != plan.ParkedTier && own[down] != plan.ParkedTier {
+				rn.tier = min(rn.tier, own[down]) // a parked node neither lends nor takes a tier
+			}
 		}
 		r.nodes[id] = rn
 	}
@@ -130,7 +132,7 @@ func frontierLine(rn rankedNode) (string, error) {
 // frontier prints the ready nodes in rank order, at most top of them, the way
 // dag_sparse.py frontier does.
 func frontier(out io.Writer, r ranking, top int) error {
-	rows := r.ranked(func(rn rankedNode) bool { return rn.status.Kind == pertica.Ready })
+	rows := r.ranked(func(rn rankedNode) bool { return rn.status.Kind == pertica.Ready && rn.tier != plan.ParkedTier })
 	shown := min(top, len(rows))
 	lines := make([]string, 0, shown+1)
 	for _, id := range rows[:shown] {

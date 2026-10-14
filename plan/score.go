@@ -101,7 +101,29 @@ func Urgency(fields map[string]any, today time.Time) (float64, error) {
 // (or an empty one) counts as growth; an unknown class is an error, so a typing
 // error never ranks silently as growth.
 func Tier(fields map[string]any) (int, error) {
-	value := fields["class"]
+	own, err := classTier(fields["class"])
+	if err != nil {
+		return 0, err
+	}
+	if parked, ok := fields["parked"].(bool); ok && parked {
+		return ParkedTier, nil
+	}
+	if floor, ok := severityFloor[fmt.Sprint(fields["severity"])]; ok && floor < own {
+		return floor, nil
+	}
+	return own, nil
+}
+
+// ParkedTier ranks a node of a parked repository after every class: it keeps its
+// data, the rank and the wave pick skip it (dag_sparse.py, program_dag.tier).
+var ParkedTier = len(Classes)
+
+// severityFloor lifts a P0 defect to survival work and a P1 defect to
+// continuity work whatever its class says; P2 and P3 leave the class alone.
+var severityFloor = map[string]int{"P0": 0, "P1": 1}
+
+// classTier is the index of the class, growth when none is set.
+func classTier(value any) (int, error) {
 	if !truthy(value) {
 		return slices.Index(Classes, "growth"), nil
 	}

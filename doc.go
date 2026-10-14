@@ -13,10 +13,14 @@
 // The status of a node is computed, never written:
 //
 //	done     the state is done
-//	active   the state is in progress ("ahead" lists dependencies not finished yet)
+//	waiting  an open need (decision:, operator:, ...) remains, whatever the state and dependencies
+//	active   the state is in progress or done-partial ("partial" marks done-partial,
+//	         "ahead" lists dependencies not finished yet)
 //	blocked  a dependency is neither done nor done-partial
-//	waiting  dependencies finished, but an open need (decision:, operator:, ...) remains
 //	ready    dependencies finished, no open need
+//
+// The rules are named by [StatusRules]; a snapshot stored under other rules is
+// recomputed in full.
 //
 // A dependent reads nothing of a dependency but its finished bit (state done or
 // done-partial). The sparse pass follows dependents only where that bit flipped,

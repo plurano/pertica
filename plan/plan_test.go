@@ -45,6 +45,7 @@ func TestCheckRefuses(t *testing.T) {
 		"unknown class":      {"class": "luxury"},
 		"class as number":    {"class": int64(1)},
 		"unknown goal":       {"goal": "K"},
+		"parked as text":     {"parked": "yes"},
 	}
 	for name, fields := range cases {
 		if err := Check(false, fields); err == nil {

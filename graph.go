@@ -105,7 +105,7 @@ func Resume(nodes []Node, snapshot map[string]Status, opts Options) (*Graph, err
 		if err := st.validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", id, err)
 		}
-		g.status[id] = Status{Kind: st.Kind, Open: slices.Clone(st.Open), Finished: st.Finished}
+		g.status[id] = Status{Kind: st.Kind, Open: slices.Clone(st.Open), Finished: st.Finished, Partial: st.Partial}
 	}
 	return g, nil
 }

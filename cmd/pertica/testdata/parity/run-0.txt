@@ -1,2 +1,2 @@
 events applied: 0; re-evaluated 7 of 7 nodes; baseline
-totals: active 1, blocked 3, ready 3
+totals: active 2, blocked 3, ready 2

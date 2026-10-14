@@ -1,4 +1,4 @@
 S1    surv s=1.0  g2e2 unblocks 0  idea     g1        Node S1
 B1    surv s=0.4  g1e5 unblocks 1  idea     g1        Node B1
 C1    cont s=4.0  g4e1 unblocks 0  idea     g1        Node C1
-(22 ready; showing 3)
+(21 ready; showing 3)

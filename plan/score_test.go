@@ -113,3 +113,26 @@ func TestScore(t *testing.T) {
 		}
 	}
 }
+
+// Severity floors the class (P0 survival, P1 continuity, P2 and P3 leave it), and a
+// parked node ranks after every class whatever its class or severity says.
+func TestTierSeverityAndParked(t *testing.T) {
+	cases := []struct {
+		fields map[string]any
+		want   int
+	}{
+		{map[string]any{"severity": "P0"}, 0},
+		{map[string]any{"severity": "P1"}, 1},
+		{map[string]any{"severity": "P1", "class": "survival"}, 0},
+		{map[string]any{"severity": "P2"}, 2},
+		{map[string]any{"severity": "P3", "class": "continuity"}, 1},
+		{map[string]any{"parked": true, "severity": "P0", "class": "survival"}, ParkedTier},
+		{map[string]any{"parked": false, "severity": "P0"}, 0},
+	}
+	for _, c := range cases {
+		got, err := Tier(c.fields)
+		if err != nil || got != c.want {
+			t.Errorf("Tier(%v) = %d, %v; want %d", c.fields, got, err, c.want)
+		}
+	}
+}

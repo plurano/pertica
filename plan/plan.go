@@ -22,7 +22,7 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 // Settable are the fields a set event may replace.
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
-	"consumers", "recurs", "units", "units_done", "class", "goal", "due"}
+	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked"}
 
 // Required are the fields an added node must carry besides id, state and deps,
 // which the library checks itself.
@@ -63,6 +63,11 @@ func Check(add bool, fields map[string]any) error {
 	}
 	if err := checkScales(fields); err != nil {
 		return err
+	}
+	if value, ok := fields["parked"]; ok {
+		if _, isBool := value.(bool); !isBool {
+			return fmt.Errorf("parked must be true or false, got %v", value)
+		}
 	}
 	return checkCounts(fields)
 }
