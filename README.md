@@ -111,6 +111,7 @@ pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan
 pertica waiting --dir planning       # the open needs of the nodes not done, ranked
 pertica forge --dir planning         # issue states from the forge as proposed events (--apply to append)
 pertica ledger --dir planning        # verified answers of answer-ledger.json as proposed events (--apply to append)
+pertica publish --dir planning --plan-filter filter.json --forge snapshot.json  # the graph as planned forge objects; writes nothing
 pertica selftest                     # the reference cases against a temporary folder
 ```
 
@@ -193,6 +194,27 @@ The folder holds three files:
     blank id or trailing data fails the run.
   - **Dry run and reruns** work as in `forge`: `--apply` appends through the `ev` path, and a rerun
     with an unchanged ledger proposes nothing.
+- **`publish --plan-filter FILE --forge FILE [--repos FILE] [--json]`** projects the graph onto the
+  forge as a dry run and writes nothing. Every open node that is not parked, that the plan filter
+  lets through and whose repository it can name becomes a planned forge object:
+
+  - **Repository:** a `source` that is a milestone address (`https://github.com/<owner>/<repo>/milestone/<N>`),
+    `forge-no-milestone:<owner>/<repo>` or `repo-state:<owner>/<repo>`; else an `owner/repo#N` in
+    `issues` or the `forge` list; else the `--repos` group map. Any other source (`ledger:`, free
+    text) names none, and the node is listed as unplaced.
+  - **Kind:** a forge milestone node (`units_from_forge`) or a `kind: "container"` node becomes a
+    milestone, any other node an issue with a neutral body (title, `next`, reference lines).
+  - **Deps:** a container's deps are its members and join its milestone. In one repository a
+    milestone's deps are the milestones it follows and an issue's deps block it (`blocked_by`). A
+    dep in another repository becomes a reference line.
+  - **Filter:** `{"nodes": {"<id>": {"publish": true|false, "reason": "<text>"}}}`. A node it
+    refuses (with its reason) or does not list is never planned.
+  - **Snapshot:** `{"repos": {"<owner>/<repo>": {"issues": [{"n": N, "m": M|null}], "prs": [...],
+    "milestones": [N]}}}`. A node is carried, and its action is none, when one of its references
+    is an item of the snapshot, or for a milestone when its source address names a milestone of
+    the snapshot. A carried issue under a container is an update until it sits in the container's
+    milestone. Anything else is a create.
+  - **Refusals:** a filter or snapshot of another shape, unknown keys or trailing data fails the run.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 
