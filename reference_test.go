@@ -226,3 +226,46 @@ func TestSameSnapshotSeesDifference(t *testing.T) {
 		t.Fatal("equal snapshots compared different")
 	}
 }
+
+// TestHelpsRefusals plants one refused helps link per rule: the helping node
+// must exist, differ from the node and not be one of its dependencies.
+func TestHelpsRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"helps from an unknown node", ErrUnknownNode, `{"k":"ref","node":"C","helps":["ZZ"]}`},
+		{"helps from the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","helps":["A"]}`},
+		{"helps from a dependency", ErrInvalidEvent, `{"k":"ref","node":"B","helps":["A"]}`},
+		{"one bad id among good ones", ErrInvalidEvent, `{"k":"ref","node":"B","helps":["E","A"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+}
+
+// TestHelpsLeavesStatus applies valid helps links and checks that no status
+// moves: a helps link never holds a node back.
+func TestHelpsLeavesStatus(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"state","node":"A","state":"in progress"}`, `{"k":"need+","node":"E","need":"decision:x"}`)
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"A","helps":["E"]}`, `{"k":"ref","node":"C","helps":["D","E"]}`,
+		`{"k":"ref","node":"E","helps":["C"]}`)
+	if !sameSnapshot(before, g.Snapshot()) {
+		t.Fatalf("helps links changed a status: %v, was %v", g.Snapshot(), before)
+	}
+	if len(res.Changes) != 0 {
+		t.Fatalf("helps links reported status changes %v", res.Changes)
+	}
+	if got := g.Nodes()[2].Fields[HelpsList]; !reflect.DeepEqual(got, []string{"D", "E"}) {
+		t.Fatalf("C helps %v: want the sorted set [D E]", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"C","drop":{"helps":["D","E"]}}`)
+	if _, ok := g.Nodes()[2].Fields[HelpsList]; ok {
+		t.Fatalf("a dropped helps list must leave the node")
+	}
+}

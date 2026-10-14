@@ -313,6 +313,9 @@ func (t *txn) applyRef(ev Event) error {
 	if err := t.g.checkRefEvent(ev); err != nil {
 		return err
 	}
+	if err := t.g.checkHelps(ev); err != nil {
+		return err
+	}
 	n := t.keep(ev.Node)
 	if n.Fields == nil {
 		n.Fields = make(map[string]any, len(ev.AddRefs))
@@ -359,6 +362,29 @@ func (g *Graph) checkRefEvent(ev Event) error {
 			if err := checkRefIDs(ids); err != nil {
 				return fmt.Errorf("%w: ref: list %s: %w", ErrInvalidEvent, name, err)
 			}
+		}
+	}
+	return nil
+}
+
+// checkHelps refuses a helps id that is no node, the node itself or one of its
+// dependencies: a dependency already holds the node back, a helps link never does.
+func (g *Graph) checkHelps(ev Event) error {
+	ids := ev.AddRefs[HelpsList]
+	if len(ids) == 0 || !slices.Contains(g.opts.RefLists, HelpsList) {
+		return nil
+	}
+	deps := g.nodes[ev.Node].Deps
+	for i := 0; i < len(ids); i++ {
+		id := ids[i]
+		if _, ok := g.nodes[id]; !ok {
+			return fmt.Errorf("%w: ref: %s helps %s, no such node", ErrUnknownNode, id, ev.Node)
+		}
+		if id == ev.Node {
+			return fmt.Errorf("%w: ref: %s cannot help itself", ErrInvalidEvent, id)
+		}
+		if slices.Contains(deps, id) {
+			return fmt.Errorf("%w: ref: %s is already a dependency of %s, not a helps link", ErrInvalidEvent, id, ev.Node)
 		}
 	}
 	return nil
