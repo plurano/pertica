@@ -132,6 +132,7 @@ pertica status --dir planning --json # status and reach of every node, as JSON; 
 pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan score
 pertica waiting --dir planning       # the open needs of the nodes not done, ranked
 pertica forge --dir planning         # issue states from the forge as proposed events (--apply to append)
+pertica slack --dir planning         # critical path and slack of the open graph; writes nothing
 pertica ledger --dir planning        # verified answers of answer-ledger.json as proposed events (--apply to append)
 pertica publish --dir planning --plan-filter filter.json --forge snapshot.json  # the graph as planned forge objects; writes nothing
 pertica selftest                     # the reference cases against a temporary folder
@@ -237,6 +238,20 @@ The folder holds three files:
     the snapshot. A carried issue under a container is an update until it sits in the container's
     milestone. Anything else is a create.
   - **Refusals:** a filter or snapshot of another shape, unknown keys or trailing data fails the run.
+- **`slack [--json] [N]`** measures the critical path of the open graph and the slack of every
+  open node. It reads `program-dag.json` only and writes nothing.
+
+  - **Open graph:** every node not done. A parked node is left out, and so is every open node that
+    waits on it, directly or through another, listed as `blocked <id> by <dep>`.
+  - **Edges:** deps between open nodes; a done dep is met. A `helps` link is never an edge.
+  - **Duration:** the plan's cost term (`effort`, scaled for a forge milestone by its `units`),
+    with a missing `effort` counted as 1.
+  - **Per node:** earliest start, latest start, slack (latest minus earliest), critical when the
+    slack is 0. Rows are ranked by slack, then earliest start; `N` limits them.
+  - **Then:** the critical path length and one critical chain (`chain A > B > C`).
+  - **Refusals:** a node with a dep outside the graph gets one `refused` line and is left out,
+    with its dependents blocked; the run goes on. A cycle refuses the run (exit 1).
+  - `--json` prints the same data as one JSON document.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 

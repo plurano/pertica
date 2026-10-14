@@ -12,6 +12,7 @@
 //	pertica frontier --dir D [N]      the ready nodes ranked by the plan score (N, default 20)
 //	pertica waiting --dir D           the open needs of the nodes not done, ranked
 //	pertica forge --dir D [--repos F] [--apply]  issue states from the forge as proposed events
+//	pertica slack --dir D [--json] [N]  critical path and slack of the open graph; writes nothing
 //	pertica ledger --dir D [--apply]  verified answers of answer-ledger.json as proposed events
 //	pertica publish --dir D --plan-filter F --forge F [--repos F] [--json]  the graph as planned forge objects (dry run)
 //	pertica selftest                  the reference cases against a temporary folder
@@ -42,6 +43,7 @@ const usage = `usage:
   pertica frontier --dir D [N]
   pertica waiting --dir D
   pertica forge --dir D [--repos FILE] [--apply]
+  pertica slack --dir D [--json] [N]
   pertica ledger --dir D [--apply]
   pertica publish --dir D --plan-filter FILE --forge FILE [--repos FILE] [--json]
   pertica selftest
@@ -95,6 +97,7 @@ var handlers = map[string]handler{
 	},
 	"frontier": frontierCommand,
 	"forge":    forgeCommand,
+	"slack":    slackCommand,
 	"ledger":   ledgerCommand,
 	"publish":  publishCommand,
 	"waiting": func(ctx context.Context, dir string, _ []string, _ io.Reader, stdout io.Writer) error {
@@ -165,6 +168,7 @@ var argSpecs = map[string]argSpec{
 	"frontier": {dir: true, maxRest: 1},
 	"waiting":  {dir: true},
 	"forge":    {dir: true, maxRest: 3},
+	"slack":    {dir: true, maxRest: 2},
 	"ledger":   {dir: true, maxRest: 1},
 	"publish":  {dir: true, maxRest: 7},
 }
