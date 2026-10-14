@@ -145,17 +145,45 @@ func TestUrgencyAtTheDueDate(t *testing.T) {
 
 func TestScore(t *testing.T) {
 	// (gain 2 + log2(1+3) + reuse log2(1 + 3*3) + 0) / effort 2 = (2 + 2 + 3.3219...) / 2
-	got, err := Score(map[string]any{"gain": int64(2), "effort": int64(2), "consumers": int64(4), "recurs": int64(2)}, 3, day)
+	named := map[string]any{"gain": int64(2), "effort": int64(2), "recurs": int64(2),
+		"consumers_measured": []any{"o/a", "o/b"}, "consumers_planned": []string{"N1", "N2"}}
+	got, err := Score(named, 3, day)
 	if err != nil || got != 3.66 {
 		t.Fatalf("score %v, %v; want 3.66", got, err)
 	}
 	if got, err := Score(map[string]any{}, 0, day); err != nil || got != 1 {
 		t.Fatalf("defaults: %v, %v; want gain 3 / effort 3 = 1", got, err)
 	}
-	for _, fields := range []map[string]any{{"gain": "high"}, {"gain": nil}, {"consumers": "many"}, {"due": "soon"}, {"effort": []any{1}}} {
+	for _, fields := range []map[string]any{{"gain": "high"}, {"gain": nil}, {"consumers_measured": "many"}, {"consumers_planned": 4}, {"due": "soon"}, {"effort": []any{1}}} {
 		if _, err := Score(fields, 0, day); err == nil {
 			t.Errorf("%v was accepted", fields)
 		}
+	}
+}
+
+// NamedConsumers counts both ref lists in either decoded form; the bare
+// consumers number leaves the score (ledger graph-rank-consumers-named-20261014).
+func TestNamedConsumers(t *testing.T) {
+	cases := []struct {
+		name   string
+		fields map[string]any
+		want   float64
+	}{
+		{"none", map[string]any{}, 0},
+		{"bare number only", map[string]any{"consumers": int64(37)}, 0},
+		{"measured from JSON", map[string]any{"consumers_measured": []any{"o/a", "o/b", "o/c"}}, 3},
+		{"loaded graph form", map[string]any{"consumers_measured": []string{"o/a"}, "consumers_planned": []string{"N1"}}, 2},
+		{"empty lists", map[string]any{"consumers_measured": []any{}, "consumers_planned": []string{}}, 0},
+	}
+	for _, c := range cases {
+		got, err := NamedConsumers(c.fields)
+		if err != nil || got != c.want {
+			t.Errorf("%s: %v, %v; want %v", c.name, got, err, c.want)
+		}
+	}
+	bare, err := Reuse(map[string]any{"consumers": int64(37), "recurs": int64(2)})
+	if err != nil || bare != 0 {
+		t.Errorf("bare consumers moved the reuse term: %v, %v", bare, err)
 	}
 }
 
