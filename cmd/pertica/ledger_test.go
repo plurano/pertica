@@ -23,6 +23,20 @@ func ledgerNode(id, state string, answers []string, extra map[string]any) map[st
 	return n
 }
 
+// ledgerJSON is a ledger in the controller's shape with the given answer ids.
+func ledgerJSON(t *testing.T, ids ...string) []byte {
+	t.Helper()
+	answers := map[string]any{}
+	for _, id := range ids {
+		answers[id] = map[string]any{"answer": "text", "at": "2026-10-14T14:40:00"}
+	}
+	data, err := json.Marshal(map[string]any{"answers": answers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
 // ledgerFixture plants one node per rule and a ledger that verifies some of
 // their answers, plus one verified answer no node links.
 func ledgerFixture(t *testing.T) string {
@@ -44,11 +58,9 @@ func ledgerFixture(t *testing.T) string {
 		t.Fatal(err)
 	}
 	mustWrite(t, filepath.Join(dir, dagName), data)
-	mustWrite(t, filepath.Join(dir, ledgerName), []byte(`{
-  "a-1-verified": {}, "b-1-verified": {}, "b-2-verified": {}, "c-1-verified": {}, "d-1-verified": {},
-  "e-1-verified": {}, "g-1-verified": {}, "u-1-verified": {}, "s-1-verified": {}, "n-1": {},
-  "q-1-verified": {}
-}`))
+	ids := []string{"a-1-verified", "b-1-verified", "b-2-verified", "c-1-verified", "d-1-verified",
+		"e-1-verified", "g-1-verified", "u-1-verified", "s-1-verified", "n-1", "q-1-verified"}
+	mustWrite(t, filepath.Join(dir, ledgerName), ledgerJSON(t, ids...))
 	return dir
 }
 
@@ -123,13 +135,18 @@ func ledgerDryRunAndApply(t *testing.T, dir string) {
 
 func TestLedgerRefusesMalformed(t *testing.T) {
 	for name, text := range map[string]string{
-		"not json":       `{"a-1-verified": `,
-		"a number":       `7`,
-		"a list of ints": `[1, 2]`,
-		"id not text":    `{"answers": [{"id": 3}]}`,
-		"entry no id":    `[{"answer": "a-1-verified"}]`,
-		"blank id":       `{" ": {}}`,
-		"trailing data":  `{} {}`,
+		"not json":          `{"answers": `,
+		"a list":            `[{"id": "a-1-verified"}]`,
+		"no answers key":    `{"a-1-verified": {"answer": "t", "at": "x"}}`,
+		"another top key":   `{"answers": {}, "more": 1}`,
+		"answers a list":    `{"answers": [{"id": "a-1-verified"}]}`,
+		"value not object":  `{"answers": {"a-1-verified": "t"}}`,
+		"no answer string":  `{"answers": {"a-1-verified": {"at": "x"}}}`,
+		"answer not string": `{"answers": {"a-1-verified": {"answer": 1, "at": "x"}}}`,
+		"at not string":     `{"answers": {"a-1-verified": {"answer": "t", "at": 5}}}`,
+		"no at":             `{"answers": {"a-1-verified": {"answer": "t"}}}`,
+		"blank id":          `{"answers": {" ": {"answer": "t", "at": "x"}}}`,
+		"trailing data":     `{"answers": {}} {}`,
 	} {
 		dir := ledgerFixture(t)
 		mustWrite(t, filepath.Join(dir, ledgerName), []byte(text))
@@ -137,17 +154,8 @@ func TestLedgerRefusesMalformed(t *testing.T) {
 			t.Errorf("%s: %s was accepted", name, text)
 		}
 	}
-	for name, text := range map[string]string{
-		"object by id":    `{"a-1-verified": {"at": "x"}}`,
-		"list of entries": `[{"id": "a-1-verified"}]`,
-		"wrapped entries": `{"answers": [{"id": "a-1-verified", "by": "c"}]}`,
-		"empty":           `{}`,
-	} {
-		ids, err := ledgerIDs([]byte(text))
-		if err != nil {
-			t.Errorf("%s: %v", name, err)
-		} else if name != "empty" && !ids["a-1-verified"] {
-			t.Errorf("%s: ids %v", name, ids)
-		}
+	ids, err := ledgerIDs([]byte(`{"answers": {"a-1-verified": {"answer": "t", "at": "2026-10-14T14:40:00"}}}`))
+	if err != nil || len(ids) != 1 || !ids["a-1-verified"] {
+		t.Fatalf("the controller's shape: %v, %v", ids, err)
 	}
 }

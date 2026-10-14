@@ -173,9 +173,9 @@ The folder holds three files:
     schedule. A done node stays done, matching units are left alone, and a note is skipped when the
     node's `next` field already holds it or its last forge note has the same counts. A changed count
     gives a new note.
-- **`ledger [--apply]`** reads the answer ids of `answer-ledger.json` in the folder (an object
-  keyed by answer id, or a list of answers each with a text `id`, bare or under `answers`). An
-  answer `<base>-verified` counts for every node whose `answers` ref list holds `<base>`:
+- **`ledger [--apply]`** reads the answer ids of `answer-ledger.json` in the folder:
+  `{"answers": {"<id>": {"answer": "<text>", "at": "<ISO 8601 local time>"}}}`. An answer
+  `<base>-verified` counts for every node whose `answers` ref list holds `<base>`:
 
   | Listed answers verified | Event |
   | :--- | :--- |
@@ -189,8 +189,8 @@ The folder holds three files:
     gets no event.
   - **Forge items:** `ledger` reads no forge; a node whose forge items close goes done through
     `forge`.
-  - **Refusals:** a ledger of another shape, an answer without a text id, a blank id or trailing
-    data fails the run.
+  - **Refusals:** a ledger of another shape, an answer without the texts `answer` and `at`, a
+    blank id or trailing data fails the run.
   - **Dry run and reruns** work as in `forge`: `--apply` appends through the `ev` path, and a rerun
     with an unchanged ledger proposes nothing.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.

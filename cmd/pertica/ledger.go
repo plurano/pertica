@@ -170,66 +170,47 @@ func rollUp(id string, fields map[string]any) bool {
 	return ok && strings.HasPrefix(source, rollUpSource)
 }
 
-// ledgerEntry is one answer of a ledger written as a list.
-type ledgerEntry struct {
-	ID *string `json:"id"`
+// ledgerFile is the shape of answer-ledger.json: one object with the single
+// key "answers", an object keyed by answer id.
+type ledgerFile struct {
+	Answers map[string]json.RawMessage `json:"answers"`
 }
 
-// ledgerIDs reads the answer ids of a ledger: an object keyed by answer id, a
-// list of answers each with a text "id", or that list under "answers". Any
-// other shape, an entry without a text id, a blank id or trailing data is an
-// error: a ledger read wrong would move nodes wrong.
+// ledgerAnswer is one answer: the text and when it was given (ISO 8601 local
+// time, no zone).
+type ledgerAnswer struct {
+	Answer *string `json:"answer"`
+	At     *string `json:"at"`
+}
+
+// ledgerIDs reads the answer ids of a ledger in the controller's shape. Any
+// other shape, a value without the texts answer and at, a blank id or
+// trailing data is an error: a ledger read wrong would move nodes wrong.
 func ledgerIDs(data []byte) (map[string]bool, error) {
-	var top any
 	dec := json.NewDecoder(bytes.NewReader(data))
-	if err := dec.Decode(&top); err != nil {
+	dec.DisallowUnknownFields()
+	var file ledgerFile
+	if err := dec.Decode(&file); err != nil {
 		return nil, err
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return nil, errors.New("trailing data after the ledger")
 	}
-	var ids []string
-	switch x := top.(type) {
-	case map[string]any:
-		if list, ok := x["answers"].([]any); ok && len(x) == 1 {
-			return entryIDs(list)
-		}
-		for id := range x {
-			ids = append(ids, id)
-		}
-	case []any:
-		return entryIDs(x)
-	default:
-		return nil, errors.New("not an object or a list of answers")
+	if file.Answers == nil {
+		return nil, errors.New(`no "answers" object`)
 	}
-	return idSet(ids)
-}
-
-func entryIDs(list []any) (map[string]bool, error) {
-	ids := make([]string, 0, len(list))
-	for i, item := range list {
-		raw, err := json.Marshal(item)
-		if err != nil {
-			return nil, err
-		}
-		var e ledgerEntry
-		if _, isObject := item.(map[string]any); !isObject || json.Unmarshal(raw, &e) != nil || e.ID == nil {
-			return nil, fmt.Errorf("answer %d has no text id", i)
-		}
-		ids = append(ids, *e.ID)
-	}
-	return idSet(ids)
-}
-
-func idSet(ids []string) (map[string]bool, error) {
-	set := make(map[string]bool, len(ids))
-	for _, id := range ids {
+	ids := make(map[string]bool, len(file.Answers))
+	for id, raw := range file.Answers {
 		if strings.TrimSpace(id) == "" {
 			return nil, errors.New("blank answer id")
 		}
-		set[id] = true
+		var a ledgerAnswer
+		if err := json.Unmarshal(raw, &a); err != nil || a.Answer == nil || a.At == nil {
+			return nil, fmt.Errorf("answer %s is not an object with the texts answer and at", id)
+		}
+		ids[id] = true
 	}
-	return set, nil
+	return ids, nil
 }
 
 // ledgerCommand is `pertica ledger --dir D [--apply]`.
