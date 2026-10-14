@@ -42,7 +42,7 @@ const (
 var sourcePrefixes = []string{"forge-no-milestone:", "repo-state:"}
 
 // milestoneURL is a source that is a forge milestone's address.
-var milestoneURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)/milestone/(\d{1,7})$`)
+var milestoneURL = regexp.MustCompile(`^https://github\.com/(` + repoPattern + `)/milestone/(\d{1,7})$`)
 
 // kindContainer marks a node whose deps are its members.
 const kindContainer = "container"
