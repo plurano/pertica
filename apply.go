@@ -5,6 +5,7 @@ package pertica
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -313,7 +314,7 @@ func (t *txn) applyRef(ev Event) error {
 	if err := t.g.checkRefEvent(ev); err != nil {
 		return err
 	}
-	if err := t.g.checkHelps(ev); err != nil {
+	if err := t.g.checkValues(ev); err != nil {
 		return err
 	}
 	n := t.keep(ev.Node)
@@ -367,23 +368,44 @@ func (g *Graph) checkRefEvent(ev Event) error {
 	return nil
 }
 
-// checkHelps refuses a helps id that is no node, the node itself or one of its
-// dependencies: a dependency already holds the node back, a helps link never does.
-func (g *Graph) checkHelps(ev Event) error {
-	ids := ev.AddRefs[HelpsList]
-	if len(ids) == 0 || !slices.Contains(g.opts.RefLists, HelpsList) {
+// repoPattern is an owner/repo name as GitHub allows it.
+var repoPattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_.-]{1,100}$`)
+
+// checkValues refuses added ids the checked ref lists do not allow. A helps or
+// consumers_planned id must be another existing node; a helps id must not be a
+// dependency, which already holds the node back where a helps link never does.
+// A consumers_measured value must be owner/repo. Drops are not checked.
+func (g *Graph) checkValues(ev Event) error {
+	for _, name := range []string{HelpsList, ConsumersPlannedList} {
+		if err := g.checkNodeIDs(ev, name); err != nil {
+			return err
+		}
+	}
+	if !slices.Contains(g.opts.RefLists, ConsumersMeasuredList) {
 		return nil
 	}
-	deps := g.nodes[ev.Node].Deps
-	for i := 0; i < len(ids); i++ {
-		id := ids[i]
+	for _, repo := range ev.AddRefs[ConsumersMeasuredList] {
+		if !repoPattern.MatchString(repo) || strings.HasSuffix(repo, "/.") || strings.HasSuffix(repo, "/..") {
+			return fmt.Errorf("%w: ref: %s of %s: %q is not owner/repo", ErrInvalidEvent, ConsumersMeasuredList, ev.Node, repo)
+		}
+	}
+	return nil
+}
+
+// checkNodeIDs refuses an id added to the list name that is no node or the node
+// itself, and for helps also one of the node's dependencies.
+func (g *Graph) checkNodeIDs(ev Event, name string) error {
+	if !slices.Contains(g.opts.RefLists, name) {
+		return nil
+	}
+	for _, id := range ev.AddRefs[name] {
 		if _, ok := g.nodes[id]; !ok {
-			return fmt.Errorf("%w: ref: %s helps %s, no such node", ErrUnknownNode, id, ev.Node)
+			return fmt.Errorf("%w: ref: %s of %s: %s, no such node", ErrUnknownNode, name, ev.Node, id)
 		}
 		if id == ev.Node {
-			return fmt.Errorf("%w: ref: %s cannot help itself", ErrInvalidEvent, id)
+			return fmt.Errorf("%w: ref: %s of %s cannot name the node itself", ErrInvalidEvent, name, id)
 		}
-		if slices.Contains(deps, id) {
+		if name == HelpsList && slices.Contains(g.nodes[ev.Node].Deps, id) {
 			return fmt.Errorf("%w: ref: %s is already a dependency of %s, not a helps link", ErrInvalidEvent, id, ev.Node)
 		}
 	}
