@@ -32,7 +32,7 @@
   },
   {
    "id": "E",
-   "status": "ready+",
+   "status": "active partial+",
    "reach": 1
   },
   {
@@ -42,9 +42,9 @@
   }
  ],
  "totals": {
-  "active": 1,
+  "active": 2,
   "blocked": 3,
   "done": 2,
-  "ready": 2
+  "ready": 1
  }
 }

@@ -506,6 +506,20 @@
    "needs": {
     "external:late": "due in five weeks"
    }
+  },
+  {
+   "id": "PK1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node PK1 of a parked repository",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival",
+   "severity": "P0",
+   "parked": true
   }
  ]
 }
