@@ -301,3 +301,25 @@ func TestRepoNameAllowsALeadingDot(t *testing.T) {
 		}
 	}
 }
+
+// A milestone of a repository whose name starts with a dot (an organisation's
+// .github) is read like any other; . and .. are never repositories.
+func TestSourceRepoDotRepository(t *testing.T) {
+	cases := []struct {
+		source    string
+		repo      string
+		milestone int
+	}{
+		{"https://github.com/jellysin/.github/milestone/2", "jellysin/.github", 2},
+		{"https://github.com/o/r/milestone/7", "o/r", 7},
+		{"https://github.com/o/../milestone/1", "", 0},
+		{"https://github.com/o/./milestone/1", "", 0},
+		{"repo-state:o/.github", "o/.github", 0},
+	}
+	for _, c := range cases {
+		repo, milestone := sourceRepo(map[string]any{"source": c.source})
+		if repo != c.repo || milestone != c.milestone {
+			t.Errorf("%s: got %q %d, want %q %d", c.source, repo, milestone, c.repo, c.milestone)
+		}
+	}
+}

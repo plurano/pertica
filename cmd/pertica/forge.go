@@ -38,8 +38,12 @@ const (
 	formRefList  = "forge ref list"
 )
 
+// repoPattern is owner/repo as every reader here spells it: a repository name may start with a dot (.github),
+// never be . or ..; one pattern, so no reader drifts from the others.
+const repoPattern = `[A-Za-z0-9][A-Za-z0-9_.-]*/(?:\.[A-Za-z0-9_-]|[A-Za-z0-9])[A-Za-z0-9_.-]*`
+
 // forgeListItem is one entry of a node's forge ref list: owner/repo#N, nothing else.
-var forgeListItem = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9_.-]*/(?:\.[A-Za-z0-9_-]|[A-Za-z0-9])[A-Za-z0-9_.-]*)#(\d{1,7})$`)
+var forgeListItem = regexp.MustCompile(`^(` + repoPattern + `)#(\d{1,7})$`)
 
 // Bounds on what one forge run reads.
 const (
@@ -63,8 +67,8 @@ var refPattern = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])(?:([A-Za-z0-9][A-Za
 // another / is a file path ("internal/router/arbiter.go"), not a repository.
 var repoMention = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./#-])([A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)`)
 
-// repoName is owner/repo; a repository name may start with a dot (.github), never be . or ..
-var repoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]*/(?:\.[A-Za-z0-9_-]|[A-Za-z0-9])[A-Za-z0-9_.-]*$`)
+// repoName is owner/repo (repoPattern).
+var repoName = regexp.MustCompile(`^` + repoPattern + `$`)
 
 // forgeRef is one counted issue reference of a node.
 type forgeRef struct {
