@@ -32,13 +32,23 @@ type Options struct {
 var DefaultNeedKinds = []string{"decision:", "operator:", "external:"}
 
 // DefaultRefLists are the ref lists of the reference evaluator.
-var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList}
+var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList,
+	ConsumersPlannedList, ConsumersMeasuredList}
 
-// HelpsList names the ref list of node ids that help a node: B.helps = [A] reads
-// "A helps B". Unlike deps, a helps link never holds a node back: status, score
-// and frontier do not read it. A ref event may add only existing nodes other
-// than the node itself and its dependencies.
-const HelpsList = "helps"
+// Ref lists with checked values. Status, score and frontier read none of them.
+const (
+	// HelpsList names the ref list of node ids that help a node: B.helps = [A]
+	// reads "A helps B". Unlike deps, a helps link never holds a node back. A ref
+	// event may add only existing nodes other than the node itself and its
+	// dependencies.
+	HelpsList = "helps"
+	// ConsumersPlannedList names the ref list of node ids planned to consume a
+	// node. A ref event may add only existing nodes other than the node itself.
+	ConsumersPlannedList = "consumers_planned"
+	// ConsumersMeasuredList names the ref list of repositories, as owner/repo,
+	// measured to consume a node. A ref event may add only owner/repo names.
+	ConsumersMeasuredList = "consumers_measured"
+)
 
 func (o Options) withDefaults() Options {
 	if len(o.NeedKinds) == 0 {

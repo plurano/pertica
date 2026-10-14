@@ -269,3 +269,46 @@ func TestHelpsLeavesStatus(t *testing.T) {
 		t.Fatalf("a dropped helps list must leave the node")
 	}
 }
+
+// TestConsumerListRefusals plants one refused value per rule of the two
+// consumer lists: a planned consumer is another existing node, a measured
+// consumer an owner/repo name.
+func TestConsumerListRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"planned consumer that is no node", ErrUnknownNode, `{"k":"ref","node":"A","consumers_planned":["ZZ"]}`},
+		{"planned consumer that is the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_planned":["A"]}`},
+		{"measured consumer without owner", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["k8s"]}`},
+		{"measured consumer with a path", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s/tools"]}`},
+		{"measured consumer as an issue ref", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s#12"]}`},
+		{"measured consumer as a URL", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["https://github.com/lusoris/k8s"]}`},
+		{"measured consumer with a dot repository", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/.."]}`},
+		{"one bad repository among good ones", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s","bad name/x"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+}
+
+// TestConsumerListsLeaveStatus applies valid consumer lists and checks that no
+// status moves. A planned consumer may be a dependent or a dependency.
+func TestConsumerListsLeaveStatus(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"A","consumers_planned":["B","D","E"]}`,
+		`{"k":"ref","node":"B","consumers_planned":["A"]}`,
+		`{"k":"ref","node":"A","consumers_measured":["lusoris/k8s","plurano/.github","cordanaLLM/praetor"]}`)
+	if !sameSnapshot(before, g.Snapshot()) || len(res.Changes) != 0 {
+		t.Fatalf("consumer lists changed a status: %v", res.Changes)
+	}
+	a := g.Nodes()[0].Fields
+	if !reflect.DeepEqual(a[ConsumersPlannedList], []string{"B", "D", "E"}) ||
+		!reflect.DeepEqual(a[ConsumersMeasuredList], []string{"cordanaLLM/praetor", "lusoris/k8s", "plurano/.github"}) {
+		t.Fatalf("consumer lists %v %v: want sorted sets", a[ConsumersPlannedList], a[ConsumersMeasuredList])
+	}
+}
