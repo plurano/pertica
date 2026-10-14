@@ -12,6 +12,7 @@
 //	pertica frontier --dir D [N]      the ready nodes ranked by the plan score (N, default 20)
 //	pertica waiting --dir D           the open needs of the nodes not done, ranked
 //	pertica forge --dir D [--repos F] [--apply]  issue states from the forge as proposed events
+//	pertica ledger --dir D [--apply]  verified answers of answer-ledger.json as proposed events
 //	pertica selftest                  the reference cases against a temporary folder
 package main
 
@@ -40,6 +41,7 @@ const usage = `usage:
   pertica frontier --dir D [N]
   pertica waiting --dir D
   pertica forge --dir D [--repos FILE] [--apply]
+  pertica ledger --dir D [--apply]
   pertica selftest
 `
 
@@ -91,6 +93,7 @@ var handlers = map[string]handler{
 	},
 	"frontier": frontierCommand,
 	"forge":    forgeCommand,
+	"ledger":   ledgerCommand,
 	"waiting": func(ctx context.Context, dir string, _ []string, _ io.Reader, stdout io.Writer) error {
 		r, err := rankFolder(ctx, dir, time.Now())
 		if err != nil {
@@ -159,6 +162,7 @@ var argSpecs = map[string]argSpec{
 	"frontier": {dir: true, maxRest: 1},
 	"waiting":  {dir: true},
 	"forge":    {dir: true, maxRest: 3},
+	"ledger":   {dir: true, maxRest: 1},
 }
 
 // validArgs reports whether a command got the arguments it takes.
