@@ -26,6 +26,8 @@ type rankedNode struct {
 	tier   int
 	score  float64
 	reach  int
+	lifted bool // a graph-truth node with a rank lift
+	done   bool
 }
 
 // ranking is the graph of program-dag.json, every node scored and tiered, in
@@ -47,35 +49,71 @@ func rankFolder(ctx context.Context, dir string, today time.Time) (ranking, erro
 	reach := g.Reach()
 	r := ranking{ids: f.order(nil), nodes: make(map[string]rankedNode, g.Len())}
 	own := make(map[string]int, g.Len())
+	openCount := countOpen(g.Nodes())
 	for _, n := range g.Nodes() {
-		rn, err := scoreNode(g, n, len(reach[n.ID]), today)
+		rn, err := scoreNode(g, n, len(reach[n.ID]), today, openCount)
 		if err != nil {
 			return ranking{}, fmt.Errorf("node %s: %w", n.ID, err)
 		}
 		r.nodes[n.ID], own[n.ID] = rn, rn.tier
 	}
-	for id, rn := range r.nodes {
-		for _, down := range reach[id] {
-			if rn.tier != plan.ParkedTier && own[down] != plan.ParkedTier {
-				rn.tier = min(rn.tier, own[down]) // a parked node neither lends nor takes a tier
-			}
-		}
-		r.nodes[id] = rn
-	}
+	inheritTiers(r.nodes, own, reach)
 	return r, ctx.Err()
 }
 
-func scoreNode(g *pertica.Graph, n pertica.Node, reach int, today time.Time) (rankedNode, error) {
+// countOpen is the number of nodes not done: the consumers of a graph-truth lift.
+func countOpen(nodes []pertica.Node) int {
+	open := 0
+	for _, n := range nodes {
+		if n.State != pertica.StateDone {
+			open++
+		}
+	}
+	return open
+}
+
+// inheritTiers gives each node the best tier among the open nodes it unblocks, and a
+// lifted graph-truth node the best tier of every open node, which all consume it;
+// a parked node neither lends nor takes a tier.
+func inheritTiers(nodes map[string]rankedNode, own map[string]int, reach map[string][]string) {
+	best := bestOpenTier(nodes)
+	for id, rn := range nodes {
+		if rn.lifted && rn.tier != plan.ParkedTier {
+			rn.tier = min(rn.tier, best)
+		}
+		for _, down := range reach[id] {
+			if rn.tier != plan.ParkedTier && own[down] != plan.ParkedTier {
+				rn.tier = min(rn.tier, own[down])
+			}
+		}
+		nodes[id] = rn
+	}
+}
+
+func scoreNode(g *pertica.Graph, n pertica.Node, reach int, today time.Time, openCount int) (rankedNode, error) {
 	tier, err := plan.Tier(n.Fields)
 	if err != nil {
 		return rankedNode{}, err
 	}
-	score, err := plan.Score(n.Fields, reach, today)
+	done := n.State == pertica.StateDone
+	score, err := plan.ScoreLifted(n.Fields, reach, today, done, openCount)
 	if err != nil {
 		return rankedNode{}, err
 	}
 	st, _ := g.Status(n.ID)
-	return rankedNode{node: n, status: st, tier: tier, score: score, reach: reach}, nil
+	lifted := plan.RankLift(n.Fields, done, openCount) > 0
+	return rankedNode{node: n, status: st, tier: tier, score: score, reach: reach, lifted: lifted, done: done}, nil
+}
+
+// bestOpenTier is the best own tier among open, unparked nodes.
+func bestOpenTier(nodes map[string]rankedNode) int {
+	best := plan.ParkedTier
+	for _, rn := range nodes {
+		if !rn.done && rn.tier != plan.ParkedTier {
+			best = min(best, rn.tier)
+		}
+	}
+	return best
 }
 
 // ranked returns the IDs that pass keep, in rank order: the effective tier
