@@ -343,7 +343,7 @@ func planObject(p publishTarget, chosen map[string]publishTarget, members map[st
 	title := text(n.Fields["title"])
 	o := plannedObject{Repo: p.repo, Node: n.ID, Kind: kindIssue, Title: title,
 		BlockedBy: []string{}, Follows: []string{}, References: []string{}}
-	if isMilestone(n) {
+	if isMilestone(n) || p.milestone > 0 { // a milestone address as source is that milestone, flag or not
 		o.Kind = kindMilestone
 	} else if container, ok := members[n.ID]; ok && chosen[container].repo == p.repo {
 		o.Milestone = container

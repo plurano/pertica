@@ -323,3 +323,23 @@ func TestSourceRepoDotRepository(t *testing.T) {
 		}
 	}
 }
+
+// A node whose source is a forge milestone's address projects to that
+// milestone even without units_from_forge: one the snapshot holds carries it
+// (none), one it lacks is created as a milestone, never as an issue (dry run
+// 2026-10-14: about 140 milestone nodes without the flag were planned as new
+// issues, duplicates of their own milestones).
+func TestPublishMilestoneSourceIsMilestone(t *testing.T) {
+	nodes := []map[string]any{
+		publishNode("A", "planned", map[string]any{"source": "https://github.com/plurano/pertica/milestone/7"}),
+		publishNode("C", "planned", map[string]any{"source": "https://github.com/plurano/pertica/milestone/8"}),
+	}
+	snap := `{"repos": {"plurano/pertica": {"issues": [], "prs": [], "milestones": [7]}}}`
+	res := runPublish(t, nodes, snap)
+	if a := planned(t, res, "A"); a.Kind != "milestone" || a.Action != "none" || a.Carried != "plurano/pertica milestone 7" {
+		t.Fatalf("A: %+v", a)
+	}
+	if c := planned(t, res, "C"); c.Kind != "milestone" || c.Action != "create" {
+		t.Fatalf("C: %+v", c)
+	}
+}
