@@ -88,6 +88,7 @@ func (f *folder) loadDag(ctx context.Context) error {
 type statusFile struct {
 	Applied int                       `json:"applied"`
 	At      string                    `json:"at"`
+	Rules   string                    `json:"rules,omitempty"`
 	Status  map[string]pertica.Status `json:"status"`
 }
 
@@ -106,6 +107,9 @@ func (f *folder) loadStatus(ctx context.Context) error {
 		return fmt.Errorf("%s: applied is negative", statusName)
 	}
 	f.applied, f.status = snap.Applied, snap.Status
+	if snap.Rules != pertica.StatusRules {
+		f.status = nil // stored under other status rules: the next run recomputes every node
+	}
 	return nil
 }
 
@@ -300,13 +304,18 @@ func renderStatus(applied int, at string, ids []string, snap map[string]pertica.
 	if err := status.compact(&buf); err != nil {
 		return nil, err
 	}
-	top := object{vals: make(map[string]json.RawMessage, 3)}
+	top := object{vals: make(map[string]json.RawMessage, 4)}
 	top.set("applied", json.RawMessage(fmt.Sprint(applied)))
 	quoted, err := encodePlain(at)
 	if err != nil {
 		return nil, err
 	}
 	top.set("at", quoted)
+	rules, err := encodePlain(pertica.StatusRules)
+	if err != nil {
+		return nil, err
+	}
+	top.set("rules", rules)
 	top.set("status", buf.Bytes())
 	return indented(top, "")
 }
