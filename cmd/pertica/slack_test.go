@@ -211,7 +211,9 @@ func TestSlackTenThousandNodes(t *testing.T) {
 		t.Fatalf("rows %d length %v err %v", len(res.Rows), res.Length, err)
 	}
 	t.Logf("10k nodes in %v, length %v, chain of %d", elapsed, res.Length, len(res.Chain))
-	if elapsed > 2*time.Second {
+	// the 2 s bound is a speed claim about the code; under -race the detector's
+	// slowdown is measured instead (2.45 s on a hosted Windows runner, 2026-10-14)
+	if !raceDetector && elapsed > 2*time.Second {
 		t.Fatalf("10k nodes took %v, more than 2 s", elapsed)
 	}
 }
