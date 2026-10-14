@@ -101,8 +101,9 @@ type planFilter struct {
 // snapItem is one issue or pull request of the forge snapshot: its number and
 // its milestone number, null without one.
 type snapItem struct {
-	N *int `json:"n"`
-	M *int `json:"m"`
+	N      *int  `json:"n"`
+	M      *int  `json:"m"`
+	Closes []int `json:"closes"` // the issues a pull request closes
 }
 
 type snapRepo struct {
@@ -111,7 +112,12 @@ type snapRepo struct {
 	Milestones []int      `json:"milestones"`
 }
 
+// forgeSnapshot is the planning folder's forge-items.json (graph_coverage.py
+// collect-forge): when it was read, the repositories it could not read, and the
+// open items per repository.
 type forgeSnapshot struct {
+	At    string              `json:"at"`
+	Gaps  []string            `json:"gaps"`
 	Repos map[string]snapRepo `json:"repos"`
 }
 

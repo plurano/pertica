@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -273,5 +274,30 @@ func TestPublishCommand(t *testing.T) {
 	}
 	if code, _, _ = execOut("publish", "--dir", dir, "--forge", snapPath); code != 2 {
 		t.Fatalf("missing --plan-filter gave exit %d, want 2", code)
+	}
+}
+
+// TestPublishReadsTheCollectorShape: the snapshot is the planning folder's
+// forge-items.json as graph_coverage.py writes it, with its read time, its gaps
+// and the issues a pull request closes; strict decoding accepts that shape.
+func TestPublishReadsTheCollectorShape(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "forge-items.json")
+	data := `{"at": "2026-10-14T15:01:35", "gaps": [], "repos": {"o/r": {"issues": [{"n": 1, "m": 2}], "prs": [{"n": 3, "closes": [1]}], "milestones": [2]}}}`
+	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := readSnapshot(context.Background(), path)
+	if err != nil || snap.At == "" || len(snap.Repos["o/r"].PRs) != 1 || len(snap.Repos["o/r"].PRs[0].Closes) != 1 {
+		t.Fatalf("snapshot %+v, %v", snap, err)
+	}
+}
+
+// TestRepoNameAllowsALeadingDot: GitHub repository names may start with a dot
+// (cordanaLLM/.github); . and .. are never repository names.
+func TestRepoNameAllowsALeadingDot(t *testing.T) {
+	for name, want := range map[string]bool{"cordanaLLM/.github": true, "o/r": true, "o/.": false, "o/..": false, ".o/r": false, "o/": false} {
+		if got := repoName.MatchString(name); got != want {
+			t.Errorf("%q: %v, want %v", name, got, want)
+		}
 	}
 }
