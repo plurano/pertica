@@ -201,10 +201,16 @@ func segmentRefs(n pertica.Node, segment string, repos repoMap, sum *refSummary)
 	return refs
 }
 
-// refListRefs reads a forge ref list: each owner/repo#N entry counts, anything
-// else is skipped.
+// refListRefs reads a forge ref list, as []string (a loaded graph) or []any
+// (decoded JSON): each owner/repo#N entry counts, anything else is skipped.
 func refListRefs(v any, sum *refSummary) []forgeRef {
 	list, ok := v.([]any)
+	if texts, isTexts := v.([]string); isTexts { // the form a loaded graph holds
+		list, ok = make([]any, len(texts)), true
+		for i, text := range texts {
+			list[i] = text
+		}
+	}
 	if !ok {
 		return nil
 	}
