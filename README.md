@@ -110,6 +110,7 @@ pertica status --dir planning --json # status and reach of every node, as JSON; 
 pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan score
 pertica waiting --dir planning       # the open needs of the nodes not done, ranked
 pertica forge --dir planning         # issue states from the forge as proposed events (--apply to append)
+pertica ledger --dir planning        # verified answers of answer-ledger.json as proposed events (--apply to append)
 pertica selftest                     # the reference cases against a temporary folder
 ```
 
@@ -172,6 +173,26 @@ The folder holds three files:
     schedule. A done node stays done, matching units are left alone, and a note is skipped when the
     node's `next` field already holds it or its last forge note has the same counts. A changed count
     gives a new note.
+- **`ledger [--apply]`** reads the answer ids of `answer-ledger.json` in the folder (an object
+  keyed by answer id, or a list of answers each with a text `id`, bare or under `answers`). An
+  answer `<base>-verified` counts for every node whose `answers` ref list holds `<base>`:
+
+  | Listed answers verified | Event |
+  | :--- | :--- |
+  | all of them | the node becomes `done`, evidence `ledger <base>-verified, ...` |
+  | some of them | the node becomes `done-partial`; nothing when it already is |
+  | none of them | nothing |
+
+  - **Never moved:** a done node, a parked node and a roll-up node (`units_from_forge`, a `source`
+    starting `forge-no-milestone:`, or an id `RP`, `RD`, `FC` or `GAP` with a number).
+  - **Queued:** a verified answer that no node lists is named under `queued` in the summary and
+    gets no event.
+  - **Forge items:** `ledger` reads no forge; a node whose forge items close goes done through
+    `forge`.
+  - **Refusals:** a ledger of another shape, an answer without a text id, a blank id or trailing
+    data fails the run.
+  - **Dry run and reruns** work as in `forge`: `--apply` appends through the `ev` path, and a rerun
+    with an unchanged ledger proposes nothing.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
 - **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
 

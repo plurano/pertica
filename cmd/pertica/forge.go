@@ -477,7 +477,7 @@ func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, s
 	if err != nil {
 		return err
 	}
-	return writeForge(ctx, stdout, dir, res, apply)
+	return writeProposals(ctx, stdout, dir, res.Events, res, apply)
 }
 
 func forgeArgs(rest []string) (string, bool, error) {
@@ -496,21 +496,22 @@ func forgeArgs(rest []string) (string, bool, error) {
 	return reposPath, apply, nil
 }
 
-// writeForge prints the proposed events, one JSON line each, then the summary
-// as one JSON line prefixed "# "; with --apply it appends the events first.
-func writeForge(ctx context.Context, out io.Writer, dir string, res forgeResult, apply bool) error {
+// writeProposals prints the proposed events, one JSON line each, then the
+// summary as one JSON line prefixed "# "; with --apply it appends the events
+// first. forge and ledger share it.
+func writeProposals(ctx context.Context, out io.Writer, dir string, events []string, res any, apply bool) error {
 	summary, err := json.Marshal(res)
 	if err != nil {
 		return err
 	}
-	if apply && len(res.Events) > 0 {
-		if _, err := appendEvents(ctx, dir, res.Events, time.Now()); err != nil {
+	if apply && len(events) > 0 {
+		if _, err := appendEvents(ctx, dir, events, time.Now()); err != nil {
 			return fmt.Errorf("apply: %w", err)
 		}
 	}
-	lines := append(slices.Clone(res.Events), "# "+string(summary))
+	lines := append(slices.Clone(events), "# "+string(summary))
 	if apply {
-		lines = append(lines, fmt.Sprintf("# %d event(s) appended", len(res.Events)))
+		lines = append(lines, fmt.Sprintf("# %d event(s) appended", len(events)))
 	}
 	_, err = io.WriteString(out, strings.Join(lines, "\n")+"\n")
 	return err
