@@ -1,4 +1,4 @@
-GT9   surv s=6.89 g3e2 unblocks 0  planned  g1        Node GT9 graph truth
+GT9   surv s=6.93 g3e2 unblocks 0  planned  g1        Node GT9 graph truth
 S1    surv s=1.0  g2e2 unblocks 0  idea     g1        Node S1
 B1    surv s=0.4  g1e5 unblocks 1  idea     g1        Node B1
 C1    cont s=4.0  g4e1 unblocks 0  idea     g1        Node C1
@@ -6,6 +6,7 @@ G1    grow s=5.0  g5e1 unblocks 0  idea     g1        Node G1
 Over  grow s=2.93 g3e2 unblocks 0  idea     g1        Node Over
 R1    grow s=2.66 g2e2 unblocks 0  idea     g1        Node R1
 Due0  grow s=2.5  g3e2 unblocks 0  idea     g1        Node Due0
+Late7 grow s=2.25 g2e2 unblocks 0  planned  g1        Node Late7 a week overdue
 Due7  grow s=2.0  g3e2 unblocks 0  idea     g1        Node Due7
 U2    grow s=2.0  g4e2 unblocks 0  idea     g1        Node U2
 U3    grow s=2.0  g4e2 unblocks 0  idea     g1        Node U3
@@ -20,4 +21,4 @@ a01   grow s=1.5  g3e2 unblocks 0  idea     g1        Node a01
 F1    grow s=1.25 g2.5e2 unblocks 0  idea     g1        Node F1
 R2    grow s=1.0  g2e2 unblocks 0  idea     g1        Node R2
 U1    grow s=0.38 g4e2 unblocks 0  idea     g1        Node U1
-(22 ready; showing 22)
+(23 ready; showing 23)
