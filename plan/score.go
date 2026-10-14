@@ -61,9 +61,10 @@ func RankLift(fields map[string]any, done bool, openCount int) float64 {
 
 // Reuse is the reuse term: log2(1 + max(consumers - 1, 0) * (1 + recurs)). A
 // node whose output several repositories consume removes work each of them
-// would repeat; reach cannot see that.
+// would repeat; reach cannot see that. consumers is NamedConsumers: the bare
+// consumers number is display only and leaves the score.
 func Reuse(fields map[string]any) (float64, error) {
-	consumers, err := number(fields, "consumers", 0)
+	consumers, err := NamedConsumers(fields)
 	if err != nil {
 		return 0, err
 	}
@@ -241,6 +242,35 @@ func toFloat(name string, value any) (float64, error) {
 		return float64(n), nil
 	}
 	return 0, fmt.Errorf("%s must be a number, got %v", name, value)
+}
+
+// NamedConsumers is program_dag.named_consumers: the measured consumers
+// (owner/repo) plus the planned ones (node ids that name the need), recorded
+// apart in the ref lists consumers_measured and consumers_planned.
+func NamedConsumers(fields map[string]any) (float64, error) {
+	total := 0
+	for _, name := range []string{"consumers_measured", "consumers_planned"} {
+		n, err := listLen(name, fields[name])
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return float64(total), nil
+}
+
+// listLen is the length of a ref list in either form: []any as decoded from
+// JSON, []string as a loaded graph holds it; an absent field is empty.
+func listLen(name string, v any) (int, error) {
+	switch x := v.(type) {
+	case nil:
+		return 0, nil
+	case []any:
+		return len(x), nil
+	case []string:
+		return len(x), nil
+	}
+	return 0, fmt.Errorf("field %s: want a list, got %T", name, v)
 }
 
 // truthy is Python's truth value of a JSON value.
