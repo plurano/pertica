@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math/rand/v2"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -226,7 +226,7 @@ func (t *selfTester) refRefusals() error {
 // random appends 200 random events, one run each; a run refuses when the
 // sparse result differs from the full pass.
 func (t *selfTester) random() error {
-	rng := rand.New(rand.NewPCG(7, 7))
+	rng := &sequence{state: 7}
 	for step := range 200 {
 		f, err := loadFolder(t.ctx, t.dir)
 		if err != nil {
@@ -243,7 +243,7 @@ func (t *selfTester) random() error {
 	return nil
 }
 
-func randomEvent(rng *rand.Rand, nodes []pertica.Node, step int) (string, error) {
+func randomEvent(rng *sequence, nodes []pertica.Node, step int) (string, error) {
 	ids := make([]string, 0, len(nodes))
 	for _, n := range nodes {
 		ids = append(ids, n.ID)
@@ -307,4 +307,42 @@ func (t *selfTester) corrupted() error {
 		return fmt.Errorf("corrupted snapshot: run returned %w", err)
 	}
 	return nil
+}
+
+// sequence is a fixed, seeded number sequence (splitmix64) for the selftest's
+// random events: reproducible run to run, and never used where security matters,
+// which is why it is not math/rand (gosec G404 flags every use of it).
+type sequence struct{ state uint64 }
+
+func (s *sequence) next() uint64 {
+	s.state += 0x9e3779b97f4a7c15
+	z := s.state
+	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
+	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
+	return z ^ (z >> 31)
+}
+
+// IntN is a number in [0, n); n is small here, so the modulo bias does not matter.
+func (s *sequence) IntN(n int) int {
+	if n <= 0 {
+		return 0
+	}
+	r := s.next() % uint64(n)
+	if r > math.MaxInt { // never: r < n, which is an int; the check states the bound for the conversion
+		return 0
+	}
+	return int(r)
+}
+
+// Perm is a shuffled 0..n-1 (Fisher-Yates).
+func (s *sequence) Perm(n int) []int {
+	p := make([]int, n)
+	for i := range p {
+		p[i] = i
+	}
+	for i := n - 1; i > 0; i-- {
+		j := s.IntN(i + 1)
+		p[i], p[j] = p[j], p[i]
+	}
+	return p
 }

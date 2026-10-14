@@ -5,3 +5,8 @@
 # command output byte for byte with files under cmd/pertica/testdata; a Windows checkout with
 # core.autocrlf=true turned them into CRLF and the test failed on the Windows runner.
 * text=auto eol=lf
+
+# BEGIN praetor managed attributes (praetorctl adopt)
+# praetorctl audit hashes these files; keep their checkout bytes the same on every platform.
+.devcontainer/Dockerfile.praetor text eol=lf
+# END praetor managed attributes

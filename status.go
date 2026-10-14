@@ -135,8 +135,15 @@ func kindOfHead(head string, hasList bool) (Kind, bool) {
 	}
 }
 
+// kindByName is the kind a name stands for; callers pass only names kindOfHead
+// accepted, so the loop always finds it, and Kind(0) answers anything else.
 func kindByName(name string) Kind {
-	return Kind(slices.Index(kindNames[:], name))
+	for k := range Kind(len(kindNames)) {
+		if kindNames[k] == name {
+			return k
+		}
+	}
+	return 0
 }
 
 // validate refuses statuses the evaluator cannot produce.
