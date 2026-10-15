@@ -69,6 +69,10 @@ func TestCost(t *testing.T) {
 		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": nil}, 2},
 		{map[string]any{"effort": int64(2), "units_from_forge": true}, 2},
 		{map[string]any{"effort": int64(2), "units_from_forge": false, "units": int64(4)}, 2},
+		// a milestone of 20 issues, 16 closed: it costs its 4 open issues
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(20), "units_done": int64(16)}, 2 * 3},
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(5), "units_done": int64(5)}, 2},
+		{map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(4), "units_done": nil}, 2 * 3},
 	}
 	for _, c := range cases {
 		if got, err := Cost(c.fields); err != nil || got != c.want {
@@ -77,6 +81,9 @@ func TestCost(t *testing.T) {
 	}
 	if _, err := Cost(map[string]any{"effort": "2"}); err == nil {
 		t.Error("effort as text was accepted")
+	}
+	if _, err := Cost(map[string]any{"effort": int64(2), "units_from_forge": true, "units": int64(4), "units_done": "1"}); err == nil {
+		t.Error("units_done as text was accepted")
 	}
 }
 

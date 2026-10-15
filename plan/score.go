@@ -76,8 +76,11 @@ func Reuse(fields map[string]any) (float64, error) {
 }
 
 // Cost is program_dag.cost: max(effort, 1); for a forge milestone
-// (units_from_forge) scaled by 1 + log2(max(units or 1, 1)), so a milestone of
-// many issues weighs more than one of a single issue.
+// (units_from_forge) scaled by 1 + log2(max(units left, 1)), so a milestone of
+// many open issues weighs more than one of a single issue. Units left are
+// units minus units_done: a milestone that records its closed issues as
+// units_done (units = all its issues) costs what is still open, not what it
+// ever held.
 func Cost(fields map[string]any) (float64, error) {
 	effort, err := number(fields, "effort", 3)
 	if err != nil {
@@ -87,13 +90,24 @@ func Cost(fields map[string]any) (float64, error) {
 	if !truthy(fields["units_from_forge"]) {
 		return effort, nil
 	}
-	units := 1.0
-	if value := fields["units"]; truthy(value) {
-		if units, err = toFloat("units", value); err != nil {
-			return 0, err
-		}
+	units, err := countField(fields, "units", 1)
+	if err != nil {
+		return 0, err
 	}
-	return effort * (1 + math.Log2(math.Max(units, 1))), nil
+	done, err := countField(fields, "units_done", 0)
+	if err != nil {
+		return 0, err
+	}
+	return effort * (1 + math.Log2(math.Max(units-done, 1))), nil
+}
+
+// countField reads an optional count; an absent or null field is fallback.
+func countField(fields map[string]any, name string, fallback float64) (float64, error) {
+	value := fields[name]
+	if !truthy(value) {
+		return fallback, nil
+	}
+	return toFloat(name, value)
 }
 
 // UrgencyBound is the ceiling the deadline term approaches as a node stays
