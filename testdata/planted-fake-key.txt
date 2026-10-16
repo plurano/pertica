@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+# Planted defect: a random string shaped like a GitHub token, never issued.
+# This pull request proves the gitleaks job fails; it is closed unmerged.
+github_token = "ghp_wtO5Ca7TY6SBBGVKkRXlB8AS1fNN71EA7Gch"
