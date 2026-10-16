@@ -70,6 +70,24 @@ func readOptional(ctx context.Context, path string, limit int64) ([]byte, bool, 
 	return data, err == nil, err
 }
 
+// openInFolder opens the file at path through an os.Root of its folder, so the
+// name cannot leave that folder, with the owner's 0600 when it creates it, as
+// writeAtomic does for the files it replaces.
+func openInFolder(path string, flag int) (*os.File, error) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	file, err := root.OpenFile(filepath.Base(path), flag, 0o600)
+	if closeErr := root.Close(); closeErr != nil {
+		if file != nil {
+			closeErr = errors.Join(closeErr, file.Close())
+		}
+		return nil, errors.Join(err, closeErr)
+	}
+	return file, err
+}
+
 // appendLog appends lines to the event log with O_APPEND in one write, after a
 // newline when the log does not end with one. Earlier bytes are never
 // rewritten, so a reader holding the file keeps seeing the same prefix.
@@ -77,7 +95,7 @@ func appendLog(ctx context.Context, path string, needsNewline bool, lines []byte
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	file, err := openInFolder(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE)
 	if err != nil {
 		return fmt.Errorf("open %s: %w", filepath.Base(path), err)
 	}

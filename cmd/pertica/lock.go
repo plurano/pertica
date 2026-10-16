@@ -40,7 +40,7 @@ func lockFolder(ctx context.Context, dir string, create bool) (func() error, err
 	if create {
 		flags |= os.O_CREATE
 	}
-	file, err := os.OpenFile(path, flags, 0o644)
+	file, err := openInFolder(path, flags)
 	if !create && errors.Is(err, os.ErrNotExist) {
 		return func() error { return nil }, nil
 	}
