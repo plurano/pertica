@@ -34,19 +34,22 @@ func TestCheckAccepts(t *testing.T) {
 
 func TestCheckRefuses(t *testing.T) {
 	cases := map[string]map[string]any{
-		"gain above scale":   {"gain": int64(6)},
-		"gain below scale":   {"gain": int64(0)},
-		"effort as float":    {"effort": 2.0},
-		"recurs above scale": {"recurs": int64(3)},
-		"gain as bool":       {"gain": true},
-		"negative consumers": {"consumers": int64(-1)},
-		"units as text":      {"units": "3"},
-		"units_done > units": {"units": int64(3), "units_done": int64(4)},
-		"unknown class":      {"class": "luxury"},
-		"class as number":    {"class": int64(1)},
-		"unknown goal":       {"goal": "K"},
-		"parked as text":     {"parked": "yes"},
-		"rank_input as text": {"rank_input": "yes"},
+		"gain above scale":    {"gain": int64(6)},
+		"gain below scale":    {"gain": int64(0)},
+		"effort as float":     {"effort": 2.0},
+		"recurs above scale":  {"recurs": int64(3)},
+		"gain as bool":        {"gain": true},
+		"negative consumers":  {"consumers": int64(-1)},
+		"units as text":       {"units": "3"},
+		"units_done > units":  {"units": int64(3), "units_done": int64(4)},
+		"unknown class":       {"class": "luxury"},
+		"class as number":     {"class": int64(1)},
+		"unknown goal":        {"goal": "K"},
+		"parked as text":      {"parked": "yes"},
+		"rank_input as text":  {"rank_input": "yes"},
+		"merged_into empty":   {"merged_into": ""},
+		"merged_into list":    {"merged_into": []any{"D8"}},
+		"merged_into two ids": {"merged_into": "D8,D9"},
 	}
 	for name, fields := range cases {
 		if err := Check(false, fields); err == nil {

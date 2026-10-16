@@ -22,8 +22,10 @@ var Classes = []string{"survival", "continuity", "growth"}
 var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 // Settable are the fields a set event may replace.
+// merged_into names the node a merged node's work went to; the target lists it
+// in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
-	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input"}
+	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into"}
 
 // Required are the fields an added node must carry besides id, state and deps,
 // which the library checks itself.
@@ -128,6 +130,20 @@ func checkFlags(fields map[string]any) error {
 				return fmt.Errorf("%s must be true or false, got %v", key, value)
 			}
 		}
+	}
+	return checkMergedInto(fields)
+}
+
+// checkMergedInto refuses a merged_into value that is not one node id: text
+// without whitespace, comma or plus, the form the status text carries.
+func checkMergedInto(fields map[string]any) error {
+	value, ok := fields["merged_into"]
+	if !ok || value == nil {
+		return nil
+	}
+	text, isText := value.(string)
+	if !isText || text == "" || strings.ContainsAny(text, " \t\n,+") {
+		return fmt.Errorf("merged_into must be one node id, got %v", value)
 	}
 	return nil
 }

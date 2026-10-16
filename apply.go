@@ -371,12 +371,12 @@ func (g *Graph) checkRefEvent(ev Event) error {
 // repoPattern is an owner/repo name as GitHub allows it.
 var repoPattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_.-]{1,100}$`)
 
-// checkValues refuses added ids the checked ref lists do not allow. A helps or
-// consumers_planned id must be another existing node; a helps id must not be a
+// checkValues refuses added ids the checked ref lists do not allow. A helps,
+// consumers_planned or absorbed id must be another existing node; a helps id must not be a
 // dependency, which already holds the node back where a helps link never does.
 // A consumers_measured value must be owner/repo. Drops are not checked.
 func (g *Graph) checkValues(ev Event) error {
-	for _, name := range []string{HelpsList, ConsumersPlannedList} {
+	for _, name := range []string{HelpsList, ConsumersPlannedList, AbsorbedList} {
 		if err := g.checkNodeIDs(ev, name); err != nil {
 			return err
 		}
