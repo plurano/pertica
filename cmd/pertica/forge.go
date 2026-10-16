@@ -277,10 +277,29 @@ func dedupeRefs(refs []forgeRef) []forgeRef {
 	return out
 }
 
-// issueSource answers the state ("open" or "closed") of every issue of a
+// issueSource answers the state of every issue and pull request of a
 // repository. A failed read is an error, never an empty answer.
 type issueSource interface {
-	States(ctx context.Context, repo string) (map[int]string, error)
+	States(ctx context.Context, repo string) (map[int]issueState, error)
+}
+
+// issueState is what the forge says of one issue or pull request.
+type issueState string
+
+const (
+	issueOpen     issueState = "open"
+	issueReopened issueState = "reopened" // open again after it was closed
+	// issueDone is an issue closed as completed or a merged pull request.
+	issueDone issueState = "done"
+	// Closed, and not done: these never count toward a node's progress.
+	issueNotPlanned issueState = "not_planned"
+	issueDuplicate  issueState = "duplicate"
+	issueUnmerged   issueState = "unmerged" // a pull request closed without merging
+)
+
+// closedNotDone reports a closed issue or pull request that is not done.
+func (s issueState) closedNotDone() bool {
+	return s == issueNotPlanned || s == issueDuplicate || s == issueUnmerged
 }
 
 // forgeResult is one forge run: the proposed events and what the run counted.
@@ -292,9 +311,20 @@ type forgeResult struct {
 	Partial int            `json:"proposed_units"`
 	Notes   int            `json:"proposed_notes"`
 	// NotesKept counts notes not proposed because the node already carries them.
-	NotesKept int      `json:"notes_already_there"`
-	Already   int      `json:"already_done"`
-	Unknown   []string `json:"unknown_issues"`
+	NotesKept int `json:"notes_already_there"`
+	Already   int `json:"already_done"`
+	// ClosedNotDone counts the references closed without being done, by
+	// state: not_planned, duplicate, unmerged.
+	ClosedNotDone map[string]int `json:"closed_not_done"`
+	// Reopened counts the references reopened on a node that is done.
+	Reopened int `json:"reopened_on_done"`
+	// Held counts the nodes whose references are all done while a dependency
+	// is open: ev refuses done for them, so the forge proposes a note.
+	Held    int      `json:"done_held_by_deps"`
+	Unknown []string `json:"unknown_issues"`
+	// doneNow holds the nodes this run proposes done, for later nodes'
+	// dependencies: the events are appended in this order.
+	doneNow map[string]bool
 }
 
 // forgeFolder computes the events for a folder, against the graph with the
@@ -312,7 +342,8 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 	if err != nil {
 		return forgeResult{}, err
 	}
-	res := forgeResult{Refs: refSummary{Forms: map[string]int{}}, Repos: map[string]int{}}
+	res := forgeResult{Refs: refSummary{Forms: map[string]int{}}, Repos: map[string]int{},
+		ClosedNotDone: map[string]int{}, doneNow: map[string]bool{}}
 	ids, byNode := f.order(pending), make(map[string][]forgeRef)
 	for _, id := range ids {
 		if n, ok := g.Node(id); ok {
@@ -326,14 +357,14 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 	for _, id := range ids {
 		n, ok := g.Node(id)
 		if ok && len(byNode[id]) > 0 {
-			res.propose(n, byNode[id], states)
+			res.propose(g, n, byNode[id], states)
 		}
 	}
 	return res, nil
 }
 
 // fetchStates reads each repository the references name once.
-func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]string, error) {
+func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]issueState, error) {
 	var repos []string
 	for _, refs := range byNode {
 		for _, r := range refs {
@@ -346,7 +377,7 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	if len(repos) > maxForgeRepos {
 		return nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
 	}
-	states := make(map[string]map[int]string, len(repos))
+	states := make(map[string]map[int]issueState, len(repos))
 	for _, repo := range repos {
 		got, err := source.States(ctx, repo)
 		if err != nil {
@@ -357,29 +388,80 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	return states, nil
 }
 
-// propose adds the event a node's issue states call for.
-func (res *forgeResult) propose(n pertica.Node, refs []forgeRef, states map[string]map[int]string) {
+// propose adds the events a node's issue states call for.
+func (res *forgeResult) propose(g *pertica.Graph, n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) {
 	if n.State == pertica.StateDone {
 		res.Already++
+		res.reopened(n, refs, states)
 		return
 	}
-	var closed []string
-	for _, r := range refs {
-		state, ok := states[r.Repo][r.Number]
-		if !ok {
-			res.Unknown = append(res.Unknown, fmt.Sprintf("%s %s", n.ID, r))
-			return
-		}
-		if state == "closed" {
-			closed = append(closed, r.String())
-		}
+	closed, notDone, ok := res.sortRefs(n, refs, states)
+	if !ok {
+		return
+	}
+	if len(notDone) > 0 {
+		res.addNote(n, "forge: closed, not done: "+strings.Join(notDone, ", "))
 	}
 	switch {
 	case len(closed) == len(refs):
-		res.add(proposalLine("state", n.ID, "state", "done", "ev", "forge: closed "+strings.Join(closed, ", ")))
-		res.Done++
+		res.done(g, n, closed)
 	case len(closed) > 0:
 		res.partial(n, len(refs), len(closed))
+	}
+}
+
+// sortRefs splits a node's references into the done ones and those closed
+// without being done (with their state); false when one is not in its
+// repository's listing.
+func (res *forgeResult) sortRefs(n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) (closed, notDone []string, ok bool) {
+	for _, r := range refs {
+		state, ok := states[r.Repo][r.Number]
+		switch {
+		case !ok:
+			res.Unknown = append(res.Unknown, fmt.Sprintf("%s %s", n.ID, r))
+			return nil, nil, false
+		case state == issueDone:
+			closed = append(closed, r.String())
+		case state.closedNotDone():
+			notDone = append(notDone, fmt.Sprintf("%s (%s)", r, state))
+			res.ClosedNotDone[string(state)]++
+		}
+	}
+	return closed, notDone, true
+}
+
+// done proposes state done when every dependency is finished, or is proposed
+// done earlier in this run; otherwise a note, since ev refuses done while a
+// dependency is open.
+func (res *forgeResult) done(g *pertica.Graph, n pertica.Node, closed []string) {
+	var open []string
+	for _, dep := range n.Deps {
+		if d, ok := g.Node(dep); ok && !d.State.Finished() && !res.doneNow[dep] {
+			open = append(open, dep)
+		}
+	}
+	if len(open) > 0 {
+		res.Held++
+		res.addNote(n, fmt.Sprintf("forge: all %d issues done, dependencies open: %s", len(closed), strings.Join(open, ", ")))
+		return
+	}
+	res.add(proposalLine("state", n.ID, "state", "done", "ev", "forge: closed "+strings.Join(closed, ", ")))
+	res.Done++
+	res.doneNow[n.ID] = true
+}
+
+// reopened notes the references reopened on a node that is done: the work it
+// records as finished may not be.
+func (res *forgeResult) reopened(n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) {
+	var again []string
+	for _, r := range refs {
+		if states[r.Repo][r.Number] == issueReopened {
+			again = append(again, r.String())
+		}
+	}
+	if len(again) > 0 {
+		res.Reopened += len(again)
+		res.addNote(n, "forge: reopened on a done node: "+strings.Join(again, ", "))
 	}
 }
 
@@ -411,24 +493,33 @@ var forgeNotePattern = regexp.MustCompile(`forge: (\d+) of (\d+) issues closed`)
 // next field holds the same text, or when the last forge note there has the
 // same counts; a changed count gives a new note.
 func (res *forgeResult) note(n pertica.Node, counted, closed int) {
-	text := fmt.Sprintf(forgeNote, closed, counted)
-	next := "" // a node without text in next has no earlier note
-	if text, ok := n.Fields[pertica.NoteField].(string); ok {
-		next = text
-	}
-	if strings.Contains(next, text) {
-		res.NotesKept++
-		return
-	}
-	if all := forgeNotePattern.FindAllStringSubmatch(next, -1); len(all) > 0 {
+	if all := forgeNotePattern.FindAllStringSubmatch(nextText(n), -1); len(all) > 0 {
 		last := all[len(all)-1]
 		if last[1] == fmt.Sprint(closed) && last[2] == fmt.Sprint(counted) {
 			res.NotesKept++
 			return
 		}
 	}
+	res.addNote(n, fmt.Sprintf(forgeNote, closed, counted))
+}
+
+// addNote proposes a note unless the node's next field already holds its text.
+func (res *forgeResult) addNote(n pertica.Node, text string) {
+	if strings.Contains(nextText(n), text) {
+		res.NotesKept++
+		return
+	}
 	res.add(proposalLine("note", n.ID, "text", text))
 	res.Notes++
+}
+
+// nextText is the node's next field, where note events append their text; a
+// node without text there has no earlier note.
+func nextText(n pertica.Node) string {
+	if text, ok := n.Fields[pertica.NoteField].(string); ok {
+		return text
+	}
+	return ""
 }
 
 func (res *forgeResult) add(line string) { res.Events = append(res.Events, line) }

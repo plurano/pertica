@@ -26,6 +26,9 @@ import (
 // issues per page with a Link header to the next page. It records every
 // Authorization header, and fails the repositories named in broken.
 type fakeForge struct {
+	// issues holds per repository and number one word: open, reopened, closed
+	// (as completed), closed-no-reason, merged and unmerged (pull requests),
+	// or any other word as a closed issue with that word as its reason.
 	issues  map[string]map[int]string
 	perPage int
 	broken  map[string]bool
@@ -69,11 +72,33 @@ func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	var out []map[string]any
 	for _, n := range numbers[min(from, len(numbers)):max(to, min(from, len(numbers)))] {
-		out = append(out, map[string]any{"number": n, "state": f.issues[repo][n], "title": "t"})
+		out = append(out, fakeIssue(n, f.issues[repo][n]))
 	}
 	if err := json.NewEncoder(w).Encode(out); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// fakeIssue renders one entry of the listing as GitHub does.
+func fakeIssue(n int, word string) map[string]any {
+	issue := map[string]any{"number": n, "title": "t", "state": "closed", "state_reason": word}
+	switch word {
+	case "open":
+		issue["state"], issue["state_reason"] = "open", nil
+	case "reopened":
+		issue["state"] = "open"
+	case "closed":
+		issue["state_reason"] = "completed"
+	case "closed-no-reason":
+		issue["state_reason"] = nil
+	case "merged", "unmerged":
+		var merged any
+		if word == "merged" {
+			merged = "2026-10-01T10:00:00Z"
+		}
+		issue["state_reason"], issue["pull_request"] = nil, map[string]any{"url": "u", "merged_at": merged}
+	}
+	return issue
 }
 
 func newFakeForge(t *testing.T) (*fakeForge, githubSource) {

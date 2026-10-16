@@ -6,6 +6,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,8 +35,10 @@ func options() pertica.Options {
 
 // eventLine is one line of the event log: its bytes and the parsed event.
 type eventLine struct {
-	raw []byte
-	ev  pertica.Event
+	raw  []byte
+	ev   pertica.Event
+	line int // line number in the log, from 1
+	end  int // byte offset just after the line (and its newline)
 }
 
 // folder is a planning folder as read from disk.
@@ -47,6 +51,10 @@ type folder struct {
 	status   map[string]pertica.Status // stored statuses; empty before the first run
 	events   []eventLine
 	logBytes []byte // the event log as read
+	// prefixBytes and prefixHash pin the folded prefix of the log, from
+	// dag-status.json; nil when the status does not record them.
+	prefixBytes *int
+	prefixHash  string
 }
 
 func (f *folder) path(name string) string { return filepath.Join(f.dir, name) }
@@ -60,6 +68,9 @@ func loadFolder(ctx context.Context, dir string) (*folder, error) {
 		return nil, err
 	}
 	if err := f.loadEvents(ctx); err != nil {
+		return nil, err
+	}
+	if err := f.checkPrefix(); err != nil {
 		return nil, err
 	}
 	return f, nil
@@ -86,10 +97,15 @@ func (f *folder) loadDag(ctx context.Context) error {
 
 // statusFile is dag-status.json.
 type statusFile struct {
-	Applied int                       `json:"applied"`
-	At      string                    `json:"at"`
-	Rules   string                    `json:"rules,omitempty"`
-	Status  map[string]pertica.Status `json:"status"`
+	Applied int `json:"applied"`
+	// AppliedBytes and AppliedSHA256 pin the folded prefix of the log: its
+	// length and its hash. A status without them (written by the reference
+	// evaluator) is accepted as it is.
+	AppliedBytes  *int                      `json:"applied_bytes,omitempty"`
+	AppliedSHA256 string                    `json:"applied_sha256,omitempty"`
+	At            string                    `json:"at"`
+	Rules         string                    `json:"rules,omitempty"`
+	Status        map[string]pertica.Status `json:"status"`
 }
 
 func (f *folder) loadStatus(ctx context.Context) error {
@@ -107,10 +123,46 @@ func (f *folder) loadStatus(ctx context.Context) error {
 		return fmt.Errorf("%s: applied is negative", statusName)
 	}
 	f.applied, f.status = snap.Applied, snap.Status
+	f.prefixBytes, f.prefixHash = snap.AppliedBytes, snap.AppliedSHA256
 	if snap.Rules != pertica.StatusRules {
 		f.status = nil // stored under other status rules: the next run recomputes every node
 	}
 	return nil
+}
+
+// checkPrefix refuses a log whose folded prefix changed since the status was
+// written: shorter than the recorded length, another hash, or another count
+// of events in it. The log only grows by appends, so a change means history
+// was rewritten.
+func (f *folder) checkPrefix() error {
+	if f.prefixBytes == nil {
+		return nil
+	}
+	end := *f.prefixBytes
+	where := fmt.Sprintf("the first %d events (to byte %d)", f.applied, end)
+	if f.applied > 0 && f.applied <= len(f.events) {
+		where = fmt.Sprintf("lines 1 to %d (byte %d)", f.events[f.applied-1].line, end)
+	}
+	if end < 0 || end > len(f.logBytes) {
+		return fmt.Errorf("%s is shorter than the folded prefix, %s: refused", eventsName, where)
+	}
+	if sum := sha256.Sum256(f.logBytes[:end]); hex.EncodeToString(sum[:]) != f.prefixHash {
+		return fmt.Errorf("%s changed in %s, which run already folded: refused", eventsName, where)
+	}
+	if f.applied > len(f.events) || (f.applied > 0 && f.events[f.applied-1].end != end) {
+		return fmt.Errorf("%s: %d events applied, but its folded prefix ends elsewhere (byte %d): refused", eventsName, f.applied, end)
+	}
+	return nil
+}
+
+// prefixOf returns the length and hash of the log up to the end of its last event.
+func (f *folder) prefixOf() (int, string) {
+	end := 0
+	if len(f.events) > 0 {
+		end = f.events[len(f.events)-1].end
+	}
+	sum := sha256.Sum256(f.logBytes[:end])
+	return end, hex.EncodeToString(sum[:])
 }
 
 func (f *folder) loadEvents(ctx context.Context) error {
@@ -120,7 +172,12 @@ func (f *folder) loadEvents(ctx context.Context) error {
 	}
 	f.logBytes = data
 	lines := strings.Split(string(data), "\n")
+	end := 0
 	for i := 0; i < len(lines); i++ {
+		end += len(lines[i])
+		if i < len(lines)-1 {
+			end++ // the newline
+		}
 		line := strings.TrimSpace(lines[i])
 		if line == "" {
 			continue
@@ -132,7 +189,7 @@ func (f *folder) loadEvents(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("%s line %d: %w", eventsName, i+1, err)
 		}
-		f.events = append(f.events, eventLine{raw: []byte(line), ev: ev})
+		f.events = append(f.events, eventLine{raw: []byte(line), ev: ev, line: i + 1, end: end})
 	}
 	return nil
 }
@@ -287,7 +344,7 @@ func renderNode(buf *bytes.Buffer, enc *valueEncoder, n pertica.Node, origin obj
 
 // renderStatus writes dag-status.json the way the reference does (json.dumps
 // with indent=0), statuses in node order.
-func renderStatus(applied int, at string, ids []string, snap map[string]pertica.Status) ([]byte, error) {
+func renderStatus(applied, appliedBytes int, appliedHash, at string, ids []string, snap map[string]pertica.Status) ([]byte, error) {
 	status := object{vals: make(map[string]json.RawMessage, len(ids))}
 	for _, id := range ids {
 		st, ok := snap[id]
@@ -306,6 +363,12 @@ func renderStatus(applied int, at string, ids []string, snap map[string]pertica.
 	}
 	top := object{vals: make(map[string]json.RawMessage, 4)}
 	top.set("applied", json.RawMessage(fmt.Sprint(applied)))
+	top.set("applied_bytes", json.RawMessage(fmt.Sprint(appliedBytes)))
+	hash, err := encodePlain(appliedHash)
+	if err != nil {
+		return nil, err
+	}
+	top.set("applied_sha256", hash)
 	quoted, err := encodePlain(at)
 	if err != nil {
 		return nil, err

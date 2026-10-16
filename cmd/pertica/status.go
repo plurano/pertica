@@ -45,7 +45,15 @@ type nodeStatus struct {
 
 // statusFolder computes the status document of a folder. It reads with the
 // same reader as run and writes nothing.
-func statusFolder(ctx context.Context, dir string) (statusDoc, error) {
+func statusFolder(ctx context.Context, dir string) (doc statusDoc, err error) {
+	err = withLock(ctx, dir, false, func() error {
+		doc, err = statusLocked(ctx, dir)
+		return err
+	})
+	return doc, err
+}
+
+func statusLocked(ctx context.Context, dir string) (statusDoc, error) {
 	f, err := loadFolder(ctx, dir)
 	if err != nil {
 		return statusDoc{}, err

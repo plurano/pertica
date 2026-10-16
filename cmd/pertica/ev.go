@@ -7,52 +7,128 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"maps"
+	"strings"
 	"time"
 
 	"github.com/plurano/pertica"
+	"github.com/plurano/pertica/plan"
 )
 
 // maxNewEvents bounds the events one ev call appends.
 const maxNewEvents = pertica.MaxEventsPerStep
 
 // appendEvents validates events against the graph as it will be once the
-// pending events are folded, then appends them to the log with a "ts" each. A
-// refused event appends nothing.
+// pending events are folded, then appends them to the log with a "ts" each,
+// all under the folder's lock. A refused event appends nothing.
 func appendEvents(ctx context.Context, dir string, lines []string, now time.Time) (int, error) {
 	if len(lines) == 0 || len(lines) > maxNewEvents {
 		return 0, fmt.Errorf("give 1 to %d events", maxNewEvents)
 	}
-	f, err := loadFolder(ctx, dir)
+	err := withLock(ctx, dir, true, func() error { return appendLocked(ctx, dir, lines, now) })
 	if err != nil {
 		return 0, err
+	}
+	return len(lines), nil
+}
+
+func appendLocked(ctx context.Context, dir string, lines []string, now time.Time) error {
+	f, err := loadFolder(ctx, dir)
+	if err != nil {
+		return err
 	}
 	g, err := pendingGraph(f)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	stamp, err := encodePlain(now.Format(timeFormat))
 	if err != nil {
-		return 0, err
+		return err
 	}
 	var out bytes.Buffer
 	events := make([]pertica.Event, 0, len(lines))
 	for i, line := range lines {
 		ev, rendered, err := stampEvent([]byte(line), stamp)
 		if err != nil {
-			return 0, fmt.Errorf("event %d: %w", i, err)
+			return fmt.Errorf("event %d: %w", i, err)
 		}
 		events = append(events, ev)
 		out.Write(rendered)
 		out.WriteByte('\n')
 	}
-	if _, err := g.Step(events...); err != nil {
-		return 0, err
+	if err := stepChecked(g, events); err != nil {
+		return err
 	}
-	log := joinLog(f.logBytes, out.Bytes())
-	if len(log) > maxEventsBytes {
-		return 0, fmt.Errorf("%s would exceed %d bytes", eventsName, maxEventsBytes)
+	if len(f.logBytes)+out.Len()+1 > maxEventsBytes {
+		return fmt.Errorf("%s would exceed %d bytes", eventsName, maxEventsBytes)
 	}
-	return len(lines), writeAtomic(ctx, f.path(eventsName), log)
+	needsNewline := len(f.logBytes) > 0 && f.logBytes[len(f.logBytes)-1] != '\n'
+	return appendLog(ctx, f.path(eventsName), needsNewline, out.Bytes())
+}
+
+// stepChecked folds the new events one at a time, each checked against the
+// graph with the events before it folded in.
+func stepChecked(g *pertica.Graph, events []pertica.Event) error {
+	for i, ev := range events {
+		if err := entryCheck(g, ev); err != nil {
+			return fmt.Errorf("event %d: %w", i, err)
+		}
+		if _, err := g.Step(ev); err != nil {
+			return fmt.Errorf("event %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+// entryCheck holds a new event to the rules history may break but a new event
+// may not, against the graph with the earlier events folded in:
+//   - set and add: no null for a scored field, a due that is a date
+//     (plan.CheckEntry), and units_done within units on the merged node;
+//   - state done: every dependency finished, unless the event carries
+//     "override": "<reason>".
+func entryCheck(g *pertica.Graph, ev pertica.Event) error {
+	switch ev.Kind {
+	case pertica.EventAdd:
+		if ev.New != nil {
+			return plan.CheckEntry(true, ev.New.Fields)
+		}
+	case pertica.EventSet:
+		if err := plan.CheckEntry(false, ev.Fields); err != nil {
+			return err
+		}
+		if n, ok := g.Node(ev.Node); ok {
+			merged := maps.Clone(n.Fields)
+			if merged == nil {
+				merged = map[string]any{}
+			}
+			maps.Copy(merged, ev.Fields)
+			return plan.CheckUnits(merged)
+		}
+	case pertica.EventState:
+		if ev.State == pertica.StateDone {
+			return depsFinished(g, ev)
+		}
+	}
+	return nil
+}
+
+// depsFinished refuses done for a node with an unfinished dependency, unless
+// the event names a reason in "override".
+func depsFinished(g *pertica.Graph, ev pertica.Event) error {
+	n, ok := g.Node(ev.Node)
+	if !ok || strings.TrimSpace(ev.Meta["override"]) != "" {
+		return nil
+	}
+	var open []string
+	for _, dep := range n.Deps {
+		if d, ok := g.Node(dep); ok && !d.State.Finished() {
+			open = append(open, fmt.Sprintf("%s (%s)", dep, d.State))
+		}
+	}
+	if len(open) > 0 {
+		return fmt.Errorf("state done for %s while dependencies are open: %s; add \"override\": \"<reason>\" to record why", n.ID, strings.Join(open, ", "))
+	}
+	return nil
 }
 
 // pendingGraph is the graph with every event of the log folded in.
@@ -90,13 +166,4 @@ func stampEvent(raw []byte, stamp []byte) (pertica.Event, []byte, error) {
 		return pertica.Event{}, nil, err
 	}
 	return ev, pySeparators(buf.Bytes()), nil
-}
-
-func joinLog(log, lines []byte) []byte {
-	out := make([]byte, 0, len(log)+len(lines)+1)
-	out = append(out, log...)
-	if len(out) > 0 && out[len(out)-1] != '\n' {
-		out = append(out, '\n')
-	}
-	return append(out, lines...)
 }

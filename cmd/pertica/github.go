@@ -71,8 +71,8 @@ func forgeToken(ctx context.Context) (string, error) {
 
 // States lists every issue of repo with its state. More than maxPages pages,
 // a failed call or a page that does not decode fail the whole read.
-func (s githubSource) States(ctx context.Context, repo string) (map[int]string, error) {
-	states := make(map[int]string)
+func (s githubSource) States(ctx context.Context, repo string) (map[int]issueState, error) {
+	states := make(map[int]issueState)
 	url := fmt.Sprintf("%s/repos/%s/issues?state=all&per_page=100", s.base, repo)
 	for page := 0; url != ""; page++ {
 		if page >= s.maxPages {
@@ -87,7 +87,7 @@ func (s githubSource) States(ctx context.Context, repo string) (map[int]string, 
 	return states, nil
 }
 
-func (s githubSource) page(ctx context.Context, url string, states map[int]string) (next string, err error) {
+func (s githubSource) page(ctx context.Context, url string, states map[int]issueState) (next string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, perCallTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -105,20 +105,68 @@ func (s githubSource) page(ctx context.Context, url string, states map[int]strin
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("status %d", resp.StatusCode)
 	}
-	var issues []struct {
-		Number int    `json:"number"`
-		State  string `json:"state"`
-	}
+	var issues []githubIssue
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxPageBytes)).Decode(&issues); err != nil {
 		return "", fmt.Errorf("decode: %w", err)
 	}
 	for _, issue := range issues {
-		if issue.State != "open" && issue.State != "closed" {
-			return "", fmt.Errorf("issue %d has state %q", issue.Number, issue.State)
+		state, err := issue.classify()
+		if err != nil {
+			return "", fmt.Errorf("issue %d: %w", issue.Number, err)
 		}
-		states[issue.Number] = issue.State
+		states[issue.Number] = state
 	}
 	return s.next(resp.Header.Get("Link"))
+}
+
+// githubIssue is what the forge reads of one entry of the issue listing; pull
+// requests are in the listing too, with a pull_request object.
+type githubIssue struct {
+	Number      int     `json:"number"`
+	State       string  `json:"state"`
+	StateReason *string `json:"state_reason"`
+	PullRequest *struct {
+		MergedAt *string `json:"merged_at"`
+	} `json:"pull_request"`
+}
+
+// classify maps an entry to an issueState. A pull request is done only when
+// merged. An issue is done when closed as completed, or closed without a
+// reason (closed before GitHub recorded reasons). A reason the forge does not
+// know fails the read: it is never taken for done.
+func (issue githubIssue) classify() (issueState, error) {
+	reason := ""
+	if issue.StateReason != nil {
+		reason = *issue.StateReason
+	}
+	switch issue.State {
+	case "open":
+		if reason == "reopened" {
+			return issueReopened, nil
+		}
+		return issueOpen, nil
+	case "closed":
+		if issue.PullRequest != nil {
+			if issue.PullRequest.MergedAt != nil {
+				return issueDone, nil
+			}
+			return issueUnmerged, nil
+		}
+		return closedIssue(reason)
+	}
+	return "", fmt.Errorf("state %q", issue.State)
+}
+
+func closedIssue(reason string) (issueState, error) {
+	switch reason {
+	case "", "completed":
+		return issueDone, nil
+	case "not_planned":
+		return issueNotPlanned, nil
+	case "duplicate":
+		return issueDuplicate, nil
+	}
+	return "", fmt.Errorf("closed with reason %q", reason)
 }
 
 // next returns the next page's address; one outside the API base is refused,

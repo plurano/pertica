@@ -33,7 +33,7 @@ var DefaultNeedKinds = []string{"decision:", "operator:", "external:"}
 
 // DefaultRefLists are the ref lists of the reference evaluator.
 var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList,
-	ConsumersPlannedList, ConsumersMeasuredList}
+	ConsumersPlannedList, ConsumersMeasuredList, AbsorbedList}
 
 // Ref lists with checked values. Status, score and frontier read none of them.
 const (
@@ -48,6 +48,10 @@ const (
 	// ConsumersMeasuredList names the ref list of repositories, as owner/repo,
 	// measured to consume a node. A ref event may add only owner/repo names.
 	ConsumersMeasuredList = "consumers_measured"
+	// AbsorbedList names the ref list of node ids merged into a node: T.absorbed
+	// = [R] reads "R's work went to T" (the merged node carries merged_into T).
+	// A ref event may add only existing nodes other than the node itself.
+	AbsorbedList = "absorbed"
 )
 
 func (o Options) withDefaults() Options {

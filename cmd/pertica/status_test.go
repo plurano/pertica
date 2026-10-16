@@ -126,8 +126,8 @@ func TestStatusIsReadOnly(t *testing.T) {
 		t.Fatalf("B before the pending need-: %+v", n)
 	}
 	entries, err := os.ReadDir(dir)
-	if err != nil || len(entries) != 3 {
-		t.Fatalf("folder holds %d entries (%v), want the three files", len(entries), err)
+	if err != nil || len(entries) != 4 {
+		t.Fatalf("folder holds %d entries (%v), want the three files and the lock file run made", len(entries), err)
 	}
 }
 
@@ -140,6 +140,9 @@ func TestStatusBoundaries(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, statusName)); !os.IsNotExist(err) {
 		t.Fatal("status wrote dag-status.json")
+	}
+	if _, err := os.Stat(filepath.Join(dir, lockName)); !os.IsNotExist(err) {
+		t.Fatal("status created the lock file")
 	}
 	mustWrite(t, filepath.Join(dir, dagName), []byte(`{"nodes": [{"id": "A", "state": "done-partial", "deps": [], "needs": {"external:x": "t"}}]}`))
 	if n := statusOut(t, dir).Nodes[0]; n.Status != "waiting:external:x+" || !n.Finished || n.Reach != 0 {

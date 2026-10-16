@@ -149,8 +149,18 @@ The folder holds three files:
 - **`run`** folds the events after `applied` and re-evaluates sparsely. It then checks the result
   against a full pass. On a refused event or a mismatch it exits 1 and writes nothing. Otherwise it
   writes `program-dag.json` (only when events were folded) and `dag-status.json`.
-- **`ev`** checks the events against the graph with the log's pending events folded in. It then
-  appends them, each with a `ts`. A refused batch appends nothing.
+- **`ev`** checks the events against the graph with the log's pending events folded in, one after
+  the other, so an event sees the ones before it in the same call. It then appends them, each with
+  a `ts`. A refused batch appends nothing. New events meet three rules the log's history may break,
+  and folding that history stays valid:
+
+  - the fields the plan score reads (`gain`, `effort`, `consumers`, `recurs`, `units`,
+    `units_done`, `due`) may not be set to `null`, and `due` must start with a date `YYYY-MM-DD`
+    (`plan.CheckEntry`); numbers must be JSON numbers, as for every fold;
+  - `units_done` may not exceed `units` on the node the `set` leaves, so a `set` of `units_done`
+    is held to the `units` an earlier event set;
+  - `state` `done` is refused while a dependency is open, unless the event carries
+    `"override": "<reason>"`; the reason stays in the log.
 - **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
   accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
   carry `node`, which is ignored because `need-` closes the need on every node that carries it.
@@ -176,11 +186,18 @@ The folder holds three files:
   (free text) and asks GitHub for their states. It proposes events, one JSON line each, then a
   `# {...}` summary line:
 
-  | Counted issues closed | Event |
+  | Counted issues done | Event |
   | :--- | :--- |
-  | all of them | the node becomes `done` |
+  | all of them | the node becomes `done`; only a `note` while a dependency is open, since `ev` would refuse the `done` |
   | some of them | `set` with `units` and `units_done`; only a `note` when the node already has `units` that count something else |
   | none of them | nothing |
+
+  - **Done:** an issue closed as completed (or closed before GitHub recorded a reason), or a merged
+    pull request. An issue closed as `not_planned` or `duplicate`, and a pull request closed without
+    merging (`unmerged`), are never done: the summary counts them by state (`closed_not_done`) and
+    the node gets a note naming them. A close reason the forge does not know fails the run.
+  - **Reopened:** an issue reopened on a node that is done gives a note on that node, and the
+    summary counts it (`reopened_on_done`).
 
   - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the last `owner/repo`
     named before it in its `;`-separated segment (with or without its own `#N`), else to the node's `repo`
@@ -253,7 +270,18 @@ The folder holds three files:
     with its dependents blocked; the run goes on. A cycle refuses the run (exit 1).
   - `--json` prints the same data as one JSON document.
 - **Exit codes:** 0 done, 1 refused or failed, 2 usage.
-- **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
+- **Atomic writes:** a graph or status write goes to a temporary file of its own process
+  (`<file>.<random>.new`) and is renamed over the file. `ev` appends to `dag-events.jsonl`
+  (`O_APPEND`) and never rewrites it.
+- **One writer at a time:** `ev`, `forge --apply` and `run` hold an exclusive lock on
+  `dag-events.jsonl.lock` around their read, check and write. On Unix the lock is `flock(2)`, so
+  pertica, Python's `fcntl.flock` and `flock(1)` exclude each other; on Windows it is `LockFileEx`.
+  A writer waits at most 300 s for the lock, then fails and writes nothing. `status` takes the
+  lock when the lock file exists and never creates it.
+- **Pinned history:** `dag-status.json` records `applied_bytes` and `applied_sha256`, the length
+  and hash of the log prefix `run` folded. A log whose prefix changed afterwards is refused, with
+  the line range named. A status without them, as the reference writes it, is accepted, and the
+  next `run` adds them.
 
 `run` prints the report of `dag_sparse.py run` line for line, with one difference: its transition
 lines leave out the score column (`s=...`). To compare with the reference, drop `s=<score>` and the

@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -68,24 +70,75 @@ func readOptional(ctx context.Context, path string, limit int64) ([]byte, bool, 
 	return data, err == nil, err
 }
 
-// writeAtomic writes data to path.new, flushes it and renames it over path, so
-// a reader sees the old file or the new one, never a part.
+// openInFolder opens the file at path through an os.Root of its folder, so the
+// name cannot leave that folder, with the owner's 0600 when it creates it, as
+// writeAtomic does for the files it replaces.
+func openInFolder(path string, flag int) (*os.File, error) {
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, err
+	}
+	file, err := root.OpenFile(filepath.Base(path), flag, 0o600)
+	if closeErr := root.Close(); closeErr != nil {
+		if file != nil {
+			closeErr = errors.Join(closeErr, file.Close())
+		}
+		return nil, errors.Join(err, closeErr)
+	}
+	return file, err
+}
+
+// appendLog appends lines to the event log with O_APPEND in one write, after a
+// newline when the log does not end with one. Earlier bytes are never
+// rewritten, so a reader holding the file keeps seeing the same prefix.
+func appendLog(ctx context.Context, path string, needsNewline bool, lines []byte) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	file, err := openInFolder(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE)
+	if err != nil {
+		return fmt.Errorf("open %s: %w", filepath.Base(path), err)
+	}
+	defer func() { err = errors.Join(err, file.Close()) }()
+	data := lines
+	if needsNewline {
+		data = append([]byte{'\n'}, lines...)
+	}
+	if _, err := file.Write(data); err != nil {
+		return fmt.Errorf("append to %s: %w", filepath.Base(path), err)
+	}
+	if err := file.Sync(); err != nil {
+		return fmt.Errorf("sync %s: %w", filepath.Base(path), err)
+	}
+	return ctx.Err()
+}
+
+// writeAtomic writes data to a temporary file of this process in the same
+// folder (<name>.<random>.new), flushes it and renames it over path, so a
+// reader sees the old file or the new one, never a part, and two writers
+// never share a temporary file.
 func writeAtomic(ctx context.Context, path string, data []byte) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	tmp := path + ".new"
 	root, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
-		return fmt.Errorf("create %s: %w", tmp, err)
+		return fmt.Errorf("open the folder of %s: %w", filepath.Base(path), err)
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
-	base, tmpBase := filepath.Base(path), filepath.Base(tmp)
-	// planning files are the owner's: 0600, and every name stays inside the file's own folder
-	file, err := root.OpenFile(tmpBase, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return fmt.Errorf("create %s: %w", tmp, err)
+	suffix := make([]byte, 8)
+	if _, err := rand.Read(suffix); err != nil {
+		return fmt.Errorf("name a temporary file for %s: %w", filepath.Base(path), err)
 	}
+	base := filepath.Base(path)
+	tmpBase := base + "." + hex.EncodeToString(suffix) + ".new"
+	// planning files are the owner's: 0600, every name stays inside the file's own folder, and O_EXCL keeps
+	// two writers off one temporary file
+	file, err := root.OpenFile(tmpBase, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("create a temporary file for %s: %w", filepath.Base(path), err)
+	}
+	tmp := filepath.Join(filepath.Dir(path), tmpBase)
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, root.Remove(tmpBase))
@@ -100,7 +153,7 @@ func writeAtomic(ctx context.Context, path string, data []byte) (err error) {
 	if err := file.Close(); err != nil {
 		return fmt.Errorf("close %s: %w", tmp, err)
 	}
-	if err := root.Rename(tmpBase, base); err != nil {
+	if err := renameOver(root, tmpBase, base); err != nil {
 		return fmt.Errorf("rename %s: %w", filepath.Base(tmp), err)
 	}
 	return ctx.Err()

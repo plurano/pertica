@@ -247,6 +247,29 @@ func TestHelpsRefusals(t *testing.T) {
 	}
 }
 
+// TestAbsorbedRefusals plants one refused absorbed id per rule: the merged
+// node must exist and differ from the node that takes its work; a valid id
+// lands as a sorted set.
+func TestAbsorbedRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"absorbed unknown node", ErrUnknownNode, `{"k":"ref","node":"C","absorbed":["ZZ"]}`},
+		{"absorbed the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","absorbed":["A"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+	mustStep(t, g, `{"k":"ref","node":"C","absorbed":["E","D"]}`)
+	if got := g.Nodes()[2].Fields[AbsorbedList]; !reflect.DeepEqual(got, []string{"D", "E"}) {
+		t.Fatalf("C absorbed %v: want the sorted set [D E]", got)
+	}
+}
+
 // TestHelpsLeavesStatus applies valid helps links and checks that no status
 // moves: a helps link never holds a node back.
 func TestHelpsLeavesStatus(t *testing.T) {
