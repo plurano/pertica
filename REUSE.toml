@@ -65,6 +65,7 @@ path = [
   ".github/rulesets/main.json",
   ".github/workflows/praetor-api.yml",
   ".github/workflows/reuse.yml",
+  ".github/workflows/secrets.yml",
   ".github/workflows/security.yml",
   ".gitignore",
   ".gosec.json",

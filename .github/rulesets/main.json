@@ -57,6 +57,9 @@
           },
           {
             "context": "REUSE lint"
+          },
+          {
+            "context": "gitleaks"
           }
         ],
         "strict_required_status_checks_policy": true
