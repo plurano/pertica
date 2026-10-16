@@ -1,0 +1,1011 @@
+{
+ "nodes": [
+  {
+   "id": "N0",
+   "status": "ready",
+   "reach": 60
+  },
+  {
+   "id": "N1",
+   "status": "active partial ahead:N0+",
+   "reach": 48
+  },
+  {
+   "id": "N2",
+   "status": "waiting:external:y+",
+   "reach": 33
+  },
+  {
+   "id": "N3",
+   "status": "waiting:operator:x",
+   "reach": 49
+  },
+  {
+   "id": "N4",
+   "status": "ready",
+   "reach": 54
+  },
+  {
+   "id": "N5",
+   "status": "blocked:N3,N4",
+   "reach": 42
+  },
+  {
+   "id": "N6",
+   "status": "blocked:N4",
+   "reach": 9
+  },
+  {
+   "id": "N7",
+   "status": "done+",
+   "reach": 22
+  },
+  {
+   "id": "N8",
+   "status": "active ahead:N4,N5",
+   "reach": 8
+  },
+  {
+   "id": "N9",
+   "status": "active ahead:N5",
+   "reach": 18
+  },
+  {
+   "id": "N10",
+   "status": "active partial ahead:N3+",
+   "reach": 6
+  },
+  {
+   "id": "N11",
+   "status": "active ahead:N5",
+   "reach": 13
+  },
+  {
+   "id": "N12",
+   "status": "active partial ahead:N6+",
+   "reach": 3
+  },
+  {
+   "id": "N13",
+   "status": "active partial ahead:N3,N9+",
+   "reach": 10
+  },
+  {
+   "id": "N14",
+   "status": "active ahead:N5",
+   "reach": 0
+  },
+  {
+   "id": "N15",
+   "status": "done+",
+   "reach": 6
+  },
+  {
+   "id": "N16",
+   "status": "waiting:decision:z,external:y+",
+   "reach": 39
+  },
+  {
+   "id": "N17",
+   "status": "blocked:N8",
+   "reach": 2
+  },
+  {
+   "id": "N18",
+   "status": "blocked:N11,N4",
+   "reach": 6
+  },
+  {
+   "id": "N19",
+   "status": "waiting:operator:z",
+   "reach": 6
+  },
+  {
+   "id": "N20",
+   "status": "blocked:N18,N5",
+   "reach": 1
+  },
+  {
+   "id": "N21",
+   "status": "waiting:operator:y+",
+   "reach": 0
+  },
+  {
+   "id": "N22",
+   "status": "active partial ahead:N0+",
+   "reach": 10
+  },
+  {
+   "id": "N23",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N24",
+   "status": "blocked:N18",
+   "reach": 2
+  },
+  {
+   "id": "N25",
+   "status": "ready",
+   "reach": 3
+  },
+  {
+   "id": "N26",
+   "status": "done+",
+   "reach": 18
+  },
+  {
+   "id": "N27",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N28",
+   "status": "active",
+   "reach": 12
+  },
+  {
+   "id": "N29",
+   "status": "ready",
+   "reach": 5
+  },
+  {
+   "id": "N30",
+   "status": "active partial+",
+   "reach": 9
+  },
+  {
+   "id": "N31",
+   "status": "active partial+",
+   "reach": 3
+  },
+  {
+   "id": "N32",
+   "status": "active partial+",
+   "reach": 1
+  },
+  {
+   "id": "N33",
+   "status": "ready",
+   "reach": 2
+  },
+  {
+   "id": "N34",
+   "status": "waiting:external:x",
+   "reach": 1
+  },
+  {
+   "id": "N35",
+   "status": "active ahead:N19,N28",
+   "reach": 1
+  },
+  {
+   "id": "N36",
+   "status": "done+",
+   "reach": 6
+  },
+  {
+   "id": "N37",
+   "status": "active partial ahead:N8+",
+   "reach": 2
+  },
+  {
+   "id": "N38",
+   "status": "ready",
+   "reach": 9
+  },
+  {
+   "id": "N39",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N40",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N41",
+   "status": "ready",
+   "reach": 10
+  },
+  {
+   "id": "N42",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N43",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N44",
+   "status": "active partial ahead:N0,N8+",
+   "reach": 1
+  },
+  {
+   "id": "N45",
+   "status": "waiting:decision:x,external:x",
+   "reach": 7
+  },
+  {
+   "id": "N46",
+   "status": "active partial ahead:N28,N33+",
+   "reach": 1
+  },
+  {
+   "id": "N47",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N48",
+   "status": "active partial ahead:N19,N25+",
+   "reach": 0
+  },
+  {
+   "id": "N49",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N50",
+   "status": "active partial+",
+   "reach": 1
+  },
+  {
+   "id": "N51",
+   "status": "ready",
+   "reach": 4
+  },
+  {
+   "id": "N52",
+   "status": "ready",
+   "reach": 3
+  },
+  {
+   "id": "N53",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N54",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N55",
+   "status": "active partial ahead:N9+",
+   "reach": 0
+  },
+  {
+   "id": "N56",
+   "status": "waiting:decision:x,operator:y",
+   "reach": 0
+  },
+  {
+   "id": "N57",
+   "status": "active partial+",
+   "reach": 1
+  },
+  {
+   "id": "N58",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N59",
+   "status": "active ahead:N34",
+   "reach": 0
+  },
+  {
+   "id": "N60",
+   "status": "active ahead:N45",
+   "reach": 0
+  },
+  {
+   "id": "N61",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N62",
+   "status": "blocked:N52",
+   "reach": 0
+  },
+  {
+   "id": "N63",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N64",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N65",
+   "status": "done+",
+   "reach": 4
+  },
+  {
+   "id": "N66",
+   "status": "active partial+",
+   "reach": 4
+  },
+  {
+   "id": "N67",
+   "status": "blocked:N19,N6",
+   "reach": 1
+  },
+  {
+   "id": "N68",
+   "status": "waiting:decision:y",
+   "reach": 0
+  },
+  {
+   "id": "N69",
+   "status": "blocked:N64",
+   "reach": 0
+  },
+  {
+   "id": "N70",
+   "status": "waiting:decision:z,external:x",
+   "reach": 6
+  },
+  {
+   "id": "N71",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N72",
+   "status": "active partial ahead:N45+",
+   "reach": 2
+  },
+  {
+   "id": "N73",
+   "status": "blocked:N11,N29",
+   "reach": 4
+  },
+  {
+   "id": "N74",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N75",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N76",
+   "status": "active ahead:N3",
+   "reach": 0
+  },
+  {
+   "id": "N77",
+   "status": "blocked:N73",
+   "reach": 2
+  },
+  {
+   "id": "N78",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N79",
+   "status": "blocked:N67",
+   "reach": 0
+  },
+  {
+   "id": "N80",
+   "status": "active ahead:N41",
+   "reach": 1
+  },
+  {
+   "id": "N81",
+   "status": "blocked:N53",
+   "reach": 0
+  },
+  {
+   "id": "N82",
+   "status": "active",
+   "reach": 2
+  },
+  {
+   "id": "N83",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N84",
+   "status": "blocked:N38,N41",
+   "reach": 7
+  },
+  {
+   "id": "N85",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N86",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N87",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N88",
+   "status": "ready",
+   "reach": 2
+  },
+  {
+   "id": "N89",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N90",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N91",
+   "status": "active ahead:N84",
+   "reach": 6
+  },
+  {
+   "id": "N92",
+   "status": "waiting:external:x,external:z+",
+   "reach": 0
+  },
+  {
+   "id": "N93",
+   "status": "active ahead:N11",
+   "reach": 0
+  },
+  {
+   "id": "N94",
+   "status": "ready",
+   "reach": 2
+  },
+  {
+   "id": "N95",
+   "status": "active ahead:N70,N91",
+   "reach": 5
+  },
+  {
+   "id": "N96",
+   "status": "waiting:decision:x+",
+   "reach": 1
+  },
+  {
+   "id": "N97",
+   "status": "waiting:external:y",
+   "reach": 0
+  },
+  {
+   "id": "N98",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N99",
+   "status": "blocked:N5",
+   "reach": 1
+  },
+  {
+   "id": "N100",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N101",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N102",
+   "status": "active",
+   "reach": 3
+  },
+  {
+   "id": "N103",
+   "status": "active partial ahead:N0,N80+",
+   "reach": 0
+  },
+  {
+   "id": "N104",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N105",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N106",
+   "status": "waiting:external:x+",
+   "reach": 2
+  },
+  {
+   "id": "N107",
+   "status": "blocked:N102",
+   "reach": 0
+  },
+  {
+   "id": "N108",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N109",
+   "status": "active partial+",
+   "reach": 2
+  },
+  {
+   "id": "N110",
+   "status": "done+",
+   "reach": 3
+  },
+  {
+   "id": "N111",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N112",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N113",
+   "status": "ready",
+   "reach": 1
+  },
+  {
+   "id": "N114",
+   "status": "active",
+   "reach": 1
+  },
+  {
+   "id": "N115",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N116",
+   "status": "waiting:decision:x",
+   "reach": 0
+  },
+  {
+   "id": "N117",
+   "status": "active ahead:N5",
+   "reach": 0
+  },
+  {
+   "id": "N118",
+   "status": "blocked:N5",
+   "reach": 1
+  },
+  {
+   "id": "N119",
+   "status": "blocked:N51",
+   "reach": 3
+  },
+  {
+   "id": "N120",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N121",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N122",
+   "status": "active ahead:N24,N94",
+   "reach": 1
+  },
+  {
+   "id": "N123",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N124",
+   "status": "active ahead:N87",
+   "reach": 0
+  },
+  {
+   "id": "N125",
+   "status": "waiting:external:z,operator:x",
+   "reach": 1
+  },
+  {
+   "id": "N126",
+   "status": "waiting:decision:z,external:x",
+   "reach": 1
+  },
+  {
+   "id": "N127",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N128",
+   "status": "waiting:decision:y",
+   "reach": 1
+  },
+  {
+   "id": "N129",
+   "status": "active partial ahead:N38+",
+   "reach": 0
+  },
+  {
+   "id": "N130",
+   "status": "blocked:N17,N4,N45",
+   "reach": 0
+  },
+  {
+   "id": "N131",
+   "status": "waiting:decision:y",
+   "reach": 0
+  },
+  {
+   "id": "N132",
+   "status": "done+",
+   "reach": 2
+  },
+  {
+   "id": "N133",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N134",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N135",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N136",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N137",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N138",
+   "status": "blocked:N35,N61",
+   "reach": 0
+  },
+  {
+   "id": "N139",
+   "status": "blocked:N128,N19",
+   "reach": 0
+  },
+  {
+   "id": "N140",
+   "status": "active partial ahead:N105+",
+   "reach": 0
+  },
+  {
+   "id": "N141",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N142",
+   "status": "waiting:decision:z,operator:z",
+   "reach": 0
+  },
+  {
+   "id": "N143",
+   "status": "active ahead:N0",
+   "reach": 0
+  },
+  {
+   "id": "N144",
+   "status": "active ahead:N4",
+   "reach": 0
+  },
+  {
+   "id": "N145",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N146",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N147",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N148",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N149",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N150",
+   "status": "done+",
+   "reach": 1
+  },
+  {
+   "id": "N151",
+   "status": "waiting:external:x,operator:x",
+   "reach": 0
+  },
+  {
+   "id": "N152",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N153",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N154",
+   "status": "active partial ahead:N126,N73+",
+   "reach": 0
+  },
+  {
+   "id": "N155",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N156",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N157",
+   "status": "waiting:operator:z",
+   "reach": 1
+  },
+  {
+   "id": "N158",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N159",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N160",
+   "status": "waiting:external:y",
+   "reach": 1
+  },
+  {
+   "id": "N161",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N162",
+   "status": "active partial ahead:N0,N108+",
+   "reach": 0
+  },
+  {
+   "id": "N163",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N164",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N165",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N166",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N167",
+   "status": "waiting:operator:x",
+   "reach": 0
+  },
+  {
+   "id": "N168",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N169",
+   "status": "blocked:N113",
+   "reach": 0
+  },
+  {
+   "id": "N170",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N171",
+   "status": "waiting:decision:x",
+   "reach": 0
+  },
+  {
+   "id": "N172",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N173",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N174",
+   "status": "active partial ahead:N102+",
+   "reach": 0
+  },
+  {
+   "id": "N175",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N176",
+   "status": "active ahead:N119",
+   "reach": 0
+  },
+  {
+   "id": "N177",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N178",
+   "status": "blocked:N45",
+   "reach": 1
+  },
+  {
+   "id": "N179",
+   "status": "waiting:decision:y",
+   "reach": 0
+  },
+  {
+   "id": "N180",
+   "status": "blocked:N157,N160,N3",
+   "reach": 0
+  },
+  {
+   "id": "N181",
+   "status": "active",
+   "reach": 0
+  },
+  {
+   "id": "N182",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N183",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N184",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N185",
+   "status": "blocked:N104,N125",
+   "reach": 0
+  },
+  {
+   "id": "N186",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N187",
+   "status": "waiting:operator:y",
+   "reach": 0
+  },
+  {
+   "id": "N188",
+   "status": "ready",
+   "reach": 0
+  },
+  {
+   "id": "N189",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N190",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N191",
+   "status": "waiting:decision:z",
+   "reach": 0
+  },
+  {
+   "id": "N192",
+   "status": "active ahead:N118",
+   "reach": 0
+  },
+  {
+   "id": "N193",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N194",
+   "status": "active partial+",
+   "reach": 1
+  },
+  {
+   "id": "N195",
+   "status": "done+",
+   "reach": 0
+  },
+  {
+   "id": "N196",
+   "status": "active partial+",
+   "reach": 0
+  },
+  {
+   "id": "N197",
+   "status": "blocked:N27",
+   "reach": 0
+  },
+  {
+   "id": "N198",
+   "status": "active ahead:N20",
+   "reach": 0
+  },
+  {
+   "id": "N199",
+   "status": "active",
+   "reach": 0
+  }
+ ],
+ "totals": {
+  "active": 74,
+  "blocked": 26,
+  "done": 42,
+  "ready": 30,
+  "waiting": 28
+ }
+}

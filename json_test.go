@@ -65,7 +65,7 @@ func TestParseEventRefuses(t *testing.T) {
 
 func TestNodeJSONRoundTrip(t *testing.T) {
 	in := `{"deps":["A"],"evidence":"t","gain":3,"id":"B","needs":{"decision:x":"pick"},` +
-		`"needs_closed":[{"need":"operator:y","text":"","ev":"done"}],"next":"","state":"in progress","w":0.5}`
+		`"needs_closed":[{"need":"operator:y","ev":"done","text":""}],"next":"","state":"in progress","w":0.5}`
 	var n Node
 	if err := json.Unmarshal([]byte(in), &n); err != nil {
 		t.Fatal(err)

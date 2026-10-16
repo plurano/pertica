@@ -32,7 +32,23 @@ type Options struct {
 var DefaultNeedKinds = []string{"decision:", "operator:", "external:"}
 
 // DefaultRefLists are the ref lists of the reference evaluator.
-var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks"}
+var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList,
+	ConsumersPlannedList, ConsumersMeasuredList}
+
+// Ref lists with checked values. Status, score and frontier read none of them.
+const (
+	// HelpsList names the ref list of node ids that help a node: B.helps = [A]
+	// reads "A helps B". Unlike deps, a helps link never holds a node back. A ref
+	// event may add only existing nodes other than the node itself and its
+	// dependencies.
+	HelpsList = "helps"
+	// ConsumersPlannedList names the ref list of node ids planned to consume a
+	// node. A ref event may add only existing nodes other than the node itself.
+	ConsumersPlannedList = "consumers_planned"
+	// ConsumersMeasuredList names the ref list of repositories, as owner/repo,
+	// measured to consume a node. A ref event may add only owner/repo names.
+	ConsumersMeasuredList = "consumers_measured"
+)
 
 func (o Options) withDefaults() Options {
 	if len(o.NeedKinds) == 0 {
@@ -89,7 +105,7 @@ func Resume(nodes []Node, snapshot map[string]Status, opts Options) (*Graph, err
 		if err := st.validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", id, err)
 		}
-		g.status[id] = Status{Kind: st.Kind, Open: slices.Clone(st.Open), Finished: st.Finished}
+		g.status[id] = Status{Kind: st.Kind, Open: slices.Clone(st.Open), Finished: st.Finished, Partial: st.Partial}
 	}
 	return g, nil
 }
@@ -242,6 +258,15 @@ func (g *Graph) Snapshot() map[string]Status {
 		out[id] = st
 	}
 	return out
+}
+
+// Node returns a copy of one node.
+func (g *Graph) Node(id string) (Node, bool) {
+	n, ok := g.nodes[id]
+	if !ok {
+		return Node{}, false
+	}
+	return n.clone(), true
 }
 
 // Nodes returns a copy of every node in natural ID order.

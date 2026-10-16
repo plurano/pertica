@@ -1,0 +1,561 @@
+{
+ "id": "classes",
+ "title": "Rank cases",
+ "groups": {
+  "g1": "Group one"
+ },
+ "nodes": [
+  {
+   "id": "H",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Hub that unblocks many",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 3
+  },
+  {
+   "id": "L0",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L0",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L1",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L2",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L3",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L3",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L4",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L4",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L5",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L5",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L6",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L6",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L7",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L7",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L8",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L8",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L9",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L9",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L10",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L10",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "L11",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node L11",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "S1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node S1",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "C1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node C1",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 1,
+   "class": "continuity"
+  },
+  {
+   "id": "G1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node G1",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "growth"
+  },
+  {
+   "id": "E1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node E1",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "class": ""
+  },
+  {
+   "id": "B1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node B1",
+   "next": "",
+   "deps": [],
+   "gain": 1,
+   "effort": 5
+  },
+  {
+   "id": "S2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node S2",
+   "next": "",
+   "deps": [
+    "B1"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "class": "survival"
+  },
+  {
+   "id": "P1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "Node P1",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "D1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node D1",
+   "next": "",
+   "deps": [
+    "P1"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "T10",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node T10",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "T2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node T2",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "a1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node a1",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "a01",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node a01",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "U1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node U1",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "units_from_forge": true,
+   "units": 19
+  },
+  {
+   "id": "U2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node U2",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "units_from_forge": true,
+   "units": 0
+  },
+  {
+   "id": "U3",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node U3",
+   "next": "",
+   "deps": [],
+   "gain": 4,
+   "effort": 2,
+   "units_from_forge": false,
+   "units": 19
+  },
+  {
+   "id": "R1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node R1",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "consumers": 4,
+   "recurs": 2
+  },
+  {
+   "id": "R2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node R2",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "consumers": 1
+  },
+  {
+   "id": "Long",
+   "group": "a-very-long-group-name",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u00fc",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "F1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node F1",
+   "next": "",
+   "deps": [],
+   "gain": 2.5,
+   "effort": 2
+  },
+  {
+   "id": "Done",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Node Done",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:old": "closed?"
+   }
+  },
+  {
+   "id": "W1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node W1",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:zeta": "second",
+    "decision:a-very-long-decision-name-beyond-34": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+   }
+  },
+  {
+   "id": "W2",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node W2",
+   "next": "",
+   "deps": [
+    "H"
+   ],
+   "needs": {
+    "external:vendor": "waiting for vendor"
+   }
+  },
+  {
+   "id": "A1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "Node A1",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "active with need"
+   }
+  },
+  {
+   "id": "Due0",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node Due0",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-10-13"
+  },
+  {
+   "id": "Due7",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node Due7",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-10-20"
+  },
+  {
+   "id": "Over",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node Over",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-09-01"
+  },
+  {
+   "id": "Due35",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node Due35",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "due": "2026-11-17T09:00:00",
+   "needs": {
+    "external:late": "due in five weeks"
+   }
+  },
+  {
+   "id": "PK1",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "Node PK1 of a parked repository",
+   "next": "",
+   "deps": [],
+   "gain": 5,
+   "effort": 1,
+   "class": "survival",
+   "severity": "P0",
+   "parked": true
+  },
+  {
+   "id": "GT9",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Node GT9 graph truth",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "rank_input": true
+  },
+  {
+   "id": "GT8",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "done",
+   "title": "Node GT8 graph truth done",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "rank_input": true
+  },
+  {
+   "id": "Late7",
+   "group": "g1",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "Node Late7 a week overdue",
+   "next": "",
+   "deps": [],
+   "gain": 2,
+   "effort": 2,
+   "due": "2026-10-06"
+  }
+ ]
+}

@@ -21,6 +21,9 @@ func TestNatCompare(t *testing.T) {
 	if natCompare("a01", "a1") == 0 || natCompare("a01", "a1") != -natCompare("a1", "a01") {
 		t.Fatal("numerically equal IDs must still order deterministically")
 	}
+	if NaturalOrder("a01", "a1") != 0 || NaturalOrder("N2", "N10") >= 0 || NaturalOrder("b", "a") <= 0 {
+		t.Fatal("NaturalOrder must equal the reference nat key, leading zeros included")
+	}
 	if natCompare("x", "x") != 0 {
 		t.Fatal("an ID must equal itself")
 	}

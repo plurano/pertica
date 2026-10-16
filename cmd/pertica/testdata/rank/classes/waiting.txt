@@ -1,0 +1,6 @@
+Due35 s=1.67 external:late                      due in five weeks
+A1    s=1.5  decision:x                         active with need
+W1    s=1.5  decision:a-very-long-decision-name-beyond-34 tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt
+W1    s=1.5  operator:zeta                      second
+W2    s=1.0  external:vendor                    waiting for vendor
+(4 nodes carry open needs)

@@ -1,0 +1,2691 @@
+{
+ "id": "random",
+ "title": "Random synthetic plan",
+ "groups": {
+  "g": "g"
+ },
+ "nodes": [
+  {
+   "id": "N0",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n0",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N1",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n1",
+   "next": "",
+   "deps": [
+    "N0"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N2",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n2",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:y": "t"
+   }
+  },
+  {
+   "id": "N3",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n3",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:x": "t"
+   }
+  },
+  {
+   "id": "N4",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n4",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N5",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n5",
+   "next": "",
+   "deps": [
+    "N1",
+    "N3",
+    "N4"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N6",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n6",
+   "next": "",
+   "deps": [
+    "N4"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N7",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n7",
+   "next": "",
+   "deps": [
+    "N2",
+    "N3",
+    "N6"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N8",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n8",
+   "next": "",
+   "deps": [
+    "N4",
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N9",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n9",
+   "next": "",
+   "deps": [
+    "N2",
+    "N5",
+    "N7"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N10",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n10",
+   "next": "",
+   "deps": [
+    "N3"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N11",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n11",
+   "next": "",
+   "deps": [
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N12",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n12",
+   "next": "",
+   "deps": [
+    "N6"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N13",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n13",
+   "next": "",
+   "deps": [
+    "N3",
+    "N9"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N14",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n14",
+   "next": "",
+   "deps": [
+    "N1",
+    "N2",
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N15",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n15",
+   "next": "",
+   "deps": [
+    "N6"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N16",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n16",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:y": "t",
+    "decision:z": "t"
+   }
+  },
+  {
+   "id": "N17",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n17",
+   "next": "",
+   "deps": [
+    "N8"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N18",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n18",
+   "next": "",
+   "deps": [
+    "N4",
+    "N11",
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N19",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n19",
+   "next": "",
+   "deps": [
+    "N6"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:z": "t"
+   }
+  },
+  {
+   "id": "N20",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n20",
+   "next": "",
+   "deps": [
+    "N5",
+    "N10",
+    "N18"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N21",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n21",
+   "next": "",
+   "deps": [
+    "N3",
+    "N7",
+    "N17"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:y": "t"
+   }
+  },
+  {
+   "id": "N22",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n22",
+   "next": "",
+   "deps": [
+    "N0",
+    "N2",
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N23",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n23",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N24",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n24",
+   "next": "",
+   "deps": [
+    "N18"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N25",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n25",
+   "next": "",
+   "deps": [
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N26",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n26",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N27",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n27",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N28",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n28",
+   "next": "",
+   "deps": [
+    "N16",
+    "N26"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N29",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n29",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N30",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n30",
+   "next": "",
+   "deps": [
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N31",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n31",
+   "next": "",
+   "deps": [
+    "N13"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N32",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n32",
+   "next": "",
+   "deps": [
+    "N15",
+    "N22"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N33",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n33",
+   "next": "",
+   "deps": [
+    "N13"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N34",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n34",
+   "next": "",
+   "deps": [
+    "N25"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:x": "t"
+   }
+  },
+  {
+   "id": "N35",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n35",
+   "next": "",
+   "deps": [
+    "N12",
+    "N19",
+    "N28"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N36",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n36",
+   "next": "",
+   "deps": [
+    "N21"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N37",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n37",
+   "next": "",
+   "deps": [
+    "N8"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N38",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n38",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N39",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n39",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N40",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n40",
+   "next": "",
+   "deps": [
+    "N18"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N41",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n41",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N42",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n42",
+   "next": "",
+   "deps": [
+    "N27",
+    "N37"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N43",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n43",
+   "next": "",
+   "deps": [
+    "N8"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N44",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n44",
+   "next": "",
+   "deps": [
+    "N0",
+    "N8"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N45",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n45",
+   "next": "",
+   "deps": [
+    "N5",
+    "N9",
+    "N30"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t",
+    "external:x": "t"
+   }
+  },
+  {
+   "id": "N46",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n46",
+   "next": "",
+   "deps": [
+    "N15",
+    "N28",
+    "N33"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N47",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n47",
+   "next": "",
+   "deps": [
+    "N3",
+    "N35"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:y": "t"
+   }
+  },
+  {
+   "id": "N48",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n48",
+   "next": "",
+   "deps": [
+    "N19",
+    "N25"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N49",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n49",
+   "next": "",
+   "deps": [
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N50",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n50",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N51",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n51",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N52",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n52",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N53",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n53",
+   "next": "",
+   "deps": [
+    "N10"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N54",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n54",
+   "next": "",
+   "deps": [
+    "N18",
+    "N44",
+    "N45"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:y": "t"
+   }
+  },
+  {
+   "id": "N55",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n55",
+   "next": "",
+   "deps": [
+    "N9"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N56",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n56",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:y": "t",
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N57",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n57",
+   "next": "",
+   "deps": [
+    "N26"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N58",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n58",
+   "next": "",
+   "deps": [
+    "N26"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N59",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n59",
+   "next": "",
+   "deps": [
+    "N34",
+    "N57"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N60",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n60",
+   "next": "",
+   "deps": [
+    "N45"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N61",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n61",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N62",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n62",
+   "next": "",
+   "deps": [
+    "N52"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N63",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n63",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N64",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n64",
+   "next": "",
+   "deps": [
+    "N10"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N65",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n65",
+   "next": "",
+   "deps": [
+    "N7",
+    "N27",
+    "N54"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N66",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n66",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N67",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n67",
+   "next": "",
+   "deps": [
+    "N6",
+    "N19"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N68",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n68",
+   "next": "",
+   "deps": [
+    "N28"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:y": "t"
+   }
+  },
+  {
+   "id": "N69",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n69",
+   "next": "",
+   "deps": [
+    "N1",
+    "N64"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N70",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n70",
+   "next": "",
+   "deps": [
+    "N28"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:z": "t",
+    "external:x": "t"
+   }
+  },
+  {
+   "id": "N71",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n71",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N72",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n72",
+   "next": "",
+   "deps": [
+    "N45"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N73",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n73",
+   "next": "",
+   "deps": [
+    "N11",
+    "N29",
+    "N36"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N74",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n74",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N75",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n75",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N76",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n76",
+   "next": "",
+   "deps": [
+    "N3",
+    "N65"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N77",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n77",
+   "next": "",
+   "deps": [
+    "N73"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N78",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n78",
+   "next": "",
+   "deps": [
+    "N52",
+    "N65"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N79",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n79",
+   "next": "",
+   "deps": [
+    "N67"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N80",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n80",
+   "next": "",
+   "deps": [
+    "N15",
+    "N26",
+    "N41"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N81",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n81",
+   "next": "",
+   "deps": [
+    "N53"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N82",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n82",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N83",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n83",
+   "next": "",
+   "deps": [
+    "N72"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N84",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n84",
+   "next": "",
+   "deps": [
+    "N38",
+    "N41"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N85",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n85",
+   "next": "",
+   "deps": [
+    "N1",
+    "N37"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N86",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n86",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N87",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n87",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N88",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n88",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N89",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n89",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N90",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n90",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N91",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n91",
+   "next": "",
+   "deps": [
+    "N22",
+    "N84"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N92",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n92",
+   "next": "",
+   "deps": [
+    "N65"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:x": "t",
+    "external:z": "t"
+   }
+  },
+  {
+   "id": "N93",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n93",
+   "next": "",
+   "deps": [
+    "N11",
+    "N22",
+    "N90"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N94",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n94",
+   "next": "",
+   "deps": [
+    "N31"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N95",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n95",
+   "next": "",
+   "deps": [
+    "N70",
+    "N91"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N96",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n96",
+   "next": "",
+   "deps": [
+    "N95"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N97",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n97",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:y": "t"
+   }
+  },
+  {
+   "id": "N98",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n98",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N99",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n99",
+   "next": "",
+   "deps": [
+    "N5",
+    "N13"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N100",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n100",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N101",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n101",
+   "next": "",
+   "deps": [
+    "N46"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:z": "t",
+    "decision:y": "t"
+   }
+  },
+  {
+   "id": "N102",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n102",
+   "next": "",
+   "deps": [
+    "N1"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N103",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n103",
+   "next": "",
+   "deps": [
+    "N0",
+    "N66",
+    "N80"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N104",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n104",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N105",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n105",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N106",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n106",
+   "next": "",
+   "deps": [
+    "N95"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:x": "t"
+   }
+  },
+  {
+   "id": "N107",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n107",
+   "next": "",
+   "deps": [
+    "N7",
+    "N54",
+    "N102"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N108",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n108",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N109",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n109",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N110",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n110",
+   "next": "",
+   "deps": [
+    "N102"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N111",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n111",
+   "next": "",
+   "deps": [
+    "N43"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N112",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n112",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N113",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n113",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N114",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n114",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N115",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n115",
+   "next": "",
+   "deps": [
+    "N96",
+    "N109"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N116",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n116",
+   "next": "",
+   "deps": [
+    "N18",
+    "N99",
+    "N114"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N117",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n117",
+   "next": "",
+   "deps": [
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N118",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n118",
+   "next": "",
+   "deps": [
+    "N5"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N119",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n119",
+   "next": "",
+   "deps": [
+    "N51"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N120",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n120",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N121",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n121",
+   "next": "",
+   "deps": [
+    "N7"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N122",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n122",
+   "next": "",
+   "deps": [
+    "N24",
+    "N72",
+    "N94"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N123",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n123",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N124",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n124",
+   "next": "",
+   "deps": [
+    "N50",
+    "N78",
+    "N87"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N125",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n125",
+   "next": "",
+   "deps": [
+    "N16",
+    "N110"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:z": "t",
+    "operator:x": "t"
+   }
+  },
+  {
+   "id": "N126",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n126",
+   "next": "",
+   "deps": [
+    "N65",
+    "N88"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:x": "t",
+    "decision:z": "t"
+   }
+  },
+  {
+   "id": "N127",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n127",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N128",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n128",
+   "next": "",
+   "deps": [
+    "N52",
+    "N119"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:y": "t"
+   }
+  },
+  {
+   "id": "N129",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n129",
+   "next": "",
+   "deps": [
+    "N37",
+    "N38",
+    "N127"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N130",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n130",
+   "next": "",
+   "deps": [
+    "N4",
+    "N17",
+    "N45"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N131",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n131",
+   "next": "",
+   "deps": [
+    "N49"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:y": "t"
+   }
+  },
+  {
+   "id": "N132",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n132",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N133",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n133",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N134",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n134",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N135",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n135",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N136",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n136",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N137",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n137",
+   "next": "",
+   "deps": [
+    "N36"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N138",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n138",
+   "next": "",
+   "deps": [
+    "N35",
+    "N44",
+    "N61"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N139",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n139",
+   "next": "",
+   "deps": [
+    "N19",
+    "N109",
+    "N128"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N140",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n140",
+   "next": "",
+   "deps": [
+    "N105"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N141",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n141",
+   "next": "",
+   "deps": [
+    "N115"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:x": "t",
+    "external:z": "t"
+   }
+  },
+  {
+   "id": "N142",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n142",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:z": "t",
+    "operator:z": "t"
+   }
+  },
+  {
+   "id": "N143",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n143",
+   "next": "",
+   "deps": [
+    "N0",
+    "N32"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N144",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n144",
+   "next": "",
+   "deps": [
+    "N4"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N145",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n145",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N146",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n146",
+   "next": "",
+   "deps": [
+    "N7"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N147",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n147",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N148",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n148",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N149",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n149",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N150",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n150",
+   "next": "",
+   "deps": [
+    "N119",
+    "N147"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N151",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n151",
+   "next": "",
+   "deps": [
+    "N4",
+    "N86",
+    "N141"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:x": "t",
+    "external:x": "t"
+   }
+  },
+  {
+   "id": "N152",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n152",
+   "next": "",
+   "deps": [
+    "N39"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N153",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n153",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N154",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n154",
+   "next": "",
+   "deps": [
+    "N73",
+    "N106",
+    "N126"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N155",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n155",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N156",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n156",
+   "next": "",
+   "deps": [
+    "N11"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N157",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n157",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:z": "t"
+   }
+  },
+  {
+   "id": "N158",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n158",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N159",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n159",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N160",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n160",
+   "next": "",
+   "deps": [
+    "N2",
+    "N77",
+    "N82"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "external:y": "t"
+   }
+  },
+  {
+   "id": "N161",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n161",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N162",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n162",
+   "next": "",
+   "deps": [
+    "N0",
+    "N108",
+    "N110"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N163",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n163",
+   "next": "",
+   "deps": [
+    "N12"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N164",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n164",
+   "next": "",
+   "deps": [
+    "N98"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N165",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n165",
+   "next": "",
+   "deps": [
+    "N52",
+    "N122",
+    "N131"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N166",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n166",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N167",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n167",
+   "next": "",
+   "deps": [
+    "N102",
+    "N132"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:x": "t"
+   }
+  },
+  {
+   "id": "N168",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n168",
+   "next": "",
+   "deps": [
+    "N35",
+    "N61"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N169",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n169",
+   "next": "",
+   "deps": [
+    "N113"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N170",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n170",
+   "next": "",
+   "deps": [
+    "N16"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N171",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n171",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N172",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n172",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N173",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n173",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N174",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n174",
+   "next": "",
+   "deps": [
+    "N102"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N175",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n175",
+   "next": "",
+   "deps": [
+    "N31",
+    "N81"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N176",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n176",
+   "next": "",
+   "deps": [
+    "N119"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N177",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n177",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N178",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n178",
+   "next": "",
+   "deps": [
+    "N45",
+    "N66"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N179",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n179",
+   "next": "",
+   "deps": [
+    "N122"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:y": "t"
+   }
+  },
+  {
+   "id": "N180",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n180",
+   "next": "",
+   "deps": [
+    "N3",
+    "N157",
+    "N160"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N181",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n181",
+   "next": "",
+   "deps": [
+    "N106",
+    "N132"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N182",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n182",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N183",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n183",
+   "next": "",
+   "deps": [
+    "N101",
+    "N128",
+    "N161"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N184",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n184",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N185",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n185",
+   "next": "",
+   "deps": [
+    "N101",
+    "N104",
+    "N125"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N186",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n186",
+   "next": "",
+   "deps": [
+    "N144"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N187",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n187",
+   "next": "",
+   "deps": [
+    "N178"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "operator:y": "t"
+   }
+  },
+  {
+   "id": "N188",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n188",
+   "next": "",
+   "deps": [
+    "N46"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N189",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n189",
+   "next": "",
+   "deps": [
+    "N46",
+    "N67",
+    "N86"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N190",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n190",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N191",
+   "group": "g",
+   "kind": "implementation",
+   "state": "idea",
+   "title": "n191",
+   "next": "",
+   "deps": [
+    "N66",
+    "N75",
+    "N150"
+   ],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:z": "t"
+   }
+  },
+  {
+   "id": "N192",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n192",
+   "next": "",
+   "deps": [
+    "N118"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N193",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n193",
+   "next": "",
+   "deps": [
+    "N25"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N194",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n194",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N195",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done",
+   "title": "n195",
+   "next": "",
+   "deps": [],
+   "gain": 3,
+   "effort": 2,
+   "needs": {
+    "decision:x": "t"
+   }
+  },
+  {
+   "id": "N196",
+   "group": "g",
+   "kind": "implementation",
+   "state": "done-partial",
+   "title": "n196",
+   "next": "",
+   "deps": [
+    "N194"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N197",
+   "group": "g",
+   "kind": "implementation",
+   "state": "planned",
+   "title": "n197",
+   "next": "",
+   "deps": [
+    "N27"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N198",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n198",
+   "next": "",
+   "deps": [
+    "N20",
+    "N30"
+   ],
+   "gain": 3,
+   "effort": 2
+  },
+  {
+   "id": "N199",
+   "group": "g",
+   "kind": "implementation",
+   "state": "in progress",
+   "title": "n199",
+   "next": "",
+   "deps": [
+    "N13"
+   ],
+   "gain": 3,
+   "effort": 2
+  }
+ ]
+}

@@ -1,13 +1,102 @@
 # SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
 # SPDX-License-Identifier: EUPL-1.2
 #
-# Only files that cannot carry a header are named here. There is deliberately
+# Only files that cannot carry a header are named here: the README and the
+# JSON test data, which the parity test compares byte for byte. There is deliberately
 # no "**" table: a source file without its own header must fail `reuse lint`.
 
 version = 1
 
 [[annotations]]
-path = ["README.md"]
+path = ["README.md", "cmd/pertica/testdata/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
+SPDX-License-Identifier = "EUPL-1.2"
+
+# Files praetorctl adopt writes and audit compares byte for byte with the engine's rendering, so they carry no
+# header of their own; the list names each one (no catch-all, as above).
+[[annotations]]
+path = [
+  ".agents/agents/repo-auditor.md",
+  ".agents/agents/repo-gatekeeper.md",
+  ".clang-tidy",
+  ".claude/agents/repo-auditor.md",
+  ".claude/agents/repo-gatekeeper.md",
+  ".claude/settings.json",
+  ".codex/agents/repo-auditor.md",
+  ".codex/agents/repo-gatekeeper.md",
+  ".codex/hooks.json",
+  ".codex/rules.md",
+  ".config/agent/checkpoint.json",
+  ".config/agent/hooks/block_evasion.py",
+  ".config/archetypes/facets/agent-sandboxed.yaml",
+  ".config/archetypes/facets/api-public.yaml",
+  ".config/archetypes/facets/security-high.yaml",
+  ".config/archetypes/framework.yaml",
+  ".config/labels.yaml",
+  ".config/lefthook/engine.sh",
+  ".config/lefthook/python.sh",
+  ".config/lefthook/scripts/checkpoint.py",
+  ".config/lefthook/scripts/common.py",
+  ".config/praetor/engine.mk",
+  ".cursor/rules/hiss-invariants.mdc",
+  ".devcontainer/Dockerfile.praetor",
+  ".devcontainer/devcontainer.json",
+  ".devcontainer/praetor-source.000.b64",
+  ".devcontainer/praetor-source.001.b64",
+  ".devcontainer/praetor-source.002.b64",
+  ".devcontainer/praetor-source.003.b64",
+  ".devcontainer/praetor-source.004.b64",
+  ".devcontainer/praetor-source.005.b64",
+  ".devcontainer/praetor-source.006.b64",
+  ".dir-locals.el",
+  ".editorconfig",
+  ".fleet/run.json",
+  ".fleet/settings.json",
+  ".gemini/GEMINI.md",
+  ".gemini/agents/repo-auditor.md",
+  ".gemini/agents/repo-gatekeeper.md",
+  ".gemini/settings.json",
+  ".github/actionlint.yaml",
+  ".github/agents/repo-auditor.md",
+  ".github/agents/repo-gatekeeper.md",
+  ".github/copilot-instructions.md",
+  ".github/pull_request_template.md",
+  ".github/rulesets/main.json",
+  ".github/workflows/praetor-api.yml",
+  ".github/workflows/reuse.yml",
+  ".github/workflows/security.yml",
+  ".gitignore",
+  ".gosec.json",
+  ".helix/config.toml",
+  ".helix/languages.toml",
+  ".idea/inspectionProfiles/standards.xml",
+  ".idea/workspace.xml",
+  ".nvim.lua",
+  ".paperclip/harness.json",
+  ".paperclip/rules.md",
+  ".standards-baseline.json",
+  ".standards.lock",
+  ".standards.yaml",
+  ".vscode/extensions.json",
+  ".vscode/settings.json",
+  ".vscode/tasks.json",
+  ".windsurfrules",
+  ".zed/settings.json",
+  ".zed/tasks.json",
+  "AGENTS.md",
+  "AGENTS.readonly.md",
+  "CLAUDE.md",
+  "CONTRIBUTING.md",
+  "Dockerfile",
+  "Makefile",
+  "SECURITY.md",
+  "docs/adr/0000-template.md",
+  "docs/adr/README.md",
+  "lefthook.yml",
+  "lua/standards.lua",
+  "standards.sublime-project",
+]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
 SPDX-License-Identifier = "EUPL-1.2"

@@ -1,0 +1,15 @@
+{
+"applied": 9,
+"at": "AT",
+"status": {
+"A": "done+",
+"B": "ready",
+"C": "blocked:B",
+"D": "active",
+"N2": "done+",
+"N10": "blocked:D",
+"E": "active partial+",
+"F": "blocked:B"
+},
+"rules": "needs-first.v2"
+}

@@ -67,10 +67,11 @@ func (s State) Finished() bool {
 }
 
 // ClosedNeed records a need that a need- event closed.
+// Its fields marshal in the order of the reference files: need, ev, text.
 type ClosedNeed struct {
 	Need     string `json:"need"`
-	Text     string `json:"text"`
 	Evidence string `json:"ev"`
+	Text     string `json:"text"`
 }
 
 // Node is one node of the graph.
@@ -177,14 +178,17 @@ func refSet(value any) ([]string, error) {
 	if err := checkRefIDs(items); err != nil {
 		return nil, err
 	}
+	if items == nil {
+		items = []string{}
+	}
 	slices.Sort(items)
 	return slices.Compact(items), nil
 }
 
+// checkRefIDs refuses blank and oversized ids. An empty list passes: a node may
+// hold one (the reference evaluator left "answers": [] behind in real graphs);
+// a ref event refuses an empty list itself.
 func checkRefIDs(items []string) error {
-	if len(items) == 0 {
-		return errors.New("empty list")
-	}
 	for i := 0; i < len(items); i++ {
 		if strings.TrimSpace(items[i]) == "" || len(items[i]) > MaxIDBytes {
 			return fmt.Errorf("item %d is empty or longer than %d bytes", i, MaxIDBytes)
@@ -210,10 +214,20 @@ func (g *Graph) checkDeps(n *Node) error {
 	return nil
 }
 
-// natCompare orders IDs the way the reference evaluator does: runs of digits
-// compare as numbers, everything else as text ("N2" before "N10"). IDs that
-// compare equal that way ("a01", "a1") fall back to plain text order.
+// natCompare is NaturalOrder with a total tie-break: IDs that compare equal
+// there ("a01", "a1") fall back to plain text order.
 func natCompare(a, b string) int {
+	if c := NaturalOrder(a, b); c != 0 {
+		return c
+	}
+	return strings.Compare(a, b)
+}
+
+// NaturalOrder compares IDs the way the reference evaluator's nat key does:
+// runs of ASCII digits compare as numbers, everything else as text ("N2"
+// before "N10"). IDs that differ only in leading zeros ("a01", "a1") compare
+// equal, as they do there; a stable sort then keeps their input order.
+func NaturalOrder(a, b string) int {
 	x, y := a, b
 	for steps := 0; steps <= len(a)+len(b); steps++ {
 		var tx, ty string
@@ -234,7 +248,7 @@ func natCompare(a, b string) int {
 			return c
 		}
 	}
-	return strings.Compare(a, b)
+	return 0
 }
 
 // compareEnds orders two remainders of which at least one is empty: the shorter

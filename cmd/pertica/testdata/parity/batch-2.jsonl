@@ -1,0 +1,4 @@
+{"k": "need-", "need": "decision:auth", "ev": "answered"}
+{"k": "edge", "node": "N10", "add": ["D"], "drop": ["N2"]}
+{"k": "state", "node": "N2", "state": "done"}
+{"k": "set", "node": "C", "fields": {"gain": 4, "title": "C renamed <&>"}}

@@ -1,0 +1,33 @@
+events applied: 60; re-evaluated 65 of 612 nodes; 31 transitions
+  N7    done                   -> active ahead:N5                Ünïcödé ✓ check 7
+  N20   waiting:decision:d20   -> ready                          Plain title 20
+  N31   waiting:decision:d31   -> active ahead:N16,N3            Schema für die Übersicht 31
+  N44   waiting:decision:d44   -> blocked:N6                     Schema für die Übersicht 44
+  N49   waiting:decision:d49   -> active ahead:N7                A title that is clearly longer than sixty characters
+  N77   blocked:N36,N43        -> waiting:operator:b1k34         Plain title 77
+  N81   ready                  -> active partial                 Plain title 81
+  N125  blocked:N121,N35       -> waiting:operator:b1k25         A title that is clearly longer than sixty characters
+  N229  active                 -> waiting:operator:b1k36         A title that is clearly longer than sixty characters
+  N285  ready                  -> waiting:operator:b1k11         Plain title 285
+  N306  done                   -> waiting:decision:d306          Ünïcödé ✓ check 306
+  N336  blocked:N206           -> done                           Plain title 336
+  N355  active ahead:N336      -> active                         Ünïcödé ✓ check 355
+  N360  done                   -> blocked:N304                   Docs <draft> & notes 360
+  N393  done                   -> blocked:N281                   Docs <draft> & notes 393
+  N400  done                   -> active partial ahead:N151,N94  API – v2 400
+  N418  ready                  -> blocked:N7                     A title that is clearly longer than sixty characters
+  N480  done                   -> ready                          A title that is clearly longer than sixty characters
+  N490  blocked:N375,N433      -> done                           Ünïcödé ✓ check 490
+  N541  blocked:N163,N174,N9   -> done                           Ünïcödé ✓ check 541
+  N553  active                 -> ready                          Schema für die Übersicht 553
+  N556  active partial ahead:N529 -> blocked:N529                   Schema für die Übersicht 556
+  N563  done                   -> blocked:N461                   Plain title 563
+  Q1    blocked:N42,N500       -> blocked:N42,N500,N7            unsorted deps
+  X1_1  new                    -> blocked:N110                   Added <1> – ü
+  X1_10 new                    -> blocked:N308                   Added <10> – ü
+  X1_15 new                    -> ready                          Added <15> – ü
+  X1_26 new                    -> blocked:N585                   Added <26> – ü
+  X1_29 new                    -> blocked:N238                   Added <29> – ü
+  X1_43 new                    -> blocked:N175                   Added <43> – ü
+  X1_53 new                    -> blocked:N439                   Added <53> – ü
+totals: active 120, blocked 114, done 199, ready 137, waiting 42

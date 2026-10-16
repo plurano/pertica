@@ -1,5 +1,27 @@
 # pertica
 
+<!-- praetor:readme-governance:start -->
+[![HISS Adopted][praetor-hiss-badge]][praetor-hiss-agents]
+
+Praetor manages this repository's declared governance policy. This managed
+block records adoption state; it is not a verification certificate.
+
+**Verification**: `make verify-all` runs the repository's configured
+verification cascade.
+
+**HISS Audit**: `praetorctl audit` enforces policy, generated-surface
+integrity, and the debt ratchet.
+
+**Context Sync**: `praetorctl compile-context --verify` verifies every
+generated agent context against `AGENTS.md`.
+
+**Debt Baseline**: `.standards-baseline.json` anchors the debt ratchet at
+0 recorded infractions; audit forbids growth.
+
+[praetor-hiss-badge]: https://img.shields.io/badge/Standards-HISS%20Adopted-blue
+[praetor-hiss-agents]: https://github.com/plurano/pertica/blob/HEAD/AGENTS.md
+<!-- praetor:readme-governance:end -->
+
 pertica is a Go library that re-evaluates a dependency graph sparsely. Facts come in as events;
 only the nodes the change can reach are re-evaluated, and the result equals a full recompute.
 
@@ -85,6 +107,183 @@ The trailing `+` marks a finished node; dependents read only that bit.
 | `(*Graph).Order(score)`, `Frontier(score)`, `Reach()` | topological order, ready nodes, and the open nodes each node unblocks, ranked by a caller's score |
 | `ParseEvent(data)`, `ParseStatus(text)` | read the JSON event form and the status text form |
 
+The plan rules of the controller's planning graph live in the package `plan`. They cover the
+`gain`, `effort` and `recurs` scales, counts, `units_done` ≤ `units`, classes, goals, the fields an
+added node needs and the fields a set may replace. Wire them in with
+`Options{Settable: plan.Settable, CheckFields: ...plan.Check(kind == pertica.EventAdd, fields)}`.
+
+`plan` also holds the plan score of the reference (`program_dag.score`), with the same results:
+
+- the score is `(gain + log2(1 + reach) + reuse + urgency) / cost`, rounded as Python's `round(x, 2)`;
+- the reuse term comes from `consumers` and `recurs`, and the deadline term from `due`;
+- cost is `effort`, scaled by `units` for a forge milestone (`units_from_forge`);
+- the rank classes are survival, continuity and growth (`Tier`).
+
+## Command line
+
+`cmd/pertica` works on a planning folder of the reference evaluator, `dag_sparse.py`, and replaces
+it:
+
+```sh
+go install github.com/plurano/pertica/cmd/pertica@latest
+pertica run --dir planning           # fold new events, re-evaluate sparsely, verify, write
+pertica ev --dir planning '{"k":"state","node":"A","state":"done","ev":"merged"}'
+pertica status --dir planning --json # status and reach of every node, as JSON; writes nothing
+pertica frontier --dir planning 10   # the ready nodes, ranked by class and plan score
+pertica waiting --dir planning       # the open needs of the nodes not done, ranked
+pertica forge --dir planning         # issue states from the forge as proposed events (--apply to append)
+pertica slack --dir planning         # critical path and slack of the open graph; writes nothing
+pertica ledger --dir planning        # verified answers of answer-ledger.json as proposed events (--apply to append)
+pertica publish --dir planning --plan-filter filter.json --forge snapshot.json  # the graph as planned forge objects; writes nothing
+pertica selftest                     # the reference cases against a temporary folder
+```
+
+The folder holds three files:
+
+| File | Content |
+| :--- | :--- |
+| `program-dag.json` | `{"id", "title", "groups", "nodes": [...]}` |
+| `dag-events.jsonl` | one event per line, append-only |
+| `dag-status.json` | `{"applied": <events folded>, "at": <time>, "status": {<id>: <status text>}}` |
+
+- **`run`** folds the events after `applied` and re-evaluates sparsely. It then checks the result
+  against a full pass. On a refused event or a mismatch it exits 1 and writes nothing. Otherwise it
+  writes `program-dag.json` (only when events were folded) and `dag-status.json`.
+- **`ev`** checks the events against the graph with the log's pending events folded in. It then
+  appends them, each with a `ts`. A refused batch appends nothing.
+- **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
+  accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
+  carry `node`, which is ignored because `need-` closes the need on every node that carries it.
+  `ev` refuses that key in new events, so new history stays clean. A node may hold an empty ref
+  list such as `"answers": []`, and it is kept on write.
+- **`status --json`** prints one JSON document and writes nothing. It is for readers that would
+  otherwise recompute statuses:
+
+  - for every node, in file order: `id`, the `status` text, `kind`, the `finished` bit, `open` (the
+    dependencies or needs the status names) and `reach`;
+  - `totals` by kind;
+  - `applied` and `pending` events.
+
+  The statuses are a full pass over `program-dag.json`, so pending events are not in them. `reach`
+  is the number of open nodes that depend on the node, directly or through other open nodes, as the
+  plan score reads it. Done nodes are neither counted nor passed through.
+
+  ```json
+  {"id": "C", "status": "blocked:B", "kind": "blocked", "finished": false, "open": ["B"], "reach": 0}
+  ```
+
+- **`forge [--repos FILE] [--apply]`** reads each node's issue references from its `issues` field
+  (free text) and asks GitHub for their states. It proposes events, one JSON line each, then a
+  `# {...}` summary line:
+
+  | Counted issues closed | Event |
+  | :--- | :--- |
+  | all of them | the node becomes `done` |
+  | some of them | `set` with `units` and `units_done`; only a `note` when the node already has `units` that count something else |
+  | none of them | nothing |
+
+  - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to the last `owner/repo`
+    named before it in its `;`-separated segment (with or without its own `#N`), else to the node's `repo`
+    field, or else the repository `--repos` names for its group (`{"default": "owner/repo",
+    "groups": {"<group>": "owner/repo"}}`), or else `cordanaLLM/praetor`.
+  - **Soft words:** a soft word (`none`, `related`, `partial`, `only`, `covers`, `decision`) makes
+    every reference of its `;`-separated segment not count.
+  - **Fetching:** each repository is listed once (all issues, at most 100 pages of 100). Each call
+    has a timeout. The token comes from `GITHUB_TOKEN` or `gh auth token` and is never printed.
+  - **Failures:** a failed call fails the whole run. An issue the listing lacks leaves its node
+    without a proposal, and the summary names it.
+  - **Dry run by default:** `--apply` appends the events through the same path as `ev`.
+  - **Reruns:** a rerun with unchanged issue states proposes nothing, so `forge` can run on a
+    schedule. A done node stays done, matching units are left alone, and a note is skipped when the
+    node's `next` field already holds it or its last forge note has the same counts. A changed count
+    gives a new note.
+- **`ledger [--apply]`** reads the answer ids of `answer-ledger.json` in the folder:
+  `{"answers": {"<id>": {"answer": "<text>", "at": "<ISO 8601 local time>"}}}`. An answer
+  `<base>-verified` counts for every node whose `answers` ref list holds `<base>`:
+
+  | Listed answers verified | Event |
+  | :--- | :--- |
+  | all of them | the node becomes `done`, evidence `ledger <base>-verified, ...` |
+  | some of them | the node becomes `done-partial`; nothing when it already is |
+  | none of them | nothing |
+
+  - **Never moved:** a done node, a parked node and a roll-up node (`units_from_forge`, a `source`
+    starting `forge-no-milestone:`, or an id `RP`, `RD`, `FC` or `GAP` with a number).
+  - **Queued:** a verified answer that no node lists is named under `queued` in the summary and
+    gets no event.
+  - **Forge items:** `ledger` reads no forge; a node whose forge items close goes done through
+    `forge`.
+  - **Refusals:** a ledger of another shape, an answer without the texts `answer` and `at`, a
+    blank id or trailing data fails the run.
+  - **Dry run and reruns** work as in `forge`: `--apply` appends through the `ev` path, and a rerun
+    with an unchanged ledger proposes nothing.
+- **`publish --plan-filter FILE --forge FILE [--repos FILE] [--json]`** projects the graph onto the
+  forge as a dry run and writes nothing. Every open node that is not parked, that the plan filter
+  lets through and whose repository it can name becomes a planned forge object:
+
+  - **Repository:** a `source` that is a milestone address (`https://github.com/<owner>/<repo>/milestone/<N>`),
+    `forge-no-milestone:<owner>/<repo>` or `repo-state:<owner>/<repo>`; else an `owner/repo#N` in
+    `issues` or the `forge` list; else the `--repos` group map. Any other source (`ledger:`, free
+    text) names none, and the node is listed as unplaced.
+  - **Kind:** a forge milestone node (`units_from_forge`) or a `kind: "container"` node becomes a
+    milestone, any other node an issue with a neutral body (title, `next`, reference lines).
+  - **Deps:** a container's deps are its members and join its milestone. In one repository a
+    milestone's deps are the milestones it follows and an issue's deps block it (`blocked_by`). A
+    dep in another repository becomes a reference line.
+  - **Filter:** `{"nodes": {"<id>": {"publish": true|false, "reason": "<text>"}}}`. A node it
+    refuses (with its reason) or does not list is never planned.
+  - **Snapshot:** `{"repos": {"<owner>/<repo>": {"issues": [{"n": N, "m": M|null}], "prs": [...],
+    "milestones": [N]}}}`. A node is carried, and its action is none, when one of its references
+    is an item of the snapshot, or for a milestone when its source address names a milestone of
+    the snapshot. A carried issue under a container is an update until it sits in the container's
+    milestone. Anything else is a create.
+  - **Refusals:** a filter or snapshot of another shape, unknown keys or trailing data fails the run.
+- **`slack [--json] [N]`** measures the critical path of the open graph and the slack of every
+  open node. It reads `program-dag.json` only and writes nothing.
+
+  - **Open graph:** every node not done. A parked node is left out, and so is every open node that
+    waits on it, directly or through another, listed as `blocked <id> by <dep>`.
+  - **Edges:** deps between open nodes; a done dep is met. A `helps` link is never an edge.
+  - **Duration:** the plan's cost term (`effort`, scaled for a forge milestone by its `units`),
+    with a missing `effort` counted as 1.
+  - **Per node:** earliest start, latest start, slack (latest minus earliest), critical when the
+    slack is 0. Rows are ranked by slack, then earliest start; `N` limits them.
+  - **Then:** the critical path length and one critical chain (`chain A > B > C`).
+  - **Refusals:** a node with a dep outside the graph gets one `refused` line and is left out,
+    with its dependents blocked; the run goes on. A cycle refuses the run (exit 1).
+  - `--json` prints the same data as one JSON document.
+- **Exit codes:** 0 done, 1 refused or failed, 2 usage.
+- **Atomic writes:** every write goes to `<file>.new` first and is renamed over the file.
+
+`run` prints the report of `dag_sparse.py run` line for line, with one difference: its transition
+lines leave out the score column (`s=...`). To compare with the reference, drop `s=<score>` and the
+padding after it from each transition line.
+
+`frontier [N]` (default 20) and `waiting` print exactly what `dag_sparse.py frontier` and
+`dag_sparse.py waiting` print, score column included. Like the reference, they read
+`program-dag.json` only and count due dates from today. They rank nodes by:
+
+1. class: a node takes the best class among the open nodes it unblocks;
+2. score, highest first;
+3. natural ID order;
+4. file order, when all of these are equal.
+
+The files are written the way the reference writes them, with Python's `json.dumps` formatting
+(`indent=1` for the graph, `indent=0` for the status, `", "` and `": "` in event lines). Every key
+keeps its place, and a value that did not change keeps its bytes. `cmd/pertica/testdata/parity`
+holds the reference's own outputs on a synthetic folder, and a test replays them byte for byte.
+
+The written files can still differ from the reference's in these ways:
+
+- **Line endings.** pertica writes LF on every system. The reference writes CRLF on Windows.
+- **Sorted lists.** pertica writes the dependencies of an added node in natural order, and every
+  ref list as a sorted set. The reference keeps an added node's dependency order as given, and
+  leaves a ref list it has not touched in the order it was read.
+- **Event text.** In an event line, a non-ASCII character that was given escaped stays escaped. The
+  reference writes it unescaped.
+- **Duplicate-title guard.** `ev` does not port the reference's duplicate-title guard for added
+  nodes (`dup_guard`).
+
 ## Tests
 
 ```sh
@@ -95,6 +294,105 @@ go test -race ./...
 The tests port the reference evaluator's self-test: its transitions and its 12 refusals, refs kept
 as sorted sets, 200 random events where the sparse result equals a full recompute, and a corrupted
 snapshot that the next step catches.
+
+## Performance
+
+Measured on 2026-10-13 on an Intel Core i9-12900K (16 cores, 24 threads), 31.7 GiB of memory,
+Windows 11 Pro build 26300, go1.27.0 windows/amd64 and Python 3.14.0. The machine had been idle for
+at least ten minutes. Every number below comes from the runs these commands start.
+
+### Library
+
+`BenchmarkStep` (`bench_test.go`) compares two ways of handling the same batch of events:
+
+- **sparse**: `Graph.Step` with `SkipVerify`.
+- **full**: fold the batch, then evaluate every node, as the reference's full pass does.
+
+| Nodes | Events per batch | Sparse | Nodes evaluated (sparse) | Full | Sparse faster by | Allocations (sparse / full) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1 | 2.8 µs | 0.9 | 96 µs | 34× | 12 / 518 |
+| 1,000 | 10 | 22 µs | 13 | 121 µs | 5.4× | 84 / 693 |
+| 1,000 | 100 | 285 µs | 127 | 312 µs | 1.1× | 818 / 1,422 |
+| 10,000 | 1 | 1.5 µs | 0.9 | 1.54 ms | 1,000× | 12 / 4,709 |
+| 10,000 | 10 | 17 µs | 10 | 1.59 ms | 91× | 70 / 5,145 |
+| 10,000 | 100 | 249 µs | 131 | 1.95 ms | 7.8× | 701 / 5,593 |
+| 100,000 | 1 | 1.6 µs | 0.9 | 37 ms | 23,000× | 12 / 47,989 |
+| 100,000 | 10 | 18 µs | 9.5 | 37 ms | 2,100× | 66 / 48,070 |
+| 100,000 | 100 | 218 µs | 109 | 39 ms | 180× | 632 / 48,572 |
+
+A step costs what its events touch, not what the graph holds. Once a batch touches a large share of
+a small graph, sparse and full converge (1,000 nodes, 100 events). A verified step (the default)
+adds one full pass to the sparse cost.
+
+### Command line against the reference
+
+`dag_sparse.py run` and `pertica run` ran on copies of the same planning folders, written by
+`TestWriteBenchFolders`. Each run folds one appended batch. The table gives the median wall time of
+three runs per tool, each a whole process. The two reports were identical in every run.
+
+| Nodes | Events per batch | `dag_sparse.py run` | `pertica run` |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 1 | 87 ms | 94 ms |
+| 1,000 | 10 | 110 ms | 92 ms |
+| 1,000 | 100 | 217 ms | 101 ms |
+| 10,000 | 1 | 140 ms | 431 ms |
+| 10,000 | 10 | 1.5 s | 438 ms |
+| 10,000 | 100 | 34 s | 438 ms |
+
+- **The reference grows with edge edits.** It checks each dependency edit for cycles by recomputing
+  reach over the whole graph, so at 10,000 nodes a batch with about 15 edits takes half a minute.
+- **pertica's time is file handling.** pertica's run time does not grow with the batch. At 10,000
+  nodes, 427 ms, 284 MB and 4.2 million allocations per run go to reading and writing
+  `program-dag.json` (`BenchmarkRunFolder` with a CPU profile):
+  - rendering the file takes about half;
+  - parsing it takes about 40 %;
+  - the step itself barely registers.
+- **Where Python is faster:** a single event at 10,000 nodes. Python's C JSON parser and writer
+  are quicker there.
+
+### Reading and writing the graph file
+
+The command used to tokenize every node four times on load and decode every value twice on write.
+It now reads `program-dag.json` in one pass and encodes each value once. An unchanged value is
+recognised by its text. The output is unchanged byte for byte.
+
+`BenchmarkRunFolder` ran the commit before (1115cb1) and the commit after (3ac5702) alternately, ten
+rounds each, on 2026-10-13 on the same machine. The operator was idle, but another session ran
+tests. The table gives the median, with the range in brackets.
+
+| Nodes | Events per batch | Time before | Time after | Bytes before / after | Allocations before / after |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1 | 72.7 ms (64–98) | 39.6 ms (36–47) | 28.7 / 12.6 MB | 418 k / 135 k |
+| 1,000 | 100 | 72.9 ms (71–84) | 40.3 ms (37–66) | 29.2 / 13.2 MB | 423 k / 140 k |
+| 10,000 | 1 | 412 ms (379–514) | 158 ms (139–189) | 284 / 124 MB | 4.18 M / 1.35 M |
+| 10,000 | 100 | 405 ms (391–667) | 147 ms (140–184) | 284 / 125 MB | 4.18 M / 1.35 M |
+| 50,000 | 1 | 2.44 s (2.20–2.99) | 725 ms (622–1,104) | 1,415 / 615 MB | 20.9 M / 6.7 M |
+| 50,000 | 100 | 2.37 s (2.13–2.71) | 676 ms (627–810) | 1,416 / 615 MB | 20.9 M / 6.7 M |
+
+At 10,000 nodes a run takes 2.6 times less time, 2.3 times fewer bytes and 3.1 times fewer
+allocations than before. Each run still reads and writes the whole file, so the time grows with the
+graph, not with the batch.
+
+### The graphs and events
+
+- **Graphs:** the generator `planGraph` is seeded, so runs repeat. It builds plan-shaped graphs:
+  - most nodes have 0 to 3 dependencies, mostly on recent nodes, so chains form, up to 10 deep;
+  - ten early hubs collect a quarter of all dependencies;
+  - states, needs and plan fields are mixed.
+
+  At 10,000 nodes it gives 11,105 edges, at most 3 dependencies per node, at most 314 dependents
+  per node, and a longest chain of 10.
+- **Events:** 60 % state changes, 15 % needs opened, 10 % needs closed and 15 % dependency edits.
+  An edit adds an edge or drops one an earlier edit added, so the graph keeps its density
+  (`TestBenchPoolKeepsDensity`). There are no add events, so the graph keeps its size.
+
+To run them:
+
+```sh
+go test -run '^$' -bench BenchmarkStep -benchtime 1s .
+PERTICA_BENCH_DIR=/tmp/bench go test -run TestWriteBenchFolders .
+PERTICA_BENCH_DIR=/tmp/bench go test -run '^$' -bench BenchmarkRunFolder ./cmd/pertica
+```
 
 ## Licence
 

@@ -1,0 +1,2 @@
+events applied: 0; re-evaluated 605 of 605 nodes; baseline
+totals: active 118, blocked 107, done 203, ready 136, waiting 41

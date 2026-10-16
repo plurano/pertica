@@ -40,7 +40,14 @@ type Status struct {
 	// Finished is the node's own finished bit (state done or done-partial), the
 	// only thing its dependents read.
 	Finished bool
+	// Partial marks an active node whose state is done-partial: a remainder is open.
+	Partial bool
 }
+
+// StatusRules names the rules [evaluate] applies. A stored snapshot made under other
+// rules is recomputed in full, never resumed: a rule change reaches nodes no event
+// touches (2026-10-13, needs first and done-partial as active work).
+const StatusRules = "needs-first.v2"
 
 // String returns the text form the reference evaluator stores: "ready",
 // "blocked:A,B", "waiting:decision:x", "active", "active ahead:C", "done", with a
@@ -48,6 +55,9 @@ type Status struct {
 func (s Status) String() string {
 	var b strings.Builder
 	b.WriteString(s.Kind.String())
+	if s.Partial {
+		b.WriteString(" partial")
+	}
 	if len(s.Open) > 0 {
 		if s.Kind == Active {
 			b.WriteString(" ahead")
@@ -63,7 +73,7 @@ func (s Status) String() string {
 
 // Equal reports whether two statuses are the same.
 func (s Status) Equal(o Status) bool {
-	return s.Kind == o.Kind && s.Finished == o.Finished && slices.Equal(s.Open, o.Open)
+	return s.Kind == o.Kind && s.Finished == o.Finished && s.Partial == o.Partial && slices.Equal(s.Open, o.Open)
 }
 
 // MarshalText returns the text form of [Status.String].
@@ -90,14 +100,12 @@ func ParseStatus(text string) (Status, error) {
 	body, finished := strings.CutSuffix(text, "+")
 	s.Finished = finished
 	head, list, hasList := strings.Cut(body, ":")
-	switch {
-	case head == "active ahead" && hasList:
-		s.Kind = Active
-	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
-		s.Kind = kindByName(head)
-	default:
+	head, s.Partial = cutPartial(head)
+	kind, ok := kindOfHead(head, hasList)
+	if !ok {
 		return Status{}, fmt.Errorf("%w: unknown status %q", ErrInvalidSnapshot, text)
 	}
+	s.Kind = kind
 	if hasList {
 		s.Open = strings.Split(list, ",")
 	}
@@ -107,8 +115,35 @@ func ParseStatus(text string) (Status, error) {
 	return s, nil
 }
 
+// cutPartial reads the partial mark of "active partial" and "active partial ahead".
+func cutPartial(head string) (string, bool) {
+	if rest, ok := strings.CutPrefix(head, "active partial"); ok && (rest == "" || rest == " ahead") {
+		return "active" + rest, true
+	}
+	return head, false
+}
+
+// kindOfHead is the kind a status head names, given whether an open list follows.
+func kindOfHead(head string, hasList bool) (Kind, bool) {
+	switch {
+	case head == "active ahead" && hasList:
+		return Active, true
+	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
+		return kindByName(head), true
+	default:
+		return 0, false
+	}
+}
+
+// kindByName is the kind a name stands for; callers pass only names kindOfHead
+// accepted, so the loop always finds it, and Kind(0) answers anything else.
 func kindByName(name string) Kind {
-	return Kind(slices.Index(kindNames[:], name))
+	for k := range Kind(len(kindNames)) {
+		if kindNames[k] == name {
+			return k
+		}
+	}
+	return 0
 }
 
 // validate refuses statuses the evaluator cannot produce.
@@ -121,10 +156,22 @@ func (s Status) validate() error {
 	if (wantList && len(s.Open) == 0) || (!mayList && len(s.Open) > 0) {
 		return fmt.Errorf("%w: %s with %d open items", ErrInvalidSnapshot, s.Kind, len(s.Open))
 	}
+	if err := s.validateFinished(); err != nil {
+		return err
+	}
+	return validateOpen(s.Open)
+}
+
+// validateFinished refuses a partial mark outside a finished active node and a done node
+// without its finished bit.
+func (s Status) validateFinished() error {
+	if s.Partial && (s.Kind != Active || !s.Finished) {
+		return fmt.Errorf("%w: partial outside a finished active node", ErrInvalidSnapshot)
+	}
 	if s.Kind == Done && !s.Finished {
 		return fmt.Errorf("%w: done without its finished bit", ErrInvalidSnapshot)
 	}
-	return validateOpen(s.Open)
+	return nil
 }
 
 func validateOpen(open []string) error {
@@ -146,12 +193,12 @@ func evaluate(n *Node, nodes map[string]*Node) Status {
 	}
 	open := openDeps(n, nodes)
 	switch {
-	case n.State == StateInProgress:
-		st.Kind, st.Open = Active, open
-	case len(open) > 0:
-		st.Kind, st.Open = Blocked, open
 	case len(n.Needs) > 0:
 		st.Kind, st.Open = Waiting, sortedKeys(n.Needs)
+	case n.State == StateInProgress || n.State == StateDonePartial:
+		st.Kind, st.Open, st.Partial = Active, open, n.State == StateDonePartial
+	case len(open) > 0:
+		st.Kind, st.Open = Blocked, open
 	default:
 		st.Kind = Ready
 	}

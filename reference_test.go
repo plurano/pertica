@@ -226,3 +226,89 @@ func TestSameSnapshotSeesDifference(t *testing.T) {
 		t.Fatal("equal snapshots compared different")
 	}
 }
+
+// TestHelpsRefusals plants one refused helps link per rule: the helping node
+// must exist, differ from the node and not be one of its dependencies.
+func TestHelpsRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"helps from an unknown node", ErrUnknownNode, `{"k":"ref","node":"C","helps":["ZZ"]}`},
+		{"helps from the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","helps":["A"]}`},
+		{"helps from a dependency", ErrInvalidEvent, `{"k":"ref","node":"B","helps":["A"]}`},
+		{"one bad id among good ones", ErrInvalidEvent, `{"k":"ref","node":"B","helps":["E","A"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+}
+
+// TestHelpsLeavesStatus applies valid helps links and checks that no status
+// moves: a helps link never holds a node back.
+func TestHelpsLeavesStatus(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"state","node":"A","state":"in progress"}`, `{"k":"need+","node":"E","need":"decision:x"}`)
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"A","helps":["E"]}`, `{"k":"ref","node":"C","helps":["D","E"]}`,
+		`{"k":"ref","node":"E","helps":["C"]}`)
+	if !sameSnapshot(before, g.Snapshot()) {
+		t.Fatalf("helps links changed a status: %v, was %v", g.Snapshot(), before)
+	}
+	if len(res.Changes) != 0 {
+		t.Fatalf("helps links reported status changes %v", res.Changes)
+	}
+	if got := g.Nodes()[2].Fields[HelpsList]; !reflect.DeepEqual(got, []string{"D", "E"}) {
+		t.Fatalf("C helps %v: want the sorted set [D E]", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"C","drop":{"helps":["D","E"]}}`)
+	if _, ok := g.Nodes()[2].Fields[HelpsList]; ok {
+		t.Fatalf("a dropped helps list must leave the node")
+	}
+}
+
+// TestConsumerListRefusals plants one refused value per rule of the two
+// consumer lists: a planned consumer is another existing node, a measured
+// consumer an owner/repo name.
+func TestConsumerListRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"planned consumer that is no node", ErrUnknownNode, `{"k":"ref","node":"A","consumers_planned":["ZZ"]}`},
+		{"planned consumer that is the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_planned":["A"]}`},
+		{"measured consumer without owner", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["k8s"]}`},
+		{"measured consumer with a path", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s/tools"]}`},
+		{"measured consumer as an issue ref", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s#12"]}`},
+		{"measured consumer as a URL", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["https://github.com/lusoris/k8s"]}`},
+		{"measured consumer with a dot repository", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/.."]}`},
+		{"one bad repository among good ones", ErrInvalidEvent, `{"k":"ref","node":"A","consumers_measured":["lusoris/k8s","bad name/x"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+}
+
+// TestConsumerListsLeaveStatus applies valid consumer lists and checks that no
+// status moves. A planned consumer may be a dependent or a dependency.
+func TestConsumerListsLeaveStatus(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"A","consumers_planned":["B","D","E"]}`,
+		`{"k":"ref","node":"B","consumers_planned":["A"]}`,
+		`{"k":"ref","node":"A","consumers_measured":["lusoris/k8s","plurano/.github","cordanaLLM/praetor"]}`)
+	if !sameSnapshot(before, g.Snapshot()) || len(res.Changes) != 0 {
+		t.Fatalf("consumer lists changed a status: %v", res.Changes)
+	}
+	a := g.Nodes()[0].Fields
+	if !reflect.DeepEqual(a[ConsumersPlannedList], []string{"B", "D", "E"}) ||
+		!reflect.DeepEqual(a[ConsumersMeasuredList], []string{"cordanaLLM/praetor", "lusoris/k8s", "plurano/.github"}) {
+		t.Fatalf("consumer lists %v %v: want sorted sets", a[ConsumersPlannedList], a[ConsumersMeasuredList])
+	}
+}
