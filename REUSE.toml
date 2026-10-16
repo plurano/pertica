@@ -100,3 +100,10 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
 SPDX-License-Identifier = "EUPL-1.2"
+
+# Renovate's configuration, added by the Renovate onboarding pull request; JSON carries no comment header.
+[[annotations]]
+path = ["renovate.json", ".github/renovate.json"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
+SPDX-License-Identifier = "EUPL-1.2"
