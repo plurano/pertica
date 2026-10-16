@@ -10,14 +10,16 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/gofrs/flock"
 )
 
 // Every writer of a planning folder takes an exclusive lock on
 // <dir>/dag-events.jsonl.lock around its read-check-write: ev and
 // forge --apply around read, check and append, run around fold and write,
-// status around its read. On Unix the lock is flock(2), the lock Python's
-// fcntl.flock and flock(1) take, so pertica and the controller's scripts
-// exclude each other. On Windows it is LockFileEx on the same file.
+// status around its read. The lock is gofrs/flock's: flock(2) on Unix, the
+// lock Python's fcntl.flock and flock(1) take, so pertica and the controller's
+// scripts exclude each other; LockFileEx on the first byte on Windows.
 
 const lockName = eventsName + ".lock"
 
@@ -27,7 +29,11 @@ var (
 	lockPoll    = 50 * time.Millisecond
 )
 
-// errLocked marks a lock another writer held for the whole wait.
+// errLocked marks a lock another writer held for the whole wait. The
+// controller's dag_sparse.py reads this text in the binary to learn that
+// pertica locks the folder itself, and then holds no lock around the call
+// (PERTICA_LOCK_MARK there): changing it makes every ev and run of the
+// controller wait the full lockTimeout on its own lock.
 var errLocked = errors.New("lock held by another writer")
 
 // lockFolder takes the folder's lock, waiting at most lockTimeout. The
@@ -40,6 +46,8 @@ func lockFolder(ctx context.Context, dir string, create bool) (func() error, err
 	if create {
 		flags |= os.O_CREATE
 	}
+	// The file is made, or found, through the folder's os.Root, so the name
+	// cannot leave the folder; flock then opens it by path, without O_CREATE.
 	file, err := openInFolder(path, flags)
 	if !create && errors.Is(err, os.ErrNotExist) {
 		return func() error { return nil }, nil
@@ -47,22 +55,23 @@ func lockFolder(ctx context.Context, dir string, create bool) (func() error, err
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", lockName, err)
 	}
-	attempts := int(lockTimeout/lockPoll) + 1
-	for i := 0; i < attempts; i++ {
-		ok, err := tryLock(file)
-		if err != nil {
-			return nil, errors.Join(fmt.Errorf("lock %s: %w", lockName, err), file.Close())
-		}
-		if ok {
-			return func() error { return errors.Join(unlock(file), file.Close()) }, nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil, errors.Join(ctx.Err(), file.Close())
-		case <-time.After(lockPoll):
-		}
+	if err := file.Close(); err != nil {
+		return nil, fmt.Errorf("open %s: %w", lockName, err)
 	}
-	return nil, errors.Join(fmt.Errorf("%w: %s still locked after %s; nothing written", errLocked, lockName, lockTimeout), file.Close())
+	lock := flock.New(path, flock.SetFlag(os.O_RDWR), flock.SetPermissions(0o600))
+	wait, cancel := context.WithTimeout(ctx, lockTimeout)
+	defer cancel()
+	ok, err := lock.TryLockContext(wait, lockPoll)
+	switch {
+	case ok:
+		return lock.Unlock, nil
+	case ctx.Err() != nil:
+		return nil, ctx.Err()
+	case errors.Is(err, context.DeadlineExceeded):
+		return nil, fmt.Errorf("%w: %s still locked after %s; nothing written", errLocked, lockName, lockTimeout)
+	default:
+		return nil, fmt.Errorf("lock %s: %w", lockName, err)
+	}
 }
 
 // withLock runs fn while holding the folder's lock; a writer creates the lock

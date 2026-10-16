@@ -60,7 +60,8 @@ it evaluated.
   (`program-dag.json`), one event per line (`dag-events.jsonl`) and status text per node
   (`dag-status.json`).
 
-It uses only the standard library and needs Go 1.27.
+The library uses only the standard library and needs Go 1.27. The `pertica` command adds
+[gofrs/flock](https://github.com/gofrs/flock) (BSD-3-Clause) for the planning folder lock.
 
 ## Example
 
