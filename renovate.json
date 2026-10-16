@@ -1,0 +1,61 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Family preset from plurano/horistes (Horistes is Greek for the boundary commissioner who fixes limits, pronounced ho-RIS-tees): default.json for every repository of the family."
+  ],
+  "extends": [
+    "github>plurano/horistes"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The golangci-lint release in the CI workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "  GOLANGCI_LINT_VERSION: \"(?<currentValue>v[^\"]+)\"\\n"
+      ],
+      "depNameTemplate": "golangci/golangci-lint",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "The actionlint release and checksum in the CI workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "ACTIONLINT_VERSION: \"(?<currentValue>v[^\"]+)\"\\n\\s+ACTIONLINT_SHA256: \"(?<currentDigest>[0-9a-f]{64})\"\\n"
+      ],
+      "depNameTemplate": "rhysd/actionlint",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "The zizmor release and checksum in the CI workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "ZIZMOR_VERSION: \"(?<currentValue>v[^\"]+)\"\\n\\s+ZIZMOR_SHA256: \"(?<currentDigest>[0-9a-f]{64})\"\\n"
+      ],
+      "depNameTemplate": "zizmorcore/zizmor",
+      "datasourceTemplate": "github-release-attachments"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "praetor-managed files: praetorctl adopt ships their updates and praetorctl audit locks them byte for byte",
+      "matchFileNames": [
+        ".github/workflows/praetor-api.yml",
+        ".github/workflows/reuse.yml",
+        "tools/apicompat/gate/main.go",
+        "tools/apicompat/gate/placeholder.go",
+        ".devcontainer/devcontainer.json",
+        ".devcontainer/Dockerfile.praetor"
+      ],
+      "enabled": false
+    }
+  ]
+}
