@@ -4,12 +4,15 @@
 # CI for pertica: vet and race tests on Linux and Windows, golangci-lint and
 # REUSE lint. Every action is pinned by commit SHA with its release in a
 # comment; tool versions are pinned below. A failing step fails the run.
+# A draft pull request fails at the first step of each job; marking it ready
+# for review starts the run that replaces that failure.
 name: CI
 
 'on':
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -36,21 +39,37 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
+      - name: Stop on a draft pull request
+        if: github.event.pull_request.draft == true
+        shell: bash
+        env:
+          TITLE: Gate not run on a draft
+          MESSAGE: >-
+            The gate did not run because the pull request is a draft.
+            It runs when the pull request is marked ready for review.
+        run: |
+          echo "::error title=$TITLE::$MESSAGE"
+          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Check out
+        if: github.event.pull_request.draft != true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go from go.mod
+        if: github.event.pull_request.draft != true
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
           cache: false
 
       - name: go vet
+        if: github.event.pull_request.draft != true
         run: go vet ./...
 
       - name: go test -race -cover
+        if: github.event.pull_request.draft != true
         env:
           CGO_ENABLED: "1"
         run: go test -race -cover -count=1 ./...
@@ -60,12 +79,26 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
+      - name: Stop on a draft pull request
+        if: github.event.pull_request.draft == true
+        shell: bash
+        env:
+          TITLE: Gate not run on a draft
+          MESSAGE: >-
+            The gate did not run because the pull request is a draft.
+            It runs when the pull request is marked ready for review.
+        run: |
+          echo "::error title=$TITLE::$MESSAGE"
+          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: Check out
+        if: github.event.pull_request.draft != true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go from go.mod
+        if: github.event.pull_request.draft != true
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -76,6 +109,7 @@ jobs:
       # version 5 is greater than maximum supported version 4". goinstall builds
       # it with the Go of go.mod, so the linter is never older than the tree.
       - name: golangci-lint
+        if: github.event.pull_request.draft != true
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
