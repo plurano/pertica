@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+---
+# zizmor configuration, read by the zizmor step of ci.yml. One ignore entry is
+# one rule in one file and ends in `# expires YYYY-MM-DD: reason`; the step
+# fails on an entry without that comment and on one past its day.
+rules:
+  # Every action is pinned by commit, ours and GitHub's alike. This is the
+  # default since zizmor 1.20.0 and is written out so a change of the default
+  # cannot loosen it.
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin
+  # praetor-api.yml is written by the Praetor adoption and changes there,
+  # not here. Its gate clones the checkout locally and needs no stored token.
+  artipacked:
+    ignore:
+      - praetor-api.yml  # expires 2026-10-26: category C, engine template sets no persist-credentials: false
