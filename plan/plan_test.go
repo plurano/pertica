@@ -21,6 +21,8 @@ func TestCheckAccepts(t *testing.T) {
 		"units_done at units": full(map[string]any{"units": int64(3), "units_done": int64(3), "consumers": int64(0)}),
 		"class and goal":      full(map[string]any{"class": "survival", "goal": "J"}),
 		"null class and goal": full(map[string]any{"class": nil, "goal": nil, "recurs": nil}),
+		"lowest maturity":     full(map[string]any{"maturity": map[string]any{"level": int64(0), "name": "seed", "release": nil}}),
+		"highest maturity":    full(map[string]any{"maturity": map[string]any{"level": int64(3), "name": "released"}}),
 	}
 	for name, fields := range cases {
 		if err := Check(true, fields); err != nil {
@@ -50,6 +52,11 @@ func TestCheckRefuses(t *testing.T) {
 		"merged_into empty":   {"merged_into": ""},
 		"merged_into list":    {"merged_into": []any{"D8"}},
 		"merged_into two ids": {"merged_into": "D8,D9"},
+		"maturity as text":    {"maturity": "released"},
+		"maturity level high": {"maturity": map[string]any{"level": int64(4), "name": "released"}},
+		"maturity level <0":   {"maturity": map[string]any{"level": int64(-1), "name": "seed"}},
+		"maturity name wrong": {"maturity": map[string]any{"level": int64(0), "name": "released"}},
+		"maturity no level":   {"maturity": map[string]any{"name": "seed"}},
 	}
 	for name, fields := range cases {
 		if err := Check(false, fields); err == nil {

@@ -25,7 +25,14 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 // merged_into names the node a merged node's work went to; the target lists it
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
-	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into"}
+	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
+	"maturity"}
+
+// MaturityLevels name a repository's maturity, lowest first. The planning
+// tools derive the level of a repository's container node from forge facts
+// (a release, the engine adoption, the default branch's checks); a maturity
+// field carries the level as an index into this list and its name.
+var MaturityLevels = []string{"seed", "adopted", "prerelease", "released"}
 
 // Required are the fields an added node must carry besides id, state and deps,
 // which the library checks itself.
@@ -119,7 +126,31 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkFlags(fields); err != nil {
 		return err
 	}
+	if err := checkMaturity(fields); err != nil {
+		return err
+	}
 	return checkCounts(fields)
+}
+
+// checkMaturity refuses a maturity value that is not an object whose level is
+// an index of MaturityLevels and whose name is that level's name.
+func checkMaturity(fields map[string]any) error {
+	value, ok := fields["maturity"]
+	if !ok || value == nil {
+		return nil
+	}
+	object, isObject := value.(map[string]any)
+	if !isObject {
+		return fmt.Errorf("maturity must be an object with level and name, got %v", value)
+	}
+	level, whole := WholeNumber(object["level"])
+	if !whole || level < 0 || level >= int64(len(MaturityLevels)) {
+		return fmt.Errorf("maturity level must be 0 to %d, got %v", len(MaturityLevels)-1, object["level"])
+	}
+	if name, isText := object["name"].(string); !isText || name != MaturityLevels[level] {
+		return fmt.Errorf("maturity name must be %q for level %d, got %v", MaturityLevels[level], level, object["name"])
+	}
+	return nil
 }
 
 // checkFlags refuses a parked or rank_input value that is not true or false.
