@@ -147,7 +147,7 @@ func checkMaturity(fields map[string]any) error {
 	if !whole || level < 0 || level >= int64(len(MaturityLevels)) {
 		return fmt.Errorf("maturity level must be 0 to %d, got %v", len(MaturityLevels)-1, object["level"])
 	}
-	if name, _ := object["name"].(string); name != MaturityLevels[level] {
+	if name, isText := object["name"].(string); !isText || name != MaturityLevels[level] {
 		return fmt.Errorf("maturity name must be %q for level %d, got %v", MaturityLevels[level], level, object["name"])
 	}
 	return nil
