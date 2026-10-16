@@ -122,8 +122,100 @@ func TestFlockInterop(t *testing.T) {
 	dir := parityFolder(t)
 	startFlockHolder(t, flock, dir)
 	waitUntilLocked(t, dir)
+	check := unchangedFiles(t, dir)
 	if code, _, errOut := execOut("ev", "--dir", dir, `{"k":"note","node":"A","text":"x"}`); code != 1 || !strings.Contains(errOut, "still locked") {
 		t.Fatalf("ev under flock(1): exit %d, stderr %q", code, errOut)
+	}
+	if code, _, errOut := execOut("run", "--dir", dir); code != 1 || !strings.Contains(errOut, "still locked") {
+		t.Fatalf("run under flock(1): exit %d, stderr %q", code, errOut)
+	}
+	check()
+}
+
+// TestLockMarkInError keeps the text the controller's dag_sparse.py looks for
+// in the binary (PERTICA_LOCK_MARK) in the error ev prints under a held lock.
+// Without it, dag_sparse.py holds the lock around ev and run itself, and each
+// call waits the full lockTimeout and fails (2026-10-16, 17:41 to 17:59).
+func TestLockMarkInError(t *testing.T) {
+	const mark = "lock held by another writer"
+	if errLocked.Error() != mark {
+		t.Fatalf("errLocked is %q, dag_sparse.py looks for %q", errLocked, mark)
+	}
+	withShortLockTimeout(t)
+	dir := parityFolder(t)
+	release, err := lockFolder(context.Background(), dir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := release(); err != nil {
+			t.Error(err)
+		}
+	})
+	if code, _, errOut := execOut("ev", "--dir", dir, `{"k":"note","node":"A","text":"x"}`); code != 1 || !strings.Contains(errOut, mark) {
+		t.Fatalf("ev under a held lock: exit %d, stderr %q", code, errOut)
+	}
+}
+
+// TestFreeLockTakenAtOnce runs ev and run with the full 300 s lockTimeout on a
+// folder whose lock file exists but nobody holds, as after a released outer
+// holder: both take the lock at once. The bound is far below lockTimeout, so a
+// lock that waits out its timeout fails here.
+func TestFreeLockTakenAtOnce(t *testing.T) {
+	if lockTimeout < 10*time.Second {
+		t.Fatalf("lockTimeout %s: the test needs the default", lockTimeout)
+	}
+	dir := parityFolder(t)
+	release, err := lockFolder(context.Background(), dir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := release(); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	if code, _, errOut := execOut("ev", "--dir", dir, `{"k":"note","node":"A","text":"free"}`); code != 0 {
+		t.Fatalf("ev on a free lock: %q", errOut)
+	}
+	if code, _, errOut := execOut("run", "--dir", dir); code != 0 {
+		t.Fatalf("run on a free lock: %q", errOut)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Fatalf("ev and run on a free lock took %s", took)
+	}
+}
+
+// TestOuterHolderReleasedMidWait holds the lock from another open file, as
+// dag_sparse.py's fcntl.flock does, and lets go while ev waits: ev then takes
+// the lock and appends, instead of failing or waiting out its timeout.
+func TestOuterHolderReleasedMidWait(t *testing.T) {
+	timeout, poll := lockTimeout, lockPoll
+	lockTimeout, lockPoll = 10*time.Second, 20*time.Millisecond
+	t.Cleanup(func() { lockTimeout, lockPoll = timeout, poll })
+	dir := parityFolder(t)
+	release, err := lockFolder(context.Background(), dir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := make(chan error, 1)
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		released <- release()
+	}()
+	start := time.Now()
+	code, _, errOut := execOut("ev", "--dir", dir, `{"k":"note","node":"A","text":"after the holder"}`)
+	took := time.Since(start)
+	if err := <-released; err != nil {
+		t.Fatal(err)
+	}
+	if code != 0 {
+		t.Fatalf("ev after the holder let go: exit %d, %q", code, errOut)
+	}
+	if took < 250*time.Millisecond || took > 5*time.Second {
+		t.Fatalf("ev took %s; want the holder's 300 ms, not less and not the timeout", took)
+	}
+	if !bytes.Contains(mustRead(t, filepath.Join(dir, eventsName)), []byte(`"after the holder"`)) {
+		t.Fatal("the event is not in the log")
 	}
 }
 
