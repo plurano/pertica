@@ -53,13 +53,15 @@ jobs:
           exit 1
       - name: Check out
         if: github.event.pull_request.draft != true
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go from go.mod
         if: github.event.pull_request.draft != true
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        # yamllint disable-line rule:line-length
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
         with:
           go-version-file: go.mod
           cache: false
@@ -93,13 +95,15 @@ jobs:
           exit 1
       - name: Check out
         if: github.event.pull_request.draft != true
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Go from go.mod
         if: github.event.pull_request.draft != true
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        # yamllint disable-line rule:line-length
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
         with:
           go-version-file: go.mod
           cache: false
@@ -110,7 +114,66 @@ jobs:
       # it with the Go of go.mod, so the linter is never older than the tree.
       - name: golangci-lint
         if: github.event.pull_request.draft != true
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        # yamllint disable-line rule:line-length
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a  # v9.3.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           install-mode: goinstall
+
+      # The workflow checks run in this job because its context is required:
+      # a finding blocks the merge. Checksums are the release asset digests.
+      # actionlint drops its shellcheck pass without a word when the binary is
+      # missing, so the step requires the runner image's shellcheck.
+      # yamllint disable rule:line-length
+      - name: actionlint
+        if: github.event.pull_request.draft != true
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --max-time 120 "$url" -o "$archive"
+          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          shellcheck="$(command -v shellcheck)"
+          "$RUNNER_TEMP/actionlint" -version
+          "$RUNNER_TEMP/actionlint" -shellcheck="$shellcheck"
+
+      # zizmor refuses an action not pinned by commit (unpinned-uses, policy in
+      # .github/zizmor.yml) among its other audits. `--offline` skips only the
+      # audits that query the API; unpinned-uses runs offline. Every ignore
+      # entry in the config must end in `# expires YYYY-MM-DD: reason`, and an
+      # entry without it or past its day fails the step.
+      - name: zizmor
+        if: github.event.pull_request.draft != true
+        env:
+          ZIZMOR_VERSION: "1.31.1"
+          ZIZMOR_SHA256: "d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99"
+          CONFIG: .github/zizmor.yml
+        run: |
+          set -euo pipefail
+          today="$(date -u +%F)"
+          entry='^ +- [^ #]+ +# expires ([0-9]{4}-[0-9]{2}-[0-9]{2}): [^ ]'
+          status=0
+          while IFS= read -r line; do
+            if [[ ! $line =~ ^\ +-\  ]]; then
+              continue
+            elif [[ ! $line =~ $entry ]]; then
+              echo "::error file=$CONFIG::entry without expiry and reason: $line"
+              status=1
+            elif [[ ${BASH_REMATCH[1]} < $today ]]; then
+              echo "::error file=$CONFIG::entry expired: $line"
+              status=1
+            fi
+          done < "$CONFIG"
+          archive="$RUNNER_TEMP/zizmor.tar.gz"
+          url="https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --max-time 120 "$url" -o "$archive"
+          printf '%s  %s\n' "$ZIZMOR_SHA256" "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" zizmor
+          "$RUNNER_TEMP/zizmor" --version
+          "$RUNNER_TEMP/zizmor" --offline --config "$CONFIG" .github/workflows
+          exit "$status"
+      # yamllint enable rule:line-length

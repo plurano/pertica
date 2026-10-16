@@ -2,6 +2,8 @@ bin/
 *.test
 *.out
 .DS_Store
+# The signed receipt the pre-push gate writes; it is not committed.
+.standards-receipt.json
 
 # BEGIN praetor private artifacts (praetorctl adopt)
 .workingdir/
