@@ -3,7 +3,10 @@
 
 package plan
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func full(extra map[string]any) map[string]any {
 	fields := map[string]any{"group": "g", "kind": "k", "title": "t", "next": "", "gain": int64(3), "effort": int64(2)}
@@ -23,6 +26,11 @@ func TestCheckAccepts(t *testing.T) {
 		"null class and goal": full(map[string]any{"class": nil, "goal": nil, "recurs": nil}),
 		"lowest maturity":     full(map[string]any{"maturity": map[string]any{"level": int64(0), "name": "seed", "release": nil}}),
 		"highest maturity":    full(map[string]any{"maturity": map[string]any{"level": int64(3), "name": "released"}}),
+		"no clones":           full(map[string]any{"clones": map[string]any{"groups": int64(0), "copies": int64(0)}}),
+		"clones with hashes": full(map[string]any{"clones": map[string]any{"groups": int64(2), "copies": int64(3),
+			"hashes": []any{"a1", "b2"}, "commit": "599d55c"}}),
+		"clones at hash cap": full(map[string]any{"clones": map[string]any{"groups": int64(1), "copies": int64(1),
+			"hashes": hashes(MaxCloneHashes)}}),
 	}
 	for name, fields := range cases {
 		if err := Check(true, fields); err != nil {
@@ -36,27 +44,34 @@ func TestCheckAccepts(t *testing.T) {
 
 func TestCheckRefuses(t *testing.T) {
 	cases := map[string]map[string]any{
-		"gain above scale":    {"gain": int64(6)},
-		"gain below scale":    {"gain": int64(0)},
-		"effort as float":     {"effort": 2.0},
-		"recurs above scale":  {"recurs": int64(3)},
-		"gain as bool":        {"gain": true},
-		"negative consumers":  {"consumers": int64(-1)},
-		"units as text":       {"units": "3"},
-		"units_done > units":  {"units": int64(3), "units_done": int64(4)},
-		"unknown class":       {"class": "luxury"},
-		"class as number":     {"class": int64(1)},
-		"unknown goal":        {"goal": "K"},
-		"parked as text":      {"parked": "yes"},
-		"rank_input as text":  {"rank_input": "yes"},
-		"merged_into empty":   {"merged_into": ""},
-		"merged_into list":    {"merged_into": []any{"D8"}},
-		"merged_into two ids": {"merged_into": "D8,D9"},
-		"maturity as text":    {"maturity": "released"},
-		"maturity level high": {"maturity": map[string]any{"level": int64(4), "name": "released"}},
-		"maturity level <0":   {"maturity": map[string]any{"level": int64(-1), "name": "seed"}},
-		"maturity name wrong": {"maturity": map[string]any{"level": int64(0), "name": "released"}},
-		"maturity no level":   {"maturity": map[string]any{"name": "seed"}},
+		"gain above scale":       {"gain": int64(6)},
+		"gain below scale":       {"gain": int64(0)},
+		"effort as float":        {"effort": 2.0},
+		"recurs above scale":     {"recurs": int64(3)},
+		"gain as bool":           {"gain": true},
+		"negative consumers":     {"consumers": int64(-1)},
+		"units as text":          {"units": "3"},
+		"units_done > units":     {"units": int64(3), "units_done": int64(4)},
+		"unknown class":          {"class": "luxury"},
+		"class as number":        {"class": int64(1)},
+		"unknown goal":           {"goal": "K"},
+		"parked as text":         {"parked": "yes"},
+		"rank_input as text":     {"rank_input": "yes"},
+		"merged_into empty":      {"merged_into": ""},
+		"merged_into list":       {"merged_into": []any{"D8"}},
+		"merged_into two ids":    {"merged_into": "D8,D9"},
+		"maturity as text":       {"maturity": "released"},
+		"maturity level high":    {"maturity": map[string]any{"level": int64(4), "name": "released"}},
+		"maturity level <0":      {"maturity": map[string]any{"level": int64(-1), "name": "seed"}},
+		"maturity name wrong":    {"maturity": map[string]any{"level": int64(0), "name": "released"}},
+		"maturity no level":      {"maturity": map[string]any{"name": "seed"}},
+		"clones as number":       {"clones": int64(3)},
+		"clones no copies":       {"clones": map[string]any{"groups": int64(1)}},
+		"clones copies < groups": {"clones": map[string]any{"groups": int64(2), "copies": int64(1)}},
+		"clones negative":        {"clones": map[string]any{"groups": int64(-1), "copies": int64(-1)}},
+		"clones hash text":       {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": "a1"}},
+		"clones empty hash":      {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": []any{""}}},
+		"clones over hash cap":   {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": hashes(MaxCloneHashes + 1)}},
 	}
 	for name, fields := range cases {
 		if err := Check(false, fields); err == nil {
@@ -79,4 +94,13 @@ func TestWholeNumber(t *testing.T) {
 			t.Errorf("%T %v counted as a whole number", v, v)
 		}
 	}
+}
+
+// hashes returns n distinct hash texts.
+func hashes(n int) []any {
+	out := make([]any, n)
+	for i := range out {
+		out[i] = fmt.Sprintf("h%d", i)
+	}
+	return out
 }

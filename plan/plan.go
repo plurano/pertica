@@ -26,7 +26,10 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
 	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
-	"maturity"}
+	"maturity", "clones"}
+
+// MaxCloneHashes bounds the clone group hashes one clones field lists.
+const MaxCloneHashes = 200
 
 // MaturityLevels name a repository's maturity, lowest first. The planning
 // tools derive the level of a repository's container node from forge facts
@@ -123,13 +126,54 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkScales(fields); err != nil {
 		return err
 	}
-	if err := checkFlags(fields); err != nil {
-		return err
-	}
-	if err := checkMaturity(fields); err != nil {
-		return err
+	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones} {
+		if err := check(fields); err != nil {
+			return err
+		}
 	}
 	return checkCounts(fields)
+}
+
+// checkClones refuses a clones value that is not an object with whole, non-negative
+// groups and copies, at least one copy per group (a clone group holds two or more
+// locations), and, when present, a list of at most MaxCloneHashes hash texts. The
+// planning tools write it from the engine's dedupe scan: the clone groups a node's
+// work touches and the copies beyond the first one in each group. Other keys of the
+// object (the scanned commit, the scanner) are free.
+func checkClones(fields map[string]any) error {
+	value, ok := fields["clones"]
+	if !ok || value == nil {
+		return nil
+	}
+	object, isObject := value.(map[string]any)
+	if !isObject {
+		return fmt.Errorf("clones must be an object with groups and copies, got %v", value)
+	}
+	groups, wholeGroups := WholeNumber(object["groups"])
+	copies, wholeCopies := WholeNumber(object["copies"])
+	if !wholeGroups || !wholeCopies || groups < 0 || copies < groups {
+		return fmt.Errorf("clones groups and copies must be whole numbers with copies >= groups >= 0, got %v and %v",
+			object["groups"], object["copies"])
+	}
+	return checkCloneHashes(object["hashes"])
+}
+
+// checkCloneHashes refuses a hashes value that is not a list of texts or that lists
+// more than MaxCloneHashes of them; an absent list is fine.
+func checkCloneHashes(value any) error {
+	if value == nil {
+		return nil
+	}
+	list, isList := value.([]any)
+	if !isList || len(list) > MaxCloneHashes {
+		return fmt.Errorf("clones hashes must be a list of at most %d texts, got %v", MaxCloneHashes, value)
+	}
+	for i := range list {
+		if text, isText := list[i].(string); !isText || text == "" {
+			return fmt.Errorf("clones hashes must be non-empty texts, got %v", list[i])
+		}
+	}
+	return nil
 }
 
 // checkMaturity refuses a maturity value that is not an object whose level is
