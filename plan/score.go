@@ -18,9 +18,10 @@ import (
 // dict: an absent field takes the reference default, a field of the wrong type
 // is an error where the reference would raise.
 
-// Score is program_dag.score: (gain + log2(1 + reach) + reuse + urgency) / cost,
-// rounded to two decimals as Python's round does. reach is the number of open
-// nodes the node unblocks; today is the date the deadline term counts from.
+// Score is program_dag.score: (gain + log2(1 + reach) + reuse + urgency + risk)
+// / cost, rounded to two decimals as Python's round does. reach is the number
+// of open nodes the node unblocks; today is the date the deadline term counts
+// from.
 func Score(fields map[string]any, reach int, today time.Time) (float64, error) {
 	return ScoreLifted(fields, reach, today, false, 0)
 }
@@ -40,11 +41,92 @@ func ScoreLifted(fields map[string]any, reach int, today time.Time, done bool, o
 	if err != nil {
 		return 0, err
 	}
+	risk, err := Risk(fields)
+	if err != nil {
+		return 0, err
+	}
 	cost, err := Cost(fields)
 	if err != nil {
 		return 0, err
 	}
-	return Round2((gain+math.Log2(1+float64(reach))+reuse+urgency)/cost + RankLift(fields, done, openCount)), nil
+	return Round2((gain+math.Log2(1+float64(reach))+reuse+urgency+risk)/cost + RankLift(fields, done, openCount)), nil
+}
+
+// severityPoints and labelPoints are program_dag's risk rule: severity
+// points, and the forge labels that mark a security or bug fix.
+var (
+	severityPoints = map[string]float64{"P0": 3, "P1": 2, "P2": 1}
+	labelPoints    = map[string]float64{"security": 2, "bug": 1}
+)
+
+// Risk is program_dag.risk: severity points (P0 3, P1 2, P2 1, any other or
+// none 0), plus 2 for a "security" label and 1 for a "bug" label (labels, a
+// list of strings, each label counted once), plus 1 when the node's
+// repository has a red main (maturity.main_red above 0). A missing or empty
+// field adds nothing; a field of the wrong type is an error, as the reference
+// raises (ledger engine-ranking-v2-risk-term-home).
+func Risk(fields map[string]any) (float64, error) {
+	labels, err := stringList("labels", fields["labels"])
+	if err != nil {
+		return 0, err
+	}
+	risk, err := mainRed(fields["maturity"])
+	if err != nil {
+		return 0, err
+	}
+	if severity, ok := fields["severity"].(string); ok {
+		risk += severityPoints[severity]
+	}
+	seen := make(map[string]bool, len(labels))
+	for _, label := range labels {
+		if !seen[label] {
+			seen[label] = true
+			risk += labelPoints[label]
+		}
+	}
+	return risk, nil
+}
+
+// stringList reads a list of strings in either decoded form; a value Python
+// reads as false (absent, null, empty) is an empty list.
+func stringList(name string, v any) ([]string, error) {
+	if !truthy(v) {
+		return nil, nil
+	}
+	switch x := v.(type) {
+	case []string:
+		return x, nil
+	case []any:
+		out := make([]string, 0, len(x))
+		for _, item := range x {
+			text, ok := item.(string)
+			if !ok {
+				return nil, fmt.Errorf("field %s: want a list of strings, got %T", name, item)
+			}
+			out = append(out, text)
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("field %s: want a list of strings, got %T", name, v)
+}
+
+// mainRed is 1 when a repository's maturity record counts a red main, else 0.
+func mainRed(v any) (float64, error) {
+	if !truthy(v) {
+		return 0, nil
+	}
+	record, ok := v.(map[string]any)
+	if !ok {
+		return 0, fmt.Errorf("field maturity: want a mapping, got %T", v)
+	}
+	if !truthy(record["main_red"]) {
+		return 0, nil
+	}
+	red, err := toFloat("maturity.main_red", record["main_red"])
+	if err != nil || red <= 0 {
+		return 0, err
+	}
+	return 1, nil
 }
 
 // RankLift is the lift of a graph-truth node (field rank_input): the rank of every

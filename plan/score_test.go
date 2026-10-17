@@ -161,7 +161,8 @@ func TestScore(t *testing.T) {
 	if got, err := Score(map[string]any{}, 0, day); err != nil || got != 1 {
 		t.Fatalf("defaults: %v, %v; want gain 3 / effort 3 = 1", got, err)
 	}
-	for _, fields := range []map[string]any{{"gain": "high"}, {"gain": nil}, {"consumers_measured": "many"}, {"consumers_planned": 4}, {"due": "soon"}, {"effort": []any{1}}} {
+	for _, fields := range []map[string]any{{"gain": "high"}, {"gain": nil}, {"consumers_measured": "many"}, {"consumers_planned": 4}, {"due": "soon"}, {"effort": []any{1}},
+		{"labels": "security"}, {"maturity": "red"}} {
 		if _, err := Score(fields, 0, day); err == nil {
 			t.Errorf("%v was accepted", fields)
 		}
@@ -243,5 +244,49 @@ func TestRankLift(t *testing.T) {
 	lifted, errLifted := ScoreLifted(map[string]any{"gain": int64(3), "effort": int64(2), "rank_input": true}, 0, day, false, 63)
 	if errPlain != nil || errLifted != nil || lifted != plain+6 {
 		t.Errorf("lift beside the cost term: %v vs %v", lifted, plain)
+	}
+}
+
+// Risk is program_dag.risk (ledger engine-ranking-v2-risk-term-home): severity
+// points, a security or bug label, a red main; a wrong type is an error.
+func TestRisk(t *testing.T) {
+	cases := []struct {
+		name   string
+		fields map[string]any
+		want   float64
+	}{
+		{"no fields", map[string]any{}, 0},
+		{"P0", map[string]any{"severity": "P0"}, 3},
+		{"P1", map[string]any{"severity": "P1"}, 2},
+		{"P2", map[string]any{"severity": "P2"}, 1},
+		{"P3", map[string]any{"severity": "P3"}, 0},
+		{"security label", map[string]any{"labels": []any{"security"}}, 2},
+		{"bug label", map[string]any{"labels": []string{"bug"}}, 1},
+		{"both labels, one counted once", map[string]any{"labels": []any{"security", "bug", "security"}}, 3},
+		{"empty labels", map[string]any{"labels": []any{}}, 0},
+		{"red main", map[string]any{"maturity": map[string]any{"main_red": int64(2)}}, 1},
+		{"green main", map[string]any{"maturity": map[string]any{"main_red": int64(0)}}, 0},
+		{"P1 and security", map[string]any{"severity": "P1", "labels": []any{"security"}}, 4},
+	}
+	for _, c := range cases {
+		if got, err := Risk(c.fields); err != nil || got != c.want {
+			t.Errorf("%s: %v, %v; want %v", c.name, got, err, c.want)
+		}
+	}
+	for _, fields := range []map[string]any{{"labels": "security"}, {"labels": []any{1}}, {"maturity": "red"}, {"maturity": map[string]any{"main_red": "yes"}}} {
+		if _, err := Risk(fields); err == nil {
+			t.Errorf("%v was accepted", fields)
+		}
+	}
+}
+
+// A security fix outranks a chore of the same cost (planted case of the order).
+func TestScoreRanksSecurityFixAboveChore(t *testing.T) {
+	chore := map[string]any{"gain": int64(3), "effort": int64(2)}
+	fix := map[string]any{"gain": int64(3), "effort": int64(2), "labels": []any{"security"}}
+	a, errA := Score(chore, 0, day)
+	b, errB := Score(fix, 0, day)
+	if errA != nil || errB != nil || b <= a {
+		t.Fatalf("security fix %v (%v) not above chore %v (%v)", b, errB, a, errA)
 	}
 }
