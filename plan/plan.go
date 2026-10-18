@@ -176,17 +176,33 @@ func checkReuse(fields map[string]any) error {
 	if !isObject {
 		return fmt.Errorf("reuse must be an object with verdict and candidate, got %v", value)
 	}
+	if err := checkReuseNames(object); err != nil {
+		return err
+	}
+	return checkReuseCounts(object)
+}
+
+// checkReuseNames refuses a verdict outside ReuseVerdicts and a missing or blank candidate.
+func checkReuseNames(object map[string]any) error {
 	if verdict, isText := object["verdict"].(string); !isText || !slices.Contains(ReuseVerdicts, verdict) {
 		return fmt.Errorf("reuse verdict must be one of %s, got %v", strings.Join(ReuseVerdicts, ", "), object["verdict"])
 	}
 	if candidate, isText := object["candidate"].(string); !isText || strings.TrimSpace(candidate) == "" {
 		return fmt.Errorf("reuse candidate must be a non-empty text, got %v", object["candidate"])
 	}
+	return nil
+}
+
+// checkReuseCounts refuses a loc_replaced or consumers that is present but not a whole
+// number >= 0; an absent count is unmeasured, never zero.
+func checkReuseCounts(object map[string]any) error {
 	for _, key := range []string{"loc_replaced", "consumers"} {
-		if raw, present := object[key]; present && raw != nil {
-			if n, whole := WholeNumber(raw); !whole || n < 0 {
-				return fmt.Errorf("reuse %s must be a whole number >= 0, got %v", key, raw)
-			}
+		raw, present := object[key]
+		if !present || raw == nil {
+			continue
+		}
+		if n, whole := WholeNumber(raw); !whole || n < 0 {
+			return fmt.Errorf("reuse %s must be a whole number >= 0, got %v", key, raw)
 		}
 	}
 	return nil
