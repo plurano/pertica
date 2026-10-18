@@ -26,7 +26,11 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
 	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
-	"maturity", "clones"}
+	"maturity", "clones", "reuse"}
+
+// ReuseVerdicts are the reuse-survey decisions a reuse field may carry: adopt a
+// maintained package, extend one the fleet owns, or review the fit first.
+var ReuseVerdicts = []string{"adopt", "extend", "review"}
 
 // MaxCloneHashes bounds the clone group hashes one clones field lists.
 const MaxCloneHashes = 200
@@ -126,7 +130,7 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkScales(fields); err != nil {
 		return err
 	}
-	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones} {
+	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones, checkReuse} {
 		if err := check(fields); err != nil {
 			return err
 		}
@@ -156,6 +160,52 @@ func checkClones(fields map[string]any) error {
 			object["groups"], object["copies"])
 	}
 	return checkCloneHashes(object["hashes"])
+}
+
+// checkReuse refuses a reuse value that is not an object with a verdict of
+// ReuseVerdicts and a non-empty candidate, or whose loc_replaced or consumers,
+// when present, is not a whole non-negative number. The planning tools write it
+// from the fleet's reuse survey: the package a node would adopt and the lines it
+// replaces. Other keys (registry, version, licence, the check date) are free.
+func checkReuse(fields map[string]any) error {
+	value, ok := fields["reuse"]
+	if !ok || value == nil {
+		return nil
+	}
+	object, isObject := value.(map[string]any)
+	if !isObject {
+		return fmt.Errorf("reuse must be an object with verdict and candidate, got %v", value)
+	}
+	if err := checkReuseNames(object); err != nil {
+		return err
+	}
+	return checkReuseCounts(object)
+}
+
+// checkReuseNames refuses a verdict outside ReuseVerdicts and a missing or blank candidate.
+func checkReuseNames(object map[string]any) error {
+	if verdict, isText := object["verdict"].(string); !isText || !slices.Contains(ReuseVerdicts, verdict) {
+		return fmt.Errorf("reuse verdict must be one of %s, got %v", strings.Join(ReuseVerdicts, ", "), object["verdict"])
+	}
+	if candidate, isText := object["candidate"].(string); !isText || strings.TrimSpace(candidate) == "" {
+		return fmt.Errorf("reuse candidate must be a non-empty text, got %v", object["candidate"])
+	}
+	return nil
+}
+
+// checkReuseCounts refuses a loc_replaced or consumers that is present but not a whole
+// number >= 0; an absent count is unmeasured, never zero.
+func checkReuseCounts(object map[string]any) error {
+	for _, key := range []string{"loc_replaced", "consumers"} {
+		raw, present := object[key]
+		if !present || raw == nil {
+			continue
+		}
+		if n, whole := WholeNumber(raw); !whole || n < 0 {
+			return fmt.Errorf("reuse %s must be a whole number >= 0, got %v", key, raw)
+		}
+	}
+	return nil
 }
 
 // checkCloneHashes refuses a hashes value that is not a list of texts or that lists
