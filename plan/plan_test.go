@@ -29,6 +29,9 @@ func TestCheckAccepts(t *testing.T) {
 		"no clones":           full(map[string]any{"clones": map[string]any{"groups": int64(0), "copies": int64(0)}}),
 		"clones with hashes": full(map[string]any{"clones": map[string]any{"groups": int64(2), "copies": int64(3),
 			"hashes": []any{"a1", "b2"}, "commit": "599d55c"}}),
+		"reuse adopt": full(map[string]any{"reuse": map[string]any{"verdict": "adopt", "candidate": "github.com/cenkalti/backoff/v5",
+			"loc_replaced": int64(110), "consumers": int64(3), "licence": "MIT"}}),
+		"reuse review unmeasured": full(map[string]any{"reuse": map[string]any{"verdict": "review", "candidate": "lexopt"}}),
 		"clones at hash cap": full(map[string]any{"clones": map[string]any{"groups": int64(1), "copies": int64(1),
 			"hashes": hashes(MaxCloneHashes)}}),
 	}
@@ -71,6 +74,12 @@ func TestCheckRefuses(t *testing.T) {
 		"clones negative":        {"clones": map[string]any{"groups": int64(-1), "copies": int64(-1)}},
 		"clones hash text":       {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": "a1"}},
 		"clones empty hash":      {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": []any{""}}},
+		"reuse as text":          {"reuse": "adopt"},
+		"reuse verdict keep":     {"reuse": map[string]any{"verdict": "keep", "candidate": "x"}},
+		"reuse no candidate":     {"reuse": map[string]any{"verdict": "adopt"}},
+		"reuse blank candidate":  {"reuse": map[string]any{"verdict": "adopt", "candidate": " "}},
+		"reuse negative loc":     {"reuse": map[string]any{"verdict": "adopt", "candidate": "x", "loc_replaced": int64(-1)}},
+		"reuse consumers text":   {"reuse": map[string]any{"verdict": "adopt", "candidate": "x", "consumers": "3"}},
 		"clones over hash cap":   {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": hashes(MaxCloneHashes + 1)}},
 	}
 	for name, fields := range cases {
