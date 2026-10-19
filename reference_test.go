@@ -270,6 +270,57 @@ func TestAbsorbedRefusals(t *testing.T) {
 	}
 }
 
+// TestClosesRefusals plants one refused closes id per rule: the closed
+// node must exist and differ from the node that closes it.
+func TestClosesRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	for _, tc := range []struct {
+		what  string
+		want  error
+		event string
+	}{
+		{"closes unknown node", ErrUnknownNode, `{"k":"ref","node":"A","closes":["ZZ"]}`},
+		{"closes the node itself", ErrInvalidEvent, `{"k":"ref","node":"A","closes":["A"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, tc.want, tc.what, tc.event)
+		})
+	}
+}
+
+// TestClosesLeavesStatusAndAllowsDeps applies valid closes refs, checks that
+// status is unchanged, that drops are applied without checks, and that closes
+// may name a dependency.
+func TestClosesLeavesStatusAndAllowsDeps(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"A","closes":["C","B"]}`)
+	if !sameSnapshot(before, g.Snapshot()) || len(res.Changes) != 0 {
+		t.Fatalf("closes changed a status: %v", res.Changes)
+	}
+	if got := g.Nodes()[0].Fields[ClosesList]; !reflect.DeepEqual(got, []string{"B", "C"}) {
+		t.Fatalf("A closes %v: want the sorted set [B C]", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","drop":{"closes":["B"]}}`)
+	mustStep(t, g, `{"k":"ref","node":"A","drop":{"closes":["ZZ"]}}`)
+	if got := g.Nodes()[0].Fields[ClosesList]; !reflect.DeepEqual(got, []string{"C"}) {
+		t.Fatalf("A closes after drops %v: want [C]", got)
+	}
+	mustStep(t, g, `{"k":"ref","node":"A","drop":{"closes":["C"]}}`)
+	if _, ok := g.Nodes()[0].Fields[ClosesList]; ok {
+		t.Fatalf("a dropped closes list must leave the node")
+	}
+	mustStep(t, g, `{"k":"edge","node":"A","add":["E"]}`)
+	expectRefused(t, g, ErrInvalidEvent, "helps from a dependency", `{"k":"ref","node":"A","helps":["E"]}`)
+	mustStep(t, g, `{"k":"ref","node":"A","closes":["E"]}`, `{"k":"ref","node":"B","closes":["A"]}`)
+	if got := g.Nodes()[0].Fields[ClosesList]; !reflect.DeepEqual(got, []string{"E"}) {
+		t.Fatalf("A closes with dep %v: want [E]", got)
+	}
+	if got := g.Nodes()[1].Fields[ClosesList]; !reflect.DeepEqual(got, []string{"A"}) {
+		t.Fatalf("B closes with dep %v: want [A]", got)
+	}
+}
+
 // TestHelpsLeavesStatus applies valid helps links and checks that no status
 // moves: a helps link never holds a node back.
 func TestHelpsLeavesStatus(t *testing.T) {
