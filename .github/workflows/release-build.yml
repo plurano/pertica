@@ -1,0 +1,136 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+---
+# Release builder: builds the release binary from the checked-out tag, writes
+# its CycloneDX and SPDX dependency inventories, signs the checksum manifest
+# and attests SLSA v1.0 provenance. It is called by release.yml and by nothing
+# else, so the identity in the signature and in the attestation is this file,
+# which only builds. It restores no cache and downloads no earlier build: every
+# file it attests was built in this job.
+name: Release build
+
+'on':
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build, sign and attest the release files
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      # Check out the tagged commit without persisting credentials in git
+      # config, so no build step can push back to the repository.
+      - name: Check out the tagged commit
+        # yamllint disable-line rule:line-length
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Install the exact Go toolchain version declared in go.mod with caching
+      # disabled so the attested build never restores a prior cache entry.
+      - name: Set up Go from go.mod
+        # yamllint disable-line rule:line-length
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # A vet finding or race test failure stops the release, as it stops the
+      # pull-request gate.
+      - name: Vet and test the tagged source
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+
+      # Build the static Linux amd64 CLI with the same flags as the Dockerfile,
+      # run its self-test, and print its embedded module version metadata.
+      - name: Build the release binary
+        env:
+          TAG: ${{ github.ref_name }}
+          CGO_ENABLED: "0"
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          version="${TAG#v}"
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" \
+            -o "dist/pertica-${version}-linux-amd64" ./cmd/pertica
+          "dist/pertica-${version}-linux-amd64" selftest
+          go version -m "dist/pertica-${version}-linux-amd64"
+
+      # Install the pinned Syft release to generate the SBOM artifacts.
+      - name: Install Syft
+        # yamllint disable-line rule:line-length
+        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
+        with:
+          syft-version: v1.54.1
+
+      # The inventory reads the compiled binary's embedded Go module table: the
+      # dependencies of what is shipped, not of the whole checkout.
+      - name: Write the dependency inventory
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          artifact="dist/pertica-${TAG#v}-linux-amd64"
+          syft scan "file:${artifact}" \
+            -o "cyclonedx-json=${artifact}.cyclonedx.json" \
+            -o "spdx-json=${artifact}.spdx.json"
+
+      # Hash the binary and both SBOMs into checksums.txt so a single signature
+      # and provenance attestation cover every release file.
+      - name: Write the checksums
+        working-directory: dist
+        run: |
+          sha256sum -- * > ../checksums.txt
+          mv ../checksums.txt checksums.txt
+          cat checksums.txt
+
+      # Install the pinned Cosign release for keyless OIDC blob signing.
+      - name: Install Cosign
+        # yamllint disable-line rule:line-length
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6  # v4.1.2
+        with:
+          cosign-release: v3.1.3
+
+      # Sign checksums.txt keyless into a Sigstore bundle using the reusable
+      # builder workflow's OIDC identity.
+      - name: Sign the checksums
+        run: |
+          cosign sign-blob --yes \
+            --bundle dist/checksums.txt.sigstore.json \
+            dist/checksums.txt
+
+      # Attest SLSA v1.0 build provenance over every file in checksums.txt from
+      # this isolated reusable workflow (SLSA Build Level 3).
+      - name: Attest the provenance of every checksummed file
+        # yamllint disable-line rule:line-length
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-checksums: dist/checksums.txt
+
+      # Pass the built binary, SBOMs, checksums, and signature bundle to the
+      # caller's draft release job.
+      - name: Hand the release files to the calling workflow
+        # yamllint disable-line rule:line-length
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
