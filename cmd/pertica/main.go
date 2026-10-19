@@ -11,7 +11,7 @@
 //	pertica status --dir D --json     print the full-pass status and reach of every node; writes nothing
 //	pertica frontier --dir D [N]      the ready nodes ranked by the plan score (N, default 20)
 //	pertica waiting --dir D           the open needs of the nodes not done, ranked
-//	pertica forge --dir D [--repos F] [--apply]  issue states from the forge as proposed events
+//	pertica forge --dir D [--repos F] [--apply]  issue states from the forge as proposed events (404 repositories skipped)
 //	pertica slack --dir D [--json] [N]  critical path and slack of the open graph; writes nothing
 //	pertica ledger --dir D [--apply]  verified answers of answer-ledger.json as proposed events
 //	pertica publish --dir D --plan-filter F --forge F [--repos F] [--json]  the graph as planned forge objects (dry run)
@@ -52,6 +52,20 @@ const usage = `usage:
 // errUsage marks a command line that names no known command or lacks --dir.
 var errUsage = errors.New("usage")
 
+type stderrKey struct{}
+
+func withStderr(ctx context.Context, w io.Writer) context.Context {
+	return context.WithValue(ctx, stderrKey{}, w)
+}
+
+// commandStderr returns the stderr writer attached to ctx, or os.Stderr when none is set.
+func commandStderr(ctx context.Context) io.Writer {
+	if w, ok := ctx.Value(stderrKey{}).(io.Writer); ok && w != nil {
+		return w
+	}
+	return os.Stderr
+}
+
 func main() {
 	os.Exit(execute(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
@@ -61,6 +75,7 @@ func main() {
 func execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
+	ctx = withStderr(ctx, stderr)
 	err := dispatch(ctx, args, stdin, stdout)
 	if err == nil {
 		return 0

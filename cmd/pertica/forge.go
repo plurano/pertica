@@ -23,7 +23,9 @@ import (
 // reads the issue references of every node (field "issues", free text), asks
 // the forge which of those issues are closed, and proposes events. A node
 // whose counted issues are all closed becomes done; one with some closed gets
-// units and units_done; one with none closed gets nothing.
+// units and units_done; one with none closed gets nothing. A repository the
+// forge answers 404 for is skipped and reported on stderr (and in the summary's
+// missing field), leaving references into it unchanged instead of failing the run.
 
 // DefaultForgeRepo is the repository a bare #N means when the node names none.
 const DefaultForgeRepo = "cordanaLLM/praetor"
@@ -322,6 +324,7 @@ type forgeResult struct {
 	// is open: ev refuses done for them, so the forge proposes a note.
 	Held    int      `json:"done_held_by_deps"`
 	Unknown []string `json:"unknown_issues"`
+	Missing []string `json:"missing"`
 	// doneNow holds the nodes this run proposes done, for later nodes'
 	// dependencies: the events are appended in this order.
 	doneNow map[string]bool
@@ -343,17 +346,18 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 		return forgeResult{}, err
 	}
 	res := forgeResult{Refs: refSummary{Forms: map[string]int{}}, Repos: map[string]int{},
-		ClosedNotDone: map[string]int{}, doneNow: map[string]bool{}}
+		ClosedNotDone: map[string]int{}, doneNow: map[string]bool{}, Missing: []string{}}
 	ids, byNode := f.order(pending), make(map[string][]forgeRef)
 	for _, id := range ids {
 		if n, ok := g.Node(id); ok {
 			byNode[id] = nodeRefs(n, repos, &res.Refs)
 		}
 	}
-	states, err := fetchStates(ctx, source, byNode, res.Repos)
+	states, missing, err := fetchStates(ctx, source, byNode, res.Repos)
 	if err != nil {
 		return forgeResult{}, err
 	}
+	res.Missing = missing
 	for _, id := range ids {
 		n, ok := g.Node(id)
 		if ok && len(byNode[id]) > 0 {
@@ -363,8 +367,10 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 	return res, nil
 }
 
-// fetchStates reads each repository the references name once.
-func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]issueState, error) {
+// fetchStates reads each repository the references name once. A repository
+// returning errRepoNotFound (a 404 on the first page) is left out of states
+// and returned in missing (sorted, bounded); every other error fails the read.
+func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]issueState, []string, error) {
 	var repos []string
 	for _, refs := range byNode {
 		for _, r := range refs {
@@ -375,17 +381,22 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	}
 	slices.Sort(repos)
 	if len(repos) > maxForgeRepos {
-		return nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
+		return nil, nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
 	}
 	states := make(map[string]map[int]issueState, len(repos))
+	missing := make([]string, 0)
 	for _, repo := range repos {
 		got, err := source.States(ctx, repo)
 		if err != nil {
-			return nil, fmt.Errorf("forge: %s: %w", repo, err)
+			if errors.Is(err, errRepoNotFound) {
+				missing = append(missing, repo)
+				continue
+			}
+			return nil, nil, fmt.Errorf("forge: %s: %w", repo, err)
 		}
 		states[repo], counts[repo] = got, len(got)
 	}
-	return states, nil
+	return states, missing, nil
 }
 
 // propose adds the events a node's issue states call for.
@@ -412,10 +423,14 @@ func (res *forgeResult) propose(g *pertica.Graph, n pertica.Node, refs []forgeRe
 
 // sortRefs splits a node's references into the done ones and those closed
 // without being done (with their state); false when one is not in its
-// repository's listing.
+// repository's listing or belongs to a missing repository.
 func (res *forgeResult) sortRefs(n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) (closed, notDone []string, ok bool) {
 	for _, r := range refs {
-		state, ok := states[r.Repo][r.Number]
+		repoStates, ok := states[r.Repo]
+		if !ok {
+			return nil, nil, false
+		}
+		state, ok := repoStates[r.Number]
 		switch {
 		case !ok:
 			res.Unknown = append(res.Unknown, fmt.Sprintf("%s %s", n.ID, r))
@@ -455,7 +470,7 @@ func (res *forgeResult) done(g *pertica.Graph, n pertica.Node, closed []string) 
 func (res *forgeResult) reopened(n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) {
 	var again []string
 	for _, r := range refs {
-		if states[r.Repo][r.Number] == issueReopened {
+		if repoStates, ok := states[r.Repo]; ok && repoStates[r.Number] == issueReopened {
 			again = append(again, r.String())
 		}
 	}
@@ -559,7 +574,9 @@ func mustPlain(s string) json.RawMessage {
 	return raw
 }
 
-// forgeCommand is `pertica forge --dir D [--repos FILE] [--apply]`.
+// forgeCommand is `pertica forge --dir D [--repos FILE] [--apply]`. It skips
+// repositories returning 404, printing each to stderr and listing it in the
+// summary's missing field.
 func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, stdout io.Writer) error {
 	reposPath, apply, err := forgeArgs(rest)
 	if err != nil {
@@ -578,6 +595,11 @@ func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, s
 	res, err := forgeFolder(ctx, dir, repos, source)
 	if err != nil {
 		return err
+	}
+	for _, repo := range res.Missing {
+		if _, err := fmt.Fprintf(commandStderr(ctx), "forge: %s: not found (404), skipped\n", repo); err != nil {
+			return fmt.Errorf("write stderr: %w", err)
+		}
 	}
 	return writeProposals(ctx, stdout, dir, res.Events, res, apply)
 }

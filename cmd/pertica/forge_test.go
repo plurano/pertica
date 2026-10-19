@@ -410,3 +410,180 @@ func TestForgeRefListAsLoaded(t *testing.T) {
 		t.Fatalf("refs %v", refs)
 	}
 }
+
+func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		val, _ := calls.LoadOrStore(repo, 0)
+		count, ok := val.(int)
+		if !ok {
+			t.Errorf("call count for %s is %T, want int", repo, val)
+			http.Error(w, "internal state error", http.StatusInternalServerError)
+			return
+		}
+		page := count + 1
+		calls.Store(repo, page)
+
+		switch repo {
+		case "owner/missing":
+			http.Error(w, "not found", http.StatusNotFound)
+		case "owner/multipage-404":
+			if page == 1 {
+				next := fmt.Sprintf("http://%s/repos/%s/issues?state=all&per_page=100&page=2", r.Host, repo)
+				w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
+				if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "open")}); err != nil {
+					t.Errorf("encode response: %v", err)
+				}
+				return
+			}
+			http.Error(w, "not found on page 2", http.StatusNotFound)
+		case "owner/ok":
+			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
+				t.Errorf("encode response: %v", err)
+			}
+		default:
+			http.Error(w, "unexpected", http.StatusInternalServerError)
+		}
+	}
+}
+
+func checkPage1NotFound(t *testing.T, source githubSource) {
+	t.Helper()
+	_, err := source.States(context.Background(), "owner/missing")
+	if err == nil || !errors.Is(err, errRepoNotFound) {
+		t.Fatalf("page 1 404: got %v, want errRepoNotFound", err)
+	}
+}
+
+func checkPage2NotFound(t *testing.T, source githubSource) {
+	t.Helper()
+	_, err := source.States(context.Background(), "owner/multipage-404")
+	if err == nil {
+		t.Fatal("page 2 404: want error, got nil")
+	}
+	if errors.Is(err, errRepoNotFound) {
+		t.Fatalf("page 2 404: must NOT wrap errRepoNotFound, got %v", err)
+	}
+	if !strings.Contains(err.Error(), "page 2: status 404") {
+		t.Fatalf("page 2 404: want 'page 2: status 404', got %v", err)
+	}
+}
+
+func checkPageOK(t *testing.T, source githubSource) {
+	t.Helper()
+	states, err := source.States(context.Background(), "owner/ok")
+	if err != nil {
+		t.Fatalf("200: want nil error, got %v", err)
+	}
+	if states[1] != issueDone {
+		t.Fatalf("200: got states %v, want issue 1 done", states)
+	}
+}
+
+func TestGitHubSource404Boundary(t *testing.T) {
+	var calls sync.Map
+	server := httptest.NewServer(boundaryHandler(t, &calls))
+	t.Cleanup(server.Close)
+
+	source := githubSource{base: server.URL, token: "test-token", client: server.Client(), maxPages: 10}
+	checkPage1NotFound(t, source)
+	checkPage2NotFound(t, source)
+	checkPageOK(t, source)
+}
+
+type fakeSourceMap struct {
+	states map[string]map[int]issueState
+	errs   map[string]error
+}
+
+func (f fakeSourceMap) States(_ context.Context, repo string) (map[int]issueState, error) {
+	if err, ok := f.errs[repo]; ok {
+		return nil, err
+	}
+	if s, ok := f.states[repo]; ok {
+		return s, nil
+	}
+	return nil, fmt.Errorf("status 404: %w", errRepoNotFound)
+}
+
+func missingFixture(t *testing.T) (string, repoMap) {
+	t.Helper()
+	nodes := []map[string]any{
+		forgeNode("A", "idea", "owner/ok#1", nil),
+		forgeNode("B", "idea", "owner/missing#10", nil),
+		forgeNode("C", "idea", "owner/missing#20", nil),
+	}
+	dir := t.TempDir()
+	data, err := json.Marshal(map[string]any{"id": "f", "title": "f", "groups": map[string]any{}, "nodes": nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(dir, dagName), data)
+	return dir, repoMap{Default: "owner/ok"}
+}
+
+func TestForgeMissingRepoSkipped(t *testing.T) {
+	dir, repos := missingFixture(t)
+	source := fakeSourceMap{
+		states: map[string]map[int]issueState{"owner/ok": {1: issueDone}},
+		errs:   map[string]error{"owner/missing": fmt.Errorf("status 404: %w", errRepoNotFound)},
+	}
+	res, err := forgeFolder(context.Background(), dir, repos, source)
+	if err != nil {
+		t.Fatalf("forgeFolder failed: %v", err)
+	}
+	if res.Done != 1 || len(res.Events) != 1 {
+		t.Fatalf("expected 1 done proposal for node A, got done=%d events=%v", res.Done, res.Events)
+	}
+	if !slices.Equal(res.Missing, []string{"owner/missing"}) {
+		t.Fatalf("missing: got %v, want ['owner/missing']", res.Missing)
+	}
+	if len(res.Unknown) != 0 {
+		t.Fatalf("references into missing repo must not appear in unknown: %v", res.Unknown)
+	}
+}
+
+func TestForgeMissingRepoNon404Fails(t *testing.T) {
+	dir, repos := missingFixture(t)
+	for _, badErr := range []error{fmt.Errorf("status 500"), errors.New("network timeout")} {
+		source := fakeSourceMap{
+			states: map[string]map[int]issueState{"owner/ok": {1: issueDone}},
+			errs:   map[string]error{"owner/missing": badErr},
+		}
+		if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), badErr.Error()) {
+			t.Fatalf("expected failure containing %q, got %v", badErr, err)
+		}
+	}
+}
+
+func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
+	dir, _ := missingFixture(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		if repo == "owner/missing" {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	t.Setenv("PERTICA_GITHUB_API", server.URL)
+	t.Setenv("GITHUB_TOKEN", "test-tok")
+	reposFile := filepath.Join(t.TempDir(), "repos.json")
+	mustWrite(t, reposFile, []byte(`{"default": "owner/ok"}`))
+
+	code, out, errOut := execOut("forge", "--dir", dir, "--repos", reposFile)
+	if code != 0 {
+		t.Fatalf("exit code: got %d, want 0; stderr: %q", code, errOut)
+	}
+	wantStderr := "forge: owner/missing: not found (404), skipped\n"
+	if errOut != wantStderr {
+		t.Fatalf("stderr: got %q, want %q", errOut, wantStderr)
+	}
+	if !strings.Contains(out, `"missing":["owner/missing"]`) {
+		t.Fatalf("output summary must contain missing list: %s", out)
+	}
+}

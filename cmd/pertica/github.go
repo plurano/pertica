@@ -69,8 +69,13 @@ func forgeToken(ctx context.Context) (string, error) {
 	return "", errNoToken
 }
 
+// errRepoNotFound marks a repository that does not exist on the forge (HTTP 404).
+var errRepoNotFound = errors.New("repository not found")
+
 // States lists every issue of repo with its state. More than maxPages pages,
-// a failed call or a page that does not decode fail the whole read.
+// a failed call or a page that does not decode fail the whole read. A 404 on
+// the first page returns errRepoNotFound wrapping the status; a 404 on a later
+// page remains a plain error.
 func (s githubSource) States(ctx context.Context, repo string) (map[int]issueState, error) {
 	states := make(map[int]issueState)
 	url := fmt.Sprintf("%s/repos/%s/issues?state=all&per_page=100", s.base, repo)
@@ -80,6 +85,9 @@ func (s githubSource) States(ctx context.Context, repo string) (map[int]issueSta
 		}
 		next, err := s.page(ctx, url, states)
 		if err != nil {
+			if page > 0 && errors.Is(err, errRepoNotFound) {
+				return nil, fmt.Errorf("page %d: status %d", page+1, http.StatusNotFound)
+			}
 			return nil, fmt.Errorf("page %d: %w", page+1, err)
 		}
 		url = next
@@ -87,6 +95,9 @@ func (s githubSource) States(ctx context.Context, repo string) (map[int]issueSta
 	return states, nil
 }
 
+// page fetches one page of issues from url, decodes them into states, and
+// returns the next page URL. A 404 status returns errRepoNotFound wrapping the
+// status; any other non-200 status returns a plain status error.
 func (s githubSource) page(ctx context.Context, url string, states map[int]issueState) (next string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, perCallTimeout)
 	defer cancel()
@@ -102,6 +113,9 @@ func (s githubSource) page(ctx context.Context, url string, states map[int]issue
 		return "", fmt.Errorf("request failed: %w", err)
 	}
 	defer func() { err = errors.Join(err, resp.Body.Close()) }()
+	if resp.StatusCode == http.StatusNotFound {
+		return "", fmt.Errorf("status %d: %w", resp.StatusCode, errRepoNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("status %d", resp.StatusCode)
 	}
