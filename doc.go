@@ -12,19 +12,21 @@
 //
 // The status of a node is computed, never written:
 //
-//	done     the state is done
+//	done     the state is done, or a declared done node closes it
 //	waiting  an open need (decision:, operator:, ...) remains, whatever the state and dependencies
 //	active   the state is in progress or done-partial ("partial" marks done-partial,
 //	         "ahead" lists dependencies not finished yet)
-//	blocked  a dependency is neither done nor done-partial
+//	blocked  a dependency is neither done, done-partial nor closed by a done node
 //	ready    dependencies finished, no open need
 //
 // The rules are named by [StatusRules]; a snapshot stored under other rules is
 // recomputed in full.
 //
-// A dependent reads nothing of a dependency but its finished bit (state done or
-// done-partial). The sparse pass follows dependents only where that bit flipped,
-// so every node is evaluated at most once per step.
+// A dependent reads nothing of a dependency but its finished bit (state done,
+// done-partial, or derived closed). Closes followers name their declared done
+// closers; reopening a closer restores their own status without follower events.
+// The sparse pass seeds changed closures and follows dependents where the
+// finished bit flipped, evaluating each node at most once per step.
 //
 // A batch is atomic: an event that is refused (unknown node, cycle, bad state,
 // a field the caller's check refuses) leaves the graph as it was before the batch.

@@ -6,12 +6,99 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/plurano/pertica"
 )
+
+func closesFolder(t *testing.T, state string) string {
+	t.Helper()
+	nodes := []map[string]any{
+		ledgerNode("A", "idea", nil, map[string]any{"repo": "example/x"}),
+		ledgerNode("R", state, nil, map[string]any{"repo": "example/x", "closes": []string{"F1", "F2", "F3"}}),
+		ledgerNode("F1", "idea", nil, map[string]any{"repo": "example/y", "needs": map[string]string{"external:x": "follow-up"}}),
+		ledgerNode("F2", "idea", nil, map[string]any{"repo": "example/y"}),
+		ledgerNode("F3", "idea", nil, map[string]any{"repo": "example/z", "rank_input": true}),
+	}
+	for _, n := range nodes {
+		delete(n, "answers")
+	}
+	data, err := json.Marshal(map[string]any{"nodes": nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, dagName), data)
+	mustWrite(t, filepath.Join(dir, eventsName), nil)
+	return dir
+}
+
+func TestRankClosesCascade(t *testing.T) {
+	dir := closesFolder(t, "idea")
+	check := unchangedFiles(t, dir)
+	r, err := rankFolder(context.Background(), dir, rankToday(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ranked := r.ranked(func(rn rankedNode) bool { return rn.node.ID == "A" || rn.node.ID == "R" })
+	if !slices.Equal(ranked, []string{"R", "A"}) || r.nodes["R"].reach != 3 || r.nodes["R"].score <= r.nodes["A"].score {
+		t.Fatalf("closes must rank R above equal A: %v, R=%+v, A=%+v", ranked, r.nodes["R"], r.nodes["A"])
+	}
+	check()
+}
+
+func TestRankSkipsClosedFollowers(t *testing.T) {
+	dir := closesFolder(t, "done")
+	check := unchangedFiles(t, dir)
+	r, err := rankFolder(context.Background(), dir, rankToday(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"F1", "F2", "F3"} {
+		checkRankedClosed(t, r.nodes[id])
+	}
+	var front, wait bytes.Buffer
+	if err := frontier(&front, r, 20); err != nil {
+		t.Fatal(err)
+	}
+	if err := waiting(&wait, r); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(front.String(), "F2") || !strings.Contains(front.String(), "(1 ready; showing 1)") {
+		t.Fatalf("closed followers in frontier: %s", front.String())
+	}
+	if wait.String() != "(0 nodes carry open needs)\n" {
+		t.Fatalf("closed followers in waiting: %s", wait.String())
+	}
+	check()
+}
+
+func checkRankedClosed(t *testing.T, rn rankedNode) {
+	t.Helper()
+	if !rn.done || rn.lifted || rn.status.Kind != pertica.Done || !slices.Equal(rn.status.ClosedBy, []string{"R"}) {
+		t.Fatalf("rank must treat %s as done: %+v", rn.node.ID, rn)
+	}
+}
+
+func TestRankClosesOpenCount(t *testing.T) {
+	g, err := pertica.New([]pertica.Node{
+		{ID: "R", State: pertica.StateDone, Fields: map[string]any{"closes": []string{"F"}}},
+		{ID: "F", State: pertica.StateDonePartial},
+		{ID: "A", State: pertica.StateIdea},
+	}, options())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := countOpen(g); got != 1 {
+		t.Fatalf("open count %d, want only A", got)
+	}
+}
 
 // testdata/rank holds two synthetic folders and the stdout of the reference's
 // dag_sparse.frontier (counts 20, 3, 0, 100) and dag_sparse.waiting on them,

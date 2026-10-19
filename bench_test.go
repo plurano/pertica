@@ -135,8 +135,9 @@ func fullStep(g *Graph, events []Event) (int, error) {
 			return 0, err
 		}
 	}
+	closedBy := g.closers()
 	for id, n := range g.nodes {
-		g.status[id] = evaluate(n, g.nodes)
+		g.status[id] = evaluate(n, g.nodes, closedBy)
 	}
 	return len(g.nodes), nil
 }

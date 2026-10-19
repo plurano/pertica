@@ -11,38 +11,47 @@ import (
 )
 
 // ScoreFunc ranks a node: a higher score comes first among nodes that are free
-// to go at the same time. reach is the number of open nodes the node unblocks
+// to go at the same time. reach is the number of open nodes it unblocks or closes
 // (see [Graph.Reach]). The node is a copy. A NaN score is refused.
 type ScoreFunc func(node Node, reach int) float64
 
-// ReachScore is the default score: the number of open nodes a node unblocks,
-// so blockers come first.
+// ReachScore is the default score: the number of open nodes a node unblocks or
+// closes, so blockers and nodes that replace follow-up work come first.
 func ReachScore(_ Node, reach int) float64 { return float64(reach) }
 
-// Reach returns, per node, the open nodes it unblocks directly or through other
-// open nodes, in natural order. A done node is neither counted nor passed
-// through: its dependency is already met.
+// Reach returns, per node, the open nodes it unblocks or closes, transitively,
+// in natural order. Declared or derived done followers are neither counted nor
+// passed through. Each follower counts once; the starting node never counts,
+// even when closes links form a cycle or name a dependency. Traversal visits
+// at most the number of graph nodes, without recursion.
 func (g *Graph) Reach() map[string][]string {
 	down := make(map[string][]string, len(g.nodes))
 	for id, n := range g.nodes {
-		if n.State == StateDone {
+		if g.status[id].Kind == Done {
 			continue
 		}
 		for i := 0; i < len(n.Deps); i++ {
 			down[n.Deps[i]] = append(down[n.Deps[i]], id)
 		}
 	}
+	for id, n := range g.nodes {
+		for _, follower := range refList(n, ClosesList) {
+			if st, ok := g.status[follower]; ok && st.Kind != Done {
+				down[id] = append(down[id], follower)
+			}
+		}
+	}
 	out := make(map[string][]string, len(g.nodes))
 	for id := range g.nodes {
-		out[id] = reachFrom(id, down, len(g.nodes)+g.edges)
+		out[id] = reachFrom(id, down, len(g.nodes))
 	}
 	return out
 }
 
 func reachFrom(start string, down map[string][]string, limit int) []string {
-	seen := make(map[string]struct{})
+	seen := map[string]struct{}{start: {}}
 	queue := []string{start}
-	for steps := 0; len(queue) > 0 && steps <= limit; steps++ {
+	for steps := 0; len(queue) > 0 && steps < limit; steps++ {
 		id := queue[0]
 		queue = queue[1:]
 		next := down[id]
@@ -53,6 +62,7 @@ func reachFrom(start string, down map[string][]string, limit int) []string {
 			}
 		}
 	}
+	delete(seen, start)
 	return slices.SortedFunc(func(yield func(string) bool) {
 		for id := range seen {
 			if !yield(id) {

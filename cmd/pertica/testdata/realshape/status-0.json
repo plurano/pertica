@@ -608,5 +608,5 @@
 "Q4": "done+",
 "Q5": "blocked:Q2"
 },
-"rules": "needs-first.v2"
+"rules": "needs-first.closes.v3"
 }
