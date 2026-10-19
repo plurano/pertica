@@ -35,7 +35,7 @@ var DefaultNeedKinds = []string{"decision:", "operator:", "external:"}
 var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList,
 	ConsumersPlannedList, ConsumersMeasuredList, AbsorbedList, ClosesList}
 
-// Ref lists with checked values. Status, score and frontier read none of them.
+// Ref lists with checked values. ClosesList also affects status and rank.
 const (
 	// HelpsList names the ref list of node ids that help a node: B.helps = [A]
 	// reads "A helps B". Unlike deps, a helps link never holds a node back. A ref
@@ -54,7 +54,9 @@ const (
 	AbsorbedList = "absorbed"
 	// ClosesList names the ref list of node ids closed by a node: R.closes = [F]
 	// reads "when R is done, F's work is done". A ref event may add only existing
-	// nodes other than the node itself.
+	// nodes other than the node itself, including dependencies. Open followers
+	// and their reach contribute to R's rank. A declared done R derives a done
+	// status for F, naming R in ClosedBy; reopening R removes that closure.
 	ClosesList = "closes"
 )
 
@@ -88,8 +90,9 @@ func New(nodes []Node, opts Options) (*Graph, error) {
 	if err != nil {
 		return nil, err
 	}
+	closedBy := g.closers()
 	for id, n := range g.nodes {
-		g.status[id] = evaluate(n, g.nodes)
+		g.status[id] = evaluate(n, g.nodes, closedBy)
 	}
 	return g, nil
 }
@@ -113,7 +116,7 @@ func Resume(nodes []Node, snapshot map[string]Status, opts Options) (*Graph, err
 		if err := st.validate(); err != nil {
 			return nil, fmt.Errorf("%s: %w", id, err)
 		}
-		g.status[id] = Status{Kind: st.Kind, Open: slices.Clone(st.Open), Finished: st.Finished, Partial: st.Partial}
+		g.status[id] = st.clone()
 	}
 	return g, nil
 }
@@ -251,19 +254,20 @@ func (g *Graph) validNeed(need string) bool {
 	return false
 }
 
-// Status returns the status of one node.
+// Status returns a copy of one node's derived status. A follower of a declared
+// done closer is Done and Finished, with sorted ClosedBy provenance. Open and
+// done-partial closers have no effect; no event or declared state is changed.
 func (g *Graph) Status(id string) (Status, bool) {
 	st, ok := g.status[id]
-	st.Open = slices.Clone(st.Open)
-	return st, ok
+	return st.clone(), ok
 }
 
-// Snapshot returns a copy of every node's status, to persist and to pass to [Resume].
+// Snapshot copies every derived status, including ClosedBy, for persistence
+// and [Resume]. Neither node states nor events are changed by derived closure.
 func (g *Graph) Snapshot() map[string]Status {
 	out := make(map[string]Status, len(g.status))
 	for id, st := range g.status {
-		st.Open = slices.Clone(st.Open)
-		out[id] = st
+		out[id] = st.clone()
 	}
 	return out
 }

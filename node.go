@@ -61,7 +61,8 @@ func (s State) Valid() bool {
 	return false
 }
 
-// Finished reports whether s satisfies a dependency: done or done-partial.
+// Finished reports whether the declared state s satisfies a dependency: done
+// or done-partial. Graph.Status also derives completion from done closers.
 func (s State) Finished() bool {
 	return s == StateDone || s == StateDonePartial
 }

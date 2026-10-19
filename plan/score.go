@@ -20,8 +20,8 @@ import (
 
 // Score is program_dag.score: (gain + log2(1 + reach) + reuse + urgency + risk)
 // / cost, rounded to two decimals as Python's round does. reach is the number
-// of open nodes the node unblocks; today is the date the deadline term counts
-// from.
+// of open nodes the node unblocks or closes (Graph.Reach); today is the date
+// the deadline term counts from.
 func Score(fields map[string]any, reach int, today time.Time) (float64, error) {
 	return ScoreLifted(fields, reach, today, false, 0)
 }

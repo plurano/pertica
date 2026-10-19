@@ -39,9 +39,9 @@ never written:
 
 | Status | When |
 | :--- | :--- |
-| `done` | the state is done |
+| `done` | the state is done, or a declared done node closes it |
 | `active` | the state is in progress; `active ahead:X` while dependency X is not finished |
-| `blocked:X` | dependency X is neither done nor done-partial |
+| `blocked:X` | dependency X is neither done, done-partial nor closed by a done node |
 | `waiting:decision:x` | dependencies finished, but a need is still open |
 | `ready` | dependencies finished, no open need |
 
@@ -49,6 +49,16 @@ Events change the graph: `state`, `need+`, `need-`, `add`, `edge`, `set`, `note`
 `Graph.Step` folds a batch of events in, then re-evaluates the touched nodes and follows dependents
 only where a node's finished bit flipped. Each step reports the status changes and how many nodes
 it evaluated.
+
+`R.closes = [F]` makes F's work complete while R's declared state is `done`.
+`Graph.Status` reports F as `Done`, `Finished`, with `ClosedBy: [R]`; reopening R
+restores F's own status. Open and `done-partial` closers have no effect, and an
+independently done follower stays done. This changes no follower state and appends
+no event. Multiple closers appear once each in natural order; derived completion
+does not activate a follower's own closes list, so cycles cannot sustain closure.
+While F is open, `Graph.Reach` counts F and what F reaches toward R's rank,
+deduplicating shared paths and excluding the starting node. See
+[`closes_test.go`](closes_test.go) for the completion, reopening and cycle cases.
 
 - **Proved each time.** Unless `Options.SkipVerify` is set, every step also runs the full pass. When
   the two differ, the step returns `ErrMismatch`. This catches a stale or corrupted snapshot.
@@ -171,13 +181,16 @@ The folder holds three files:
   otherwise recompute statuses:
 
   - for every node, in file order: `id`, the `status` text, `kind`, the `finished` bit, `open` (the
-    dependencies or needs the status names) and `reach`;
+    dependencies or needs the status names), `reach`, and `closed_by` when a done
+    closer finishes the node;
   - `totals` by kind;
   - `applied` and `pending` events.
 
   The statuses are a full pass over `program-dag.json`, so pending events are not in them. `reach`
-  is the number of open nodes that depend on the node, directly or through other open nodes, as the
-  plan score reads it. Done nodes are neither counted nor passed through.
+  counts the open nodes the node unblocks or closes, directly or through other open
+  nodes, as the plan score reads it. Declared and derived done followers are neither
+  counted nor passed through. Derived status text preserves provenance, for example
+  `done closed by:R+`; snapshots under earlier `StatusRules` recompute in full.
 
   ```json
   {"id": "C", "status": "blocked:B", "kind": "blocked", "finished": false, "open": ["B"], "reach": 0}

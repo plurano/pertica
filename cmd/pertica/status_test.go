@@ -4,7 +4,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -42,6 +44,67 @@ func statusOut(t *testing.T, dir string) statusDoc {
 		t.Fatalf("decode %q: %v", out, err)
 	}
 	return doc
+}
+
+func TestStatusClosesCascade(t *testing.T) {
+	for _, state := range []string{"idea", "done-partial", "done"} {
+		dir := closesFolder(t, state)
+		check := unchangedFiles(t, dir)
+		doc := statusOut(t, dir)
+		for _, n := range doc.Nodes[2:] {
+			checkFollowerClosed(t, n, state == "done")
+			checkNodeFields(t, n)
+		}
+		wantReach := 3
+		if state == "done" {
+			wantReach = 0
+		}
+		if doc.Nodes[1].Reach != wantReach {
+			t.Fatalf("R %s reach %d, want %d", state, doc.Nodes[1].Reach, wantReach)
+		}
+		check()
+	}
+}
+
+func checkFollowerClosed(t *testing.T, n nodeStatus, closed bool) {
+	t.Helper()
+	if !closed {
+		if n.Finished || len(n.ClosedBy) != 0 {
+			t.Fatalf("open or partial R must not close %s: %+v", n.ID, n)
+		}
+		return
+	}
+	if n.Kind != "done" || !n.Finished || !slices.Equal(n.ClosedBy, []string{"R"}) {
+		t.Fatalf("closed follower %s: %+v", n.ID, n)
+	}
+}
+
+func TestRunClosesCascade(t *testing.T) {
+	dir := closesFolder(t, "idea")
+	log := ""
+	for _, state := range []string{"done", "idea"} {
+		line := fmt.Sprintf("{\"k\":\"state\",\"node\":\"R\",\"state\":%q}\n", state)
+		log += line
+		appendFile(t, filepath.Join(dir, eventsName), []byte(line))
+		if code, _, errOut := execOut("run", "--dir", dir); code != 0 {
+			t.Fatalf("run with R %s: %s", state, errOut)
+		}
+		if got := string(mustRead(t, filepath.Join(dir, eventsName))); got != log {
+			t.Fatalf("derived closure wrote follower events: %s", got)
+		}
+		f, err := loadFolder(context.Background(), dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.nodes[2].State != pertica.StateIdea {
+			t.Fatalf("closure wrote follower state: %s", f.nodes[2].State)
+		}
+		st := f.status["F2"]
+		if st.Finished != (state == "done") {
+			t.Fatalf("stored status failed to derive or reopen F2: %+v", st)
+		}
+		checkFollowerClosed(t, statusOut(t, dir).Nodes[3], state == "done")
+	}
 }
 
 // statusCase copies one status fixture's graph into a fresh folder.
@@ -103,6 +166,9 @@ func checkNodeFields(t *testing.T, n nodeStatus) {
 	}
 	if n.Kind != st.Kind.String() || n.Finished != st.Finished || !slices.Equal(n.Open, append([]string{}, st.Open...)) {
 		t.Fatalf("%s: fields %q %v %v disagree with %q", n.ID, n.Kind, n.Finished, n.Open, n.Status)
+	}
+	if !slices.Equal(n.ClosedBy, st.ClosedBy) {
+		t.Fatalf("%s: closed_by %v disagrees with %q", n.ID, n.ClosedBy, n.Status)
 	}
 	if n.Open == nil {
 		t.Fatalf("%s: open must be a list, never null", n.ID)

@@ -32,14 +32,15 @@ type nodeStatus struct {
 	Status string `json:"status"`
 	// Kind is ready, blocked, waiting, active or done.
 	Kind string `json:"kind"`
-	// Finished is the node's own finished bit (state done or done-partial).
+	// Finished satisfies dependents, including closure by a declared done node.
 	Finished bool `json:"finished"`
+	// ClosedBy lists declared done closers in natural order, when derived closed.
+	ClosedBy []string `json:"closed_by,omitempty"`
 	// Open lists what the status names: the unfinished dependencies of a blocked
 	// or active node, the open needs of a waiting node; empty otherwise.
 	Open []string `json:"open"`
-	// Reach counts the open nodes that depend on this one, directly or through
-	// other open nodes; done nodes are neither counted nor passed through (the
-	// reach the plan score reads, program_dag.reach).
+	// Reach counts open nodes this one unblocks or closes, transitively. Declared
+	// and derived done followers are neither counted nor passed through.
 	Reach int `json:"reach"`
 }
 
@@ -76,7 +77,7 @@ func statusLocked(ctx context.Context, dir string) (statusDoc, error) {
 			open = []string{}
 		}
 		doc.Nodes = append(doc.Nodes, nodeStatus{ID: id, Status: st.String(), Kind: st.Kind.String(),
-			Finished: st.Finished, Open: open, Reach: len(reach[id])})
+			Finished: st.Finished, ClosedBy: st.ClosedBy, Open: open, Reach: len(reach[id])})
 	}
 	return doc, ctx.Err()
 }

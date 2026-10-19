@@ -49,7 +49,7 @@ func rankFolder(ctx context.Context, dir string, today time.Time) (ranking, erro
 	reach := g.Reach()
 	r := ranking{ids: f.order(nil), nodes: make(map[string]rankedNode, g.Len())}
 	own := make(map[string]int, g.Len())
-	openCount := countOpen(g.Nodes())
+	openCount := countOpen(g)
 	for _, n := range g.Nodes() {
 		rn, err := scoreNode(g, n, len(reach[n.ID]), today, openCount)
 		if err != nil {
@@ -61,11 +61,12 @@ func rankFolder(ctx context.Context, dir string, today time.Time) (ranking, erro
 	return r, ctx.Err()
 }
 
-// countOpen is the number of nodes not done: the consumers of a graph-truth lift.
-func countOpen(nodes []pertica.Node) int {
+// countOpen counts nodes with open work in derived status, including partial
+// remainders but excluding closes followers: the consumers of a graph-truth lift.
+func countOpen(g *pertica.Graph) int {
 	open := 0
-	for _, n := range nodes {
-		if n.State != pertica.StateDone {
+	for _, st := range g.Snapshot() {
+		if st.Kind != pertica.Done {
 			open++
 		}
 	}
@@ -74,7 +75,8 @@ func countOpen(nodes []pertica.Node) int {
 
 // inheritTiers gives each node the best tier among the open nodes it unblocks, and a
 // lifted graph-truth node the best tier of every open node, which all consume it;
-// a parked node neither lends nor takes a tier.
+// closes followers lend tiers through reach while open; derived done followers
+// are excluded. A parked node neither lends nor takes a tier.
 func inheritTiers(nodes map[string]rankedNode, own map[string]int, reach map[string][]string) {
 	best := bestOpenTier(nodes)
 	for id, rn := range nodes {
@@ -90,17 +92,19 @@ func inheritTiers(nodes map[string]rankedNode, own map[string]int, reach map[str
 	}
 }
 
+// scoreNode scores derived open work, including closes reach. A derived done
+// follower receives the same done treatment as a declared done node.
 func scoreNode(g *pertica.Graph, n pertica.Node, reach int, today time.Time, openCount int) (rankedNode, error) {
 	tier, err := plan.Tier(n.Fields)
 	if err != nil {
 		return rankedNode{}, err
 	}
-	done := n.State == pertica.StateDone
+	st, _ := g.Status(n.ID)
+	done := st.Kind == pertica.Done
 	score, err := plan.ScoreLifted(n.Fields, reach, today, done, openCount)
 	if err != nil {
 		return rankedNode{}, err
 	}
-	st, _ := g.Status(n.ID)
 	lifted := plan.RankLift(n.Fields, done, openCount) > 0
 	return rankedNode{node: n, status: st, tier: tier, score: score, reach: reach, lifted: lifted, done: done}, nil
 }
@@ -189,7 +193,7 @@ func frontier(out io.Writer, r ranking, top int) error {
 // order and their needs sorted, the way dag_sparse.py waiting does.
 func waiting(out io.Writer, r ranking) error {
 	rows := r.ranked(func(rn rankedNode) bool {
-		return len(rn.node.Needs) > 0 && rn.node.State != pertica.StateDone
+		return len(rn.node.Needs) > 0 && !rn.done
 	})
 	var lines []string
 	for _, id := range rows {

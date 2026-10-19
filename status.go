@@ -37,21 +37,26 @@ type Status struct {
 	// Open lists, sorted, the unfinished dependencies of a blocked or active node,
 	// or the open needs of a waiting node.
 	Open []string
-	// Finished is the node's own finished bit (state done or done-partial), the
-	// only thing its dependents read.
+	// Finished satisfies dependents: state done or done-partial, or closed by
+	// a declared done node. A done-partial node can still have open remainder work.
 	Finished bool
 	// Partial marks an active node whose state is done-partial: a remainder is open.
 	Partial bool
+	// ClosedBy names declared done nodes whose closes lists finish this node,
+	// in natural order, unique and bounded by MaxNodes. An independently done
+	// node has no closure provenance. Derived closure never makes a node a closer.
+	ClosedBy []string
 }
 
 // StatusRules names the rules [evaluate] applies. A stored snapshot made under other
 // rules is recomputed in full, never resumed: a rule change reaches nodes no event
-// touches (2026-10-13, needs first and done-partial as active work).
-const StatusRules = "needs-first.v2"
+// touches (needs first, done-partial as active work, derived closes completion).
+const StatusRules = "needs-first.closes.v3"
 
 // String returns the text form the reference evaluator stores: "ready",
 // "blocked:A,B", "waiting:decision:x", "active", "active ahead:C", "done", with a
-// trailing "+" when the node is finished.
+// trailing "+" when the node is finished. Derived closure is represented as
+// "done closed by:R1,R2+", preserving provenance in stored snapshots.
 func (s Status) String() string {
 	var b strings.Builder
 	b.WriteString(s.Kind.String())
@@ -65,6 +70,10 @@ func (s Status) String() string {
 		b.WriteByte(':')
 		b.WriteString(strings.Join(s.Open, ","))
 	}
+	if len(s.ClosedBy) > 0 {
+		b.WriteString(" closed by:")
+		b.WriteString(strings.Join(s.ClosedBy, ","))
+	}
 	if s.Finished {
 		b.WriteByte('+')
 	}
@@ -73,7 +82,14 @@ func (s Status) String() string {
 
 // Equal reports whether two statuses are the same.
 func (s Status) Equal(o Status) bool {
-	return s.Kind == o.Kind && s.Finished == o.Finished && s.Partial == o.Partial && slices.Equal(s.Open, o.Open)
+	return s.Kind == o.Kind && s.Finished == o.Finished && s.Partial == o.Partial &&
+		slices.Equal(s.Open, o.Open) && slices.Equal(s.ClosedBy, o.ClosedBy)
+}
+
+func (s Status) clone() Status {
+	s.Open = slices.Clone(s.Open)
+	s.ClosedBy = slices.Clone(s.ClosedBy)
+	return s
 }
 
 // MarshalText returns the text form of [Status.String].
@@ -99,6 +115,9 @@ func ParseStatus(text string) (Status, error) {
 	var s Status
 	body, finished := strings.CutSuffix(text, "+")
 	s.Finished = finished
+	if closers, ok := strings.CutPrefix(body, "done closed by:"); ok {
+		body, s.ClosedBy = "done", strings.Split(closers, ",")
+	}
 	head, list, hasList := strings.Cut(body, ":")
 	head, s.Partial = cutPartial(head)
 	kind, ok := kindOfHead(head, hasList)
@@ -162,14 +181,32 @@ func (s Status) validate() error {
 	return validateOpen(s.Open)
 }
 
-// validateFinished refuses a partial mark outside a finished active node and a done node
-// without its finished bit.
+// validateFinished checks finished/partial consistency and closure provenance:
+// only Done carries a bounded, sorted, unique list of valid closer IDs.
 func (s Status) validateFinished() error {
 	if s.Partial && (s.Kind != Active || !s.Finished) {
 		return fmt.Errorf("%w: partial outside a finished active node", ErrInvalidSnapshot)
 	}
 	if s.Kind == Done && !s.Finished {
 		return fmt.Errorf("%w: done without its finished bit", ErrInvalidSnapshot)
+	}
+	return s.validateClosedBy()
+}
+
+func (s Status) validateClosedBy() error {
+	if len(s.ClosedBy) == 0 {
+		return nil
+	}
+	if s.Kind != Done || len(s.ClosedBy) > MaxNodes {
+		return fmt.Errorf("%w: closure outside done or over %d closers", ErrInvalidSnapshot, MaxNodes)
+	}
+	for i := 0; i < len(s.ClosedBy); i++ {
+		if !validID(s.ClosedBy[i]) {
+			return fmt.Errorf("%w: bad closer ID %q", ErrInvalidSnapshot, s.ClosedBy[i])
+		}
+		if i > 0 && natCompare(s.ClosedBy[i-1], s.ClosedBy[i]) >= 0 {
+			return fmt.Errorf("%w: closer IDs must be sorted and unique", ErrInvalidSnapshot)
+		}
 	}
 	return nil
 }
@@ -184,14 +221,17 @@ func validateOpen(open []string) error {
 }
 
 // evaluate computes the status of n from its own attributes and the finished
-// bits of its dependencies.
-func evaluate(n *Node, nodes map[string]*Node) Status {
+// bits of its dependencies, including direct closure by declared done nodes.
+func evaluate(n *Node, nodes map[string]*Node, closedBy map[string][]string) Status {
 	st := Status{Finished: n.State.Finished()}
 	if n.State == StateDone {
 		st.Kind = Done
 		return st
 	}
-	open := openDeps(n, nodes)
+	if len(closedBy[n.ID]) > 0 {
+		return Status{Kind: Done, Finished: true, ClosedBy: closedBy[n.ID]}
+	}
+	open := openDeps(n, nodes, closedBy)
 	switch {
 	case len(n.Needs) > 0:
 		st.Kind, st.Open = Waiting, sortedKeys(n.Needs)
@@ -205,15 +245,36 @@ func evaluate(n *Node, nodes map[string]*Node) Status {
 	return st
 }
 
-func openDeps(n *Node, nodes map[string]*Node) []string {
+func openDeps(n *Node, nodes map[string]*Node, closedBy map[string][]string) []string {
 	var open []string
 	for i := 0; i < len(n.Deps); i++ {
-		if !nodes[n.Deps[i]].State.Finished() {
+		if !nodes[n.Deps[i]].State.Finished() && len(closedBy[n.Deps[i]]) == 0 {
 			open = append(open, n.Deps[i])
 		}
 	}
 	slices.Sort(open)
 	return open
+}
+
+// closers derives direct closure in one bounded pass over declared done nodes
+// and their normalized ref sets. Derived done nodes never propagate closure,
+// so cycles cannot sustain themselves when a declared closer reopens.
+func (g *Graph) closers() map[string][]string {
+	closedBy := make(map[string][]string)
+	for id, n := range g.nodes {
+		if n.State != StateDone {
+			continue
+		}
+		for _, follower := range refList(n, ClosesList) {
+			if target, ok := g.nodes[follower]; ok && target.State != StateDone {
+				closedBy[follower] = append(closedBy[follower], id)
+			}
+		}
+	}
+	for _, ids := range closedBy {
+		slices.SortFunc(ids, natCompare)
+	}
+	return closedBy
 }
 
 func sortedKeys[V any](m map[string]V) []string {

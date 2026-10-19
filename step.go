@@ -29,7 +29,9 @@ type Result struct {
 
 // Step folds events into the graph as one batch and re-evaluates only the nodes
 // the change can reach: the nodes the events touched, and the dependents of every
-// node whose finished bit flipped. Unless [Options.SkipVerify] is set, a full
+// node whose finished bit flipped, including derived closes followers. Closure
+// changes produce status transitions without writing follower events or states.
+// Unless [Options.SkipVerify] is set, a full
 // pass checks the sparse result and a difference refuses the batch with
 // [ErrMismatch]. A refused batch leaves the graph and its statuses unchanged.
 func (g *Graph) Step(events ...Event) (Result, error) {
@@ -54,11 +56,17 @@ func (g *Graph) Step(events ...Event) (Result, error) {
 	return Result{Changes: g.commit(delta), Evaluated: len(delta), Total: len(g.nodes)}, nil
 }
 
-// sparse re-evaluates the touched nodes and follows dependents only where the
-// finished bit flipped against the stored status. Every node is evaluated at
-// most once, so the queue sees at most len(touched) + edges entries.
+// sparse seeds touched nodes and changed closure provenance, then follows
+// dependents only where the finished bit flipped against the stored status.
+// Every node is evaluated at most once; the queue is bounded by seeds + edges.
 func (g *Graph) sparse(touched map[string]struct{}) (map[string]Status, error) {
 	delta := make(map[string]Status, len(touched))
+	closedBy := g.closers()
+	for id, before := range g.status {
+		if !slices.Equal(before.ClosedBy, closedBy[id]) {
+			touched[id] = struct{}{}
+		}
+	}
 	queue := sortedKeys(touched)
 	limit := len(touched) + g.edges
 	for steps := 0; len(queue) > 0; steps++ {
@@ -70,7 +78,7 @@ func (g *Graph) sparse(touched map[string]struct{}) (map[string]Status, error) {
 		if _, done := delta[id]; done {
 			continue
 		}
-		now := evaluate(g.nodes[id], g.nodes)
+		now := evaluate(g.nodes[id], g.nodes, closedBy)
 		delta[id] = now
 		if before, had := g.status[id]; !had || before.Finished != now.Finished {
 			queue = append(queue, sortedKeys(g.users[id])...)
@@ -82,12 +90,13 @@ func (g *Graph) sparse(touched map[string]struct{}) (map[string]Status, error) {
 // verify compares the sparse result with a full pass over every node.
 func (g *Graph) verify(delta map[string]Status) error {
 	var wrong []string
+	closedBy := g.closers()
 	for id, n := range g.nodes {
 		want, ok := delta[id]
 		if !ok {
 			want = g.status[id]
 		}
-		if !evaluate(n, g.nodes).Equal(want) {
+		if !evaluate(n, g.nodes, closedBy).Equal(want) {
 			wrong = append(wrong, id)
 		}
 	}
@@ -103,7 +112,7 @@ func (g *Graph) commit(delta map[string]Status) []Change {
 	for id, now := range delta {
 		before, had := g.status[id]
 		if !had || !before.Equal(now) {
-			changes = append(changes, Change{ID: id, From: before, To: now, Added: !had})
+			changes = append(changes, Change{ID: id, From: before.clone(), To: now.clone(), Added: !had})
 		}
 		g.status[id] = now
 	}
