@@ -4,8 +4,12 @@
 package plan
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 	"testing"
+
+	"github.com/plurano/pertica"
 )
 
 func full(extra map[string]any) map[string]any {
@@ -34,6 +38,9 @@ func TestCheckAccepts(t *testing.T) {
 		"reuse review unmeasured": full(map[string]any{"reuse": map[string]any{"verdict": "review", "candidate": "lexopt"}}),
 		"clones at hash cap": full(map[string]any{"clones": map[string]any{"groups": int64(1), "copies": int64(1),
 			"hashes": hashes(MaxCloneHashes)}}),
+		"repo on add":            full(map[string]any{"repo": "lusoris/k8s"}),
+		"repo 100 char boundary": full(map[string]any{"repo": strings.Repeat("a", 100) + "/" + strings.Repeat("b", 100)}),
+		"repo punctuation":       full(map[string]any{"repo": "a.b_c-d/e.f_g-h"}),
 	}
 	for name, fields := range cases {
 		if err := Check(true, fields); err != nil {
@@ -42,6 +49,11 @@ func TestCheckAccepts(t *testing.T) {
 	}
 	if err := Check(false, map[string]any{"next": "x"}); err != nil {
 		t.Errorf("set of one field: %v", err)
+	}
+	for _, repo := range []string{"lusoris/k8s", "cordanaLLM/praetor"} {
+		if err := Check(false, map[string]any{"repo": repo}); err != nil {
+			t.Errorf("set repo %q: %v", repo, err)
+		}
 	}
 }
 
@@ -81,6 +93,14 @@ func TestCheckRefuses(t *testing.T) {
 		"reuse negative loc":     {"reuse": map[string]any{"verdict": "adopt", "candidate": "x", "loc_replaced": int64(-1)}},
 		"reuse consumers text":   {"reuse": map[string]any{"verdict": "adopt", "candidate": "x", "consumers": "3"}},
 		"clones over hash cap":   {"clones": map[string]any{"groups": int64(1), "copies": int64(1), "hashes": hashes(MaxCloneHashes + 1)}},
+		"repo no slash":          {"repo": "k8s"},
+		"repo two slashes":       {"repo": "a/b/c"},
+		"repo with space":        {"repo": "own er/x"},
+		"repo empty name":        {"repo": "x/"},
+		"repo empty owner":       {"repo": "/x"},
+		"repo as number":         {"repo": 42},
+		"repo owner 101 chars":   {"repo": strings.Repeat("a", 101) + "/x"},
+		"repo name 101 chars":    {"repo": "x/" + strings.Repeat("b", 101)},
 	}
 	for name, fields := range cases {
 		if err := Check(false, fields); err == nil {
@@ -89,6 +109,51 @@ func TestCheckRefuses(t *testing.T) {
 	}
 	if err := Check(true, map[string]any{"group": "g"}); err == nil {
 		t.Error("add without the required fields was accepted")
+	}
+}
+
+// TestRepoThroughGraph checks that a set event with a valid repo is applied
+// and one with an invalid repo is refused as an invalid event, when wired
+// with plan.Settable and plan.Check as cmd/pertica/folder.go does.
+func TestRepoThroughGraph(t *testing.T) {
+	opts := pertica.Options{
+		Settable: Settable,
+		CheckFields: func(kind pertica.EventKind, fields map[string]any) error {
+			return Check(kind == pertica.EventAdd, fields)
+		},
+	}
+	node := pertica.Node{
+		ID:     "A",
+		State:  pertica.StateIdea,
+		Fields: full(nil),
+	}
+	g, err := pertica.New([]pertica.Node{node}, opts)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	for _, repo := range []string{"lusoris/k8s", "cordanaLLM/praetor"} {
+		ev := pertica.Event{
+			Kind:   pertica.EventSet,
+			Node:   "A",
+			Fields: map[string]any{"repo": repo},
+		}
+		if _, err := g.Step(ev); err != nil {
+			t.Fatalf("set repo %q: %v", repo, err)
+		}
+		if got := g.Nodes()[0].Fields["repo"]; got != repo {
+			t.Fatalf("repo field after set: got %v, want %q", got, repo)
+		}
+	}
+
+	invalidEv := pertica.Event{
+		Kind:   pertica.EventSet,
+		Node:   "A",
+		Fields: map[string]any{"repo": "k8s"},
+	}
+	_, err = g.Step(invalidEv)
+	if !errors.Is(err, pertica.ErrInvalidEvent) {
+		t.Fatalf("set invalid repo: got %v, want %v", err, pertica.ErrInvalidEvent)
 	}
 }
 

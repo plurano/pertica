@@ -26,7 +26,7 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
 	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
-	"maturity", "clones", "reuse"}
+	"maturity", "clones", "reuse", "repo"}
 
 // ReuseVerdicts are the reuse-survey decisions a reuse field may carry: adopt a
 // maintained package, extend one the fleet owns, or review the fit first.
@@ -130,7 +130,7 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkScales(fields); err != nil {
 		return err
 	}
-	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones, checkReuse} {
+	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones, checkReuse, checkRepo} {
 		if err := check(fields); err != nil {
 			return err
 		}
@@ -206,6 +206,48 @@ func checkReuseCounts(object map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// checkRepo refuses a repo value that is not a string of the form owner/name
+// with each side 1 to 100 characters from an allow-list: A-Z, a-z, 0-9, ., _, -.
+func checkRepo(fields map[string]any) error {
+	value, ok := fields["repo"]
+	if !ok || value == nil {
+		return nil
+	}
+	text, isText := value.(string)
+	if !isText || !validRepo(text) {
+		return fmt.Errorf("repo must be owner/name, got %v", value)
+	}
+	return nil
+}
+
+// validRepo checks if a string is of the form owner/name with each side
+// 1 to 100 characters from A-Z, a-z, 0-9, ., _, -.
+func validRepo(text string) bool {
+	slash := strings.IndexByte(text, '/')
+	if slash < 0 || slash != strings.LastIndexByte(text, '/') {
+		return false
+	}
+	return validRepoPart(text[:slash]) && validRepoPart(text[slash+1:])
+}
+
+// validRepoPart checks that a part is 1 to 100 characters from the allow-list.
+func validRepoPart(part string) bool {
+	if len(part) < 1 || len(part) > 100 {
+		return false
+	}
+	for i := 0; i < len(part); i++ {
+		if !isRepoChar(part[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// isRepoChar reports whether c is an allowed character: A-Z, a-z, 0-9, ., _, -.
+func isRepoChar(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-'
 }
 
 // checkCloneHashes refuses a hashes value that is not a list of texts or that lists
