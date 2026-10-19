@@ -153,3 +153,50 @@ jobs:
         if: github.event.pull_request.draft != true
         run: semgrep scan --config .config/semgrep/hiss.yml --error --metrics=off --disable-version-check .
 
+  trivy:
+    name: Trivy
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Stop on a draft pull request
+        if: github.event.pull_request.draft == true
+        shell: bash
+        env:
+          TITLE: Gate not run on a draft
+          MESSAGE: >-
+            The gate did not run because the pull request is a draft.
+            It runs when the pull request is marked ready for review.
+        run: |
+          echo "::error title=$TITLE::$MESSAGE"
+          echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      # yamllint disable-line rule:line-length
+      - name: Check out
+        if: github.event.pull_request.draft != true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pinned Trivy release archive held to its published SHA-256 digest.
+      # yamllint disable rule:line-length
+      - name: Install the pinned trivy
+        if: github.event.pull_request.draft != true
+        env:
+          TRIVY_VERSION: "v0.76.0"
+          TRIVY_SHA256: "e24b1c51293c1b15e4ba8d45bbc7891ba053f90278ec2698f3562c993e145fe7"
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/trivy.tar.gz"
+          url="https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}/trivy_${TRIVY_VERSION#v}_Linux-64bit.tar.gz"
+          curl -fsSL --max-time 120 "$url" -o "$archive"
+          printf '%s  %s\n' "$TRIVY_SHA256" "$archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" --version
+
+      # Scan Go module dependencies for vulnerabilities.
+      - name: Run trivy
+        if: github.event.pull_request.draft != true
+        run: >-
+          "$RUNNER_TEMP/trivy" fs --scanners vuln
+          --severity HIGH,CRITICAL --exit-code 1 .
+      # yamllint enable rule:line-length
