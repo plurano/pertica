@@ -6,6 +6,11 @@
   "extends": [
     "github>plurano/horistes"
   ],
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/^tools/semgrep/requirements\\.txt$/"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -56,6 +61,29 @@
         ".github/workflows/reuse.yml"
       ],
       "enabled": false
+    },
+    {
+      "description": "The semgrep lock moves only by re-running the uv pip compile command in its header (pip-compile manager); bumping one pin of it alone breaks the bounds of the others",
+      "matchManagers": [
+        "pip_requirements"
+      ],
+      "matchFileNames": [
+        "tools/semgrep/requirements.txt"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Python 3.14 is the newest Python version semgrep 1.181.0 lists and the lock in tools/semgrep/requirements.txt is compiled for one Python version; raise allowedVersions when semgrep lists a newer Python, together with a relock",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/security.yml"
+      ],
+      "matchDepNames": [
+        "python"
+      ],
+      "allowedVersions": "<=3.14"
     }
   ]
 }
