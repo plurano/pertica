@@ -372,11 +372,12 @@ func (g *Graph) checkRefEvent(ev Event) error {
 var repoPattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9_.-]{1,100}$`)
 
 // checkValues refuses added ids the checked ref lists do not allow. A helps,
-// consumers_planned or absorbed id must be another existing node; a helps id must not be a
-// dependency, which already holds the node back where a helps link never does.
-// A consumers_measured value must be owner/repo. Drops are not checked.
+// consumers_planned, absorbed or closes id must be another existing node; a
+// helps id must not be a dependency, which already holds the node back where a
+// helps link never does. A consumers_measured value must be owner/repo. Drops
+// are not checked.
 func (g *Graph) checkValues(ev Event) error {
-	for _, name := range []string{HelpsList, ConsumersPlannedList, AbsorbedList} {
+	for _, name := range []string{HelpsList, ConsumersPlannedList, AbsorbedList, ClosesList} {
 		if err := g.checkNodeIDs(ev, name); err != nil {
 			return err
 		}
@@ -392,8 +393,9 @@ func (g *Graph) checkValues(ev Event) error {
 	return nil
 }
 
-// checkNodeIDs refuses an id added to the list name that is no node or the node
-// itself, and for helps also one of the node's dependencies.
+// checkNodeIDs refuses an id added to the list name (helps, consumers_planned,
+// absorbed, closes) that is no node or the node itself, and for helps also one
+// of the node's dependencies.
 func (g *Graph) checkNodeIDs(ev Event, name string) error {
 	if !slices.Contains(g.opts.RefLists, name) {
 		return nil
