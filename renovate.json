@@ -47,6 +47,42 @@
       ],
       "depNameTemplate": "zizmorcore/zizmor",
       "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "The trivy release and checksum in the security scan workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/security\\.yml$/"
+      ],
+      "matchStrings": [
+        "TRIVY_VERSION: \"(?<currentValue>v[^\"]+)\"\\n\\s+TRIVY_SHA256: \"(?<currentDigest>[0-9a-f]{64})\"\\n"
+      ],
+      "depNameTemplate": "aquasecurity/trivy",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "The syft release in the release build workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/release-build\\.yml$/"
+      ],
+      "matchStrings": [
+        "syft-version:\\s*(?<currentValue>v[^\\s]+)"
+      ],
+      "depNameTemplate": "anchore/syft",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "The cosign release in the release build workflow.",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/release-build\\.yml$/"
+      ],
+      "matchStrings": [
+        "cosign-release:\\s*(?<currentValue>v[^\\s]+)"
+      ],
+      "depNameTemplate": "sigstore/cosign",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
