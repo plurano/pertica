@@ -39,6 +39,7 @@ path = [
   ".config/lefthook/scripts/checkpoint.py",
   ".config/lefthook/scripts/common.py",
   ".config/praetor/engine.mk",
+  ".config/reuse/requirements.txt",
   ".cursor/rules/hiss-invariants.mdc",
   ".devcontainer/Dockerfile.praetor",
   ".devcontainer/devcontainer.json",
