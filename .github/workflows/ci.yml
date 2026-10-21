@@ -51,7 +51,8 @@ jobs:
           echo "::error title=$TITLE::$MESSAGE"
           echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
           exit 1
-      # The lint job reuses these two steps through YAML aliases.
+      # The lint job reuses these two steps through YAML aliases. Actions does
+      # not support merge keys (<<:), so an alias cannot override a field.
       - &checkout
         name: Check out
         if: github.event.pull_request.draft != true
