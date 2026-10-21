@@ -51,14 +51,18 @@ jobs:
           echo "::error title=$TITLE::$MESSAGE"
           echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
           exit 1
-      - name: Check out
+      # The lint job reuses these two steps through YAML aliases. Actions does
+      # not support merge keys (<<:), so an alias cannot override a field.
+      - &checkout
+        name: Check out
         if: github.event.pull_request.draft != true
         # yamllint disable-line rule:line-length
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Go from go.mod
+      - &setup-go
+        name: Set up Go from go.mod
         if: github.event.pull_request.draft != true
         # yamllint disable-line rule:line-length
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
@@ -93,20 +97,8 @@ jobs:
           echo "::error title=$TITLE::$MESSAGE"
           echo "$MESSAGE" >> "$GITHUB_STEP_SUMMARY"
           exit 1
-      - name: Check out
-        if: github.event.pull_request.draft != true
-        # yamllint disable-line rule:line-length
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Go from go.mod
-        if: github.event.pull_request.draft != true
-        # yamllint disable-line rule:line-length
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
-        with:
-          go-version-file: go.mod
-          cache: false
+      - *checkout
+      - *setup-go
 
       # v2.14.0 is the first release whose golang.org/x/tools (0.50.0) reads the
       # export data of Go 1.27.2 (pkgbits V5); v2.13.2 fails with "export data
