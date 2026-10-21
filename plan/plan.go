@@ -22,11 +22,12 @@ var Classes = []string{"survival", "continuity", "growth"}
 var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 
 // Settable are the fields a set event may replace.
+// not_before is the first day work on the node may start, a date as due is.
 // merged_into names the node a merged node's work went to; the target lists it
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
 	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
-	"maturity", "clones", "reuse", "repo"}
+	"maturity", "clones", "reuse", "repo", "not_before"}
 
 // ReuseVerdicts are the reuse-survey decisions a reuse field may carry: adopt a
 // maintained package, extend one the fleet owns, or review the fit first.
@@ -60,34 +61,40 @@ var Scored = []string{"gain", "effort", "consumers", "recurs", "units", "units_d
 
 // CheckEntry checks the fields a new event brings, before it enters the log.
 // It is Check plus what history may hold but a new event may not: null for a
-// scored field, and a due that is not a date. Folding the existing log uses
-// Check, so history written before these rules stays valid.
+// scored field, and a due or not_before that is not a date. Folding the
+// existing log uses Check, so history written before these rules stays valid.
 func CheckEntry(add bool, fields map[string]any) error {
 	for _, name := range Scored {
 		if value, present := fields[name]; present && value == nil {
 			return fmt.Errorf("%s may not be null", name)
 		}
 	}
-	if value, present := fields["due"]; present {
-		if err := checkDue(value); err != nil {
-			return err
+	for _, name := range dated {
+		if value, present := fields[name]; present && value != nil {
+			if err := checkDate(name, value); err != nil {
+				return err
+			}
 		}
 	}
 	return Check(add, fields)
 }
 
-// checkDue accepts text that starts with a date, YYYY-MM-DD, as the score reads it.
-func checkDue(value any) error {
+// dated are the fields a new event must give as a date.
+var dated = []string{"due", "not_before"}
+
+// checkDate accepts text that starts with a date, YYYY-MM-DD, as the score reads
+// a due.
+func checkDate(name string, value any) error {
 	text, ok := value.(string)
 	if !ok {
-		return fmt.Errorf("due must be a date YYYY-MM-DD, got %v", value)
+		return fmt.Errorf("%s must be a date YYYY-MM-DD, got %v", name, value)
 	}
 	day := []rune(text)
 	if len(day) > 10 {
 		day = day[:10]
 	}
 	if _, err := time.Parse(time.DateOnly, string(day)); err != nil {
-		return fmt.Errorf("due must be a date YYYY-MM-DD, got %q", text)
+		return fmt.Errorf("%s must be a date YYYY-MM-DD, got %q", name, text)
 	}
 	return nil
 }

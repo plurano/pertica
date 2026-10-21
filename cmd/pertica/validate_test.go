@@ -33,23 +33,27 @@ func checkEvAccepted(t *testing.T, dir string, lines ...string) {
 func TestEvRefusesBadFieldTypes(t *testing.T) {
 	dir := parityFolder(t)
 	cases := map[string]string{
-		`{"k":"set","node":"A","fields":{"gain":null}}`:        "gain may not be null",
-		`{"k":"set","node":"A","fields":{"effort":null}}`:      "effort may not be null",
-		`{"k":"set","node":"A","fields":{"units":null}}`:       "units may not be null",
-		`{"k":"set","node":"A","fields":{"gain":"3"}}`:         "gain must be a whole number",
-		`{"k":"set","node":"A","fields":{"consumers":"many"}}`: "consumers must be a whole number",
-		`{"k":"set","node":"A","fields":{"due":"next week"}}`:  "due must be a date",
-		`{"k":"set","node":"A","fields":{"due":"2026-13-01"}}`: "due must be a date",
-		`{"k":"set","node":"A","fields":{"due":20261101}}`:     "due must be a date",
-		`{"k":"set","node":"A","fields":{"due":null}}`:         "due may not be null",
+		`{"k":"set","node":"A","fields":{"gain":null}}`:                                                                                  "gain may not be null",
+		`{"k":"set","node":"A","fields":{"effort":null}}`:                                                                                "effort may not be null",
+		`{"k":"set","node":"A","fields":{"units":null}}`:                                                                                 "units may not be null",
+		`{"k":"set","node":"A","fields":{"gain":"3"}}`:                                                                                   "gain must be a whole number",
+		`{"k":"set","node":"A","fields":{"consumers":"many"}}`:                                                                           "consumers must be a whole number",
+		`{"k":"set","node":"A","fields":{"due":"next week"}}`:                                                                            "due must be a date",
+		`{"k":"set","node":"A","fields":{"due":"2026-13-01"}}`:                                                                           "due must be a date",
+		`{"k":"set","node":"A","fields":{"due":20261101}}`:                                                                               "due must be a date",
+		`{"k":"set","node":"A","fields":{"due":null}}`:                                                                                   "due may not be null",
+		`{"k":"set","node":"A","fields":{"not_before":"next week"}}`:                                                                     "not_before must be a date",
+		`{"k":"set","node":"A","fields":{"not_before":"2026-02-29"}}`:                                                                    "not_before must be a date",
+		`{"k":"set","node":"A","fields":{"not_before":20261101}}`:                                                                        "not_before must be a date",
 		`{"k":"add","node":{"id":"Q","state":"idea","deps":[],"title":"q","group":"g1","kind":"implementation","gain":null,"effort":2}}`: "gain may not be null",
 	}
 	for line, want := range cases {
 		checkEvRefused(t, dir, want, line)
 	}
 	checkEvAccepted(t, dir, `{"k":"set","node":"A","fields":{"due":"2026-11-01","gain":4}}`,
-		`{"k":"set","node":"B","fields":{"due":"2026-11-01T09:00"}}`)
-	if code, out, errOut := execOut("run", "--dir", dir); code != 0 || !strings.HasPrefix(out, "events applied: 2;") {
+		`{"k":"set","node":"B","fields":{"due":"2026-11-01T09:00"}}`,
+		`{"k":"set","node":"A","fields":{"not_before":"2026-11-02"}}`)
+	if code, out, errOut := execOut("run", "--dir", dir); code != 0 || !strings.HasPrefix(out, "events applied: 3;") {
 		t.Fatalf("run: exit %d, %q, %q", code, out, errOut)
 	}
 }
