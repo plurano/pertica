@@ -157,6 +157,45 @@ func TestRepoThroughGraph(t *testing.T) {
 	}
 }
 
+// TestCheckEntryNotBefore holds a not_before to the date rule a due follows:
+// a date, or text that starts with one, passes, including a leap day and the
+// last day of a year; a non-date, an impossible day, a number and empty text
+// are refused with the field's name; null passes, so a set can clear it.
+func TestCheckEntryNotBefore(t *testing.T) {
+	for _, day := range []any{"2026-11-01", "2026-11-01T09:00", "2028-02-29", "2026-12-31", "0001-01-01", nil} {
+		if err := CheckEntry(false, map[string]any{"not_before": day}); err != nil {
+			t.Errorf("not_before %v: %v", day, err)
+		}
+	}
+	for _, day := range []any{"next week", "2026-13-01", "2027-02-29", "2026-11-1", "", int64(20261101), []any{"2026-11-01"}} {
+		err := CheckEntry(false, map[string]any{"not_before": day})
+		if err == nil || !strings.HasPrefix(err.Error(), "not_before must be a date") {
+			t.Errorf("not_before %v: got %v, want a not_before date error", day, err)
+		}
+	}
+	err := CheckEntry(false, map[string]any{"due": "soon"})
+	if err == nil || !strings.HasPrefix(err.Error(), "due must be a date") {
+		t.Errorf("due soon: got %v, want a due date error", err)
+	}
+}
+
+// TestNotBeforeThroughGraph checks that a set event may carry not_before when
+// wired with plan.Settable as cmd/pertica/folder.go does.
+func TestNotBeforeThroughGraph(t *testing.T) {
+	opts := pertica.Options{Settable: Settable}
+	g, err := pertica.New([]pertica.Node{{ID: "A", State: pertica.StateIdea, Fields: full(nil)}}, opts)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ev := pertica.Event{Kind: pertica.EventSet, Node: "A", Fields: map[string]any{"not_before": "2026-11-01"}}
+	if _, err := g.Step(ev); err != nil {
+		t.Fatalf("set not_before: %v", err)
+	}
+	if got := g.Nodes()[0].Fields["not_before"]; got != "2026-11-01" {
+		t.Fatalf("not_before after set: got %v, want 2026-11-01", got)
+	}
+}
+
 func TestWholeNumber(t *testing.T) {
 	for _, v := range []any{1, int64(1), int32(1)} {
 		if n, ok := WholeNumber(v); !ok || n != 1 {
