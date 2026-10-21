@@ -34,35 +34,13 @@ jobs:
     # yamllint disable-line rule:line-length
     uses: ./.github/workflows/release-build.yml  # zizmor: ignore[self-repository]
 
-  # Stage the built and signed artifacts in a draft GitHub Release; a human
-  # reviews and publishes the draft.
+  # Stage the built and signed artifacts in a draft GitHub Release using the
+  # shared workflow (plurano/horistes ADR-0052); a human reviews and publishes
+  # the draft.
   draft:
     name: Store the files in a draft release
     needs: [build]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
     permissions:
       contents: write
-    steps:
-      # Download the signed release files produced by the builder workflow.
-      - name: Fetch the release files
-        # yamllint disable-line rule:line-length
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: release-files
-          path: dist
-
-      # Create a draft release for the pushed tag; pre-release tags with a
-      # hyphen are marked --prerelease.
-      - name: Create the draft release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          flags=(--draft --verify-tag --title "$TAG" --generate-notes)
-          case "$TAG" in
-            *-*) flags+=(--prerelease) ;;
-          esac
-          gh release create "$TAG" "${flags[@]}" dist/*
+    # yamllint disable-line rule:line-length
+    uses: plurano/horistes/.github/workflows/draft-release.yml@0fa7a3aeab2b68c3d937fbe51054b1899a0afbcd  # 2026-10-21
