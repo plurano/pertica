@@ -82,7 +82,7 @@ func stepChecked(g *pertica.Graph, events []pertica.Event) error {
 
 // entryCheck holds a new event to the rules history may break but a new event
 // may not, against the graph with the earlier events folded in:
-//   - set and add: no null for a scored field, a due that is a date
+//   - set and add: no null for a scored field, a due or not_before that is a date
 //     (plan.CheckEntry), and units_done within units on the merged node;
 //   - state done: every dependency finished, unless the event carries
 //     "override": "<reason>".
