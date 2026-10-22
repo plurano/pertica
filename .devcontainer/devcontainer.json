@@ -9,7 +9,10 @@
       "installZsh": false,
       "upgradePackages": true
     },
-    "ghcr.io/devcontainers/features/go:1": {}
+    "ghcr.io/devcontainers/features/go:1": {
+      "installGoTools": false,
+      "version": "1.27"
+    }
   },
   "customizations": {
     "praetor": {
@@ -18,10 +21,11 @@
         "state": "source-bundle",
         "builderImage": "docker.io/library/golang@sha256:f92b6ef800e499660581efdabdf25d9d817a9d124eaf900924f0504e7e27e12d",
         "baseImage": "mcr.microsoft.com/devcontainers/base@sha256:91eff046d5c12318fc98e59258982b87ba896c467427ed8b5dab5a02107a5db7",
-        "sourceSHA256": "sha256:116c50cb5ddaaec5383bf620fb453665d873268659b57a6a142ffdd38f299880",
-        "archiveSHA256": "sha256:85448696870ece96bc1fd04342230fdda2e9c14a86ebe0e5c93d8e7a5ce53367",
+        "golangciLintVersion": "v2.15.0",
+        "sourceSHA256": "sha256:475165422ad340781a9e80ab5c642694fb873ec9f10d10150bf9cc6ba2957a50",
+        "archiveSHA256": "sha256:4478b0dce27838db20a906fc9d261e1c23cf8ed2a4c93708c6b9ddbafca827ec",
         "archiveParts": 7,
-        "dockerfileSHA256": "sha256:e4ad0730c6ddd1f2eb0f2b2de23f2e27634744690915ca72a11b1dc11dbdfde8"
+        "dockerfileSHA256": "sha256:a58cd51f1f07bed81aa0e4d846059c69b0754b61d5c4ade6ae67aced9aa8be26"
       }
     },
     "vscode": {
