@@ -59,8 +59,8 @@ func appendLocked(ctx context.Context, dir string, lines []string, now time.Time
 	if err := stepChecked(g, events); err != nil {
 		return err
 	}
-	if len(f.logBytes)+out.Len()+1 > maxEventsBytes {
-		return fmt.Errorf("%s would exceed %d bytes", eventsName, maxEventsBytes)
+	if next := int64(len(f.logBytes) + out.Len() + 1); next > maxEventsBytes {
+		return boundError(f.path(eventsName), next, maxEventsBytes)
 	}
 	needsNewline := len(f.logBytes) > 0 && f.logBytes[len(f.logBytes)-1] != '\n'
 	return appendLog(ctx, f.path(eventsName), needsNewline, out.Bytes())

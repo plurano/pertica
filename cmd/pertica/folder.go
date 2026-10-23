@@ -14,7 +14,6 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/plurano/pertica"
 	"github.com/plurano/pertica/plan"
@@ -41,6 +40,14 @@ type eventLine struct {
 	end  int // byte offset just after the line (and its newline)
 }
 
+// archiveSegment is one archived segment of the event log in dag-events.archive.
+type archiveSegment struct {
+	Name   string `json:"name"`
+	Events int    `json:"events"`
+	Bytes  int    `json:"bytes"`
+	SHA256 string `json:"sha256"`
+}
+
 // folder is a planning folder as read from disk.
 type folder struct {
 	dir      string
@@ -49,6 +56,7 @@ type folder struct {
 	nodes    []pertica.Node
 	applied  int                       // events folded so far, from dag-status.json
 	status   map[string]pertica.Status // stored statuses; empty before the first run
+	archive  []archiveSegment          // archived event-log segments, from dag-status.json
 	events   []eventLine
 	logBytes []byte // the event log as read
 	// prefixBytes and prefixHash pin the folded prefix of the log, from
@@ -103,6 +111,7 @@ type statusFile struct {
 	// evaluator) is accepted as it is.
 	AppliedBytes  *int                      `json:"applied_bytes,omitempty"`
 	AppliedSHA256 string                    `json:"applied_sha256,omitempty"`
+	Archive       []archiveSegment          `json:"archive,omitempty"`
 	At            string                    `json:"at"`
 	Rules         string                    `json:"rules,omitempty"`
 	Status        map[string]pertica.Status `json:"status"`
@@ -122,12 +131,20 @@ func (f *folder) loadStatus(ctx context.Context) error {
 	if snap.Applied < 0 {
 		return fmt.Errorf("%s: applied is negative", statusName)
 	}
-	f.applied, f.status = snap.Applied, snap.Status
+	f.applied, f.status, f.archive = snap.Applied, snap.Status, snap.Archive
 	f.prefixBytes, f.prefixHash = snap.AppliedBytes, snap.AppliedSHA256
 	if snap.Rules != pertica.StatusRules {
 		f.status = nil // stored under other status rules: the next run recomputes every node
 	}
 	return nil
+}
+
+func (f *folder) archiveTotals() (events, totalBytes int) {
+	for _, seg := range f.archive {
+		events += seg.Events
+		totalBytes += seg.Bytes
+	}
+	return events, totalBytes
 }
 
 // checkPrefix refuses a log whose folded prefix changed since the status was
@@ -171,25 +188,26 @@ func (f *folder) loadEvents(ctx context.Context) error {
 		return err
 	}
 	f.logBytes = data
-	lines := strings.Split(string(data), "\n")
-	end := 0
-	for i := 0; i < len(lines); i++ {
-		end += len(lines[i])
-		if i < len(lines)-1 {
+	rest, end := data, 0
+	for lineNo := 1; lineNo <= len(data)+1 && len(rest) > 0; lineNo++ {
+		rawLine, after, hasNL := bytes.Cut(rest, []byte{'\n'})
+		rest = after
+		end += len(rawLine)
+		if hasNL {
 			end++ // the newline
 		}
-		line := strings.TrimSpace(lines[i])
-		if line == "" {
+		line := bytes.TrimSpace(rawLine)
+		if len(line) == 0 {
 			continue
 		}
 		if len(f.events) >= maxEvents {
 			return fmt.Errorf("%s holds more than %d events", eventsName, maxEvents)
 		}
-		ev, err := parseHistoryEvent([]byte(line))
+		ev, err := parseHistoryEvent(line)
 		if err != nil {
-			return fmt.Errorf("%s line %d: %w", eventsName, i+1, err)
+			return fmt.Errorf("%s line %d: %w", eventsName, lineNo, err)
 		}
-		f.events = append(f.events, eventLine{raw: []byte(line), ev: ev, line: i + 1, end: end})
+		f.events = append(f.events, eventLine{raw: line, ev: ev, line: lineNo, end: end})
 	}
 	return nil
 }
@@ -344,7 +362,7 @@ func renderNode(buf *bytes.Buffer, enc *valueEncoder, n pertica.Node, origin obj
 
 // renderStatus writes dag-status.json the way the reference does (json.dumps
 // with indent=0), statuses in node order.
-func renderStatus(applied, appliedBytes int, appliedHash, at string, ids []string, snap map[string]pertica.Status) ([]byte, error) {
+func renderStatus(applied, appliedBytes int, appliedHash, at string, ids []string, snap map[string]pertica.Status, archive []archiveSegment) ([]byte, error) {
 	status := object{vals: make(map[string]json.RawMessage, len(ids))}
 	for _, id := range ids {
 		st, ok := snap[id]
@@ -361,7 +379,7 @@ func renderStatus(applied, appliedBytes int, appliedHash, at string, ids []strin
 	if err := status.compact(&buf); err != nil {
 		return nil, err
 	}
-	top := object{vals: make(map[string]json.RawMessage, 4)}
+	top := object{vals: make(map[string]json.RawMessage, 7)}
 	top.set("applied", json.RawMessage(fmt.Sprint(applied)))
 	top.set("applied_bytes", json.RawMessage(fmt.Sprint(appliedBytes)))
 	hash, err := encodePlain(appliedHash)
@@ -369,6 +387,13 @@ func renderStatus(applied, appliedBytes int, appliedHash, at string, ids []strin
 		return nil, err
 	}
 	top.set("applied_sha256", hash)
+	if len(archive) > 0 {
+		rawArchive, err := encodePlain(archive)
+		if err != nil {
+			return nil, err
+		}
+		top.set("archive", rawArchive)
+	}
 	quoted, err := encodePlain(at)
 	if err != nil {
 		return nil, err
