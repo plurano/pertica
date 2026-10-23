@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -264,8 +266,13 @@ func TestForgeFailsClosed(t *testing.T) {
 	if !strings.Contains(res.FailedErr["cordanaLLM/praetor"], "more than 5 pages") {
 		t.Fatalf("res.FailedErr must contain 'more than 5 pages': %v", res.FailedErr["cordanaLLM/praetor"])
 	}
+}
 
-	source.maxPages = 10
+// TestForgeRefusesForeignNextLink: a next link to another host is refused, and
+// with every repository failing that way the run fails; the token never leaves.
+func TestForgeRefusesForeignNextLink(t *testing.T) {
+	dir, repos := forgeFixture(t)
+	fake, source := newFakeForge(t)
 	fake.foreign = true
 	fake.issues["plurano/pertica"][31] = "open"
 	fake.issues["plurano/pertica"][32] = "open"
@@ -617,43 +624,36 @@ func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 	}
 }
 
-func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
-	var mu sync.Mutex
-	page3Calls := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		page := r.URL.Query().Get("page")
-		switch page {
-		case "", "1":
-			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=2", r.Host)
-			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
-			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
-				t.Errorf("encode response: %v", err)
-			}
-		case "2":
-			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=3", r.Host)
-			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
-			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(2, "closed")}); err != nil {
-				t.Errorf("encode response: %v", err)
-			}
-		case "3":
-			mu.Lock()
-			page3Calls++
-			call := page3Calls
-			mu.Unlock()
-			if call == 1 {
-				select {
-				case <-r.Context().Done():
-				case <-time.After(2 * time.Second):
-				}
-				return
-			}
-			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(3, "closed")}); err != nil {
-				t.Errorf("encode response: %v", err)
-			}
-		default:
+// slowPage3Handler serves pages 1 to 3 of owner/repo, one closed issue each;
+// the first request for page 3 hangs until the client gives up.
+func slowPage3Handler(t *testing.T, page3Calls *atomic.Int32) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, r *http.Request) {
+		page, err := strconv.Atoi(cmp.Or(r.URL.Query().Get("page"), "1"))
+		if err != nil || page < 1 || page > 3 {
 			http.Error(w, "bad page", http.StatusBadRequest)
+			return
 		}
-	}))
+		if page == 3 && page3Calls.Add(1) == 1 {
+			select {
+			case <-r.Context().Done():
+			case <-time.After(2 * time.Second):
+			}
+			return
+		}
+		if page < 3 {
+			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=%d", r.Host, page+1)
+			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
+		}
+		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(page, "closed")}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}
+}
+
+func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
+	var page3Calls atomic.Int32
+	server := httptest.NewServer(slowPage3Handler(t, &page3Calls))
 	t.Cleanup(server.Close)
 
 	source := githubSource{
@@ -676,10 +676,7 @@ func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
 			t.Fatalf("issue %d state: got %v, want %v", i, states[i], issueDone)
 		}
 	}
-	mu.Lock()
-	calls := page3Calls
-	mu.Unlock()
-	if calls != 2 {
+	if calls := page3Calls.Load(); calls != 2 {
 		t.Fatalf("page 3 calls: got %d, want 2", calls)
 	}
 }

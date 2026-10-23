@@ -369,10 +369,7 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 		return forgeResult{}, err
 	}
 	res.Missing = missing
-	for _, f := range failed {
-		res.Failed = append(res.Failed, f.Repo)
-		res.FailedErr[f.Repo] = f.Err
-	}
+	res.recordFailed(failed)
 	for _, id := range ids {
 		n, ok := g.Node(id)
 		if ok && len(byNode[id]) > 0 {
@@ -380,6 +377,14 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 		}
 	}
 	return res, nil
+}
+
+// recordFailed names each failed repository in the summary, with its error for stderr.
+func (res *forgeResult) recordFailed(failed []repoFailure) {
+	for _, f := range failed {
+		res.Failed = append(res.Failed, f.Repo)
+		res.FailedErr[f.Repo] = f.Err
+	}
 }
 
 // repoFailure is a repository whose read failed after retries, with the error.
