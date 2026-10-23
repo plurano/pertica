@@ -19,8 +19,12 @@ type statusDoc struct {
 	// Applied is the events folded into program-dag.json so far (dag-status.json).
 	Applied int `json:"applied"`
 	// Pending is the events in the log not folded yet; the statuses do not include them.
-	Pending int          `json:"pending"`
-	Nodes   []nodeStatus `json:"nodes"`
+	Pending int `json:"pending"`
+	// Archived is the events moved to dag-events.archive segments.
+	Archived int `json:"archived"`
+	// ArchivedBytes is the byte total of the dag-events.archive segments.
+	ArchivedBytes int          `json:"archived_bytes"`
+	Nodes         []nodeStatus `json:"nodes"`
 	// Totals counts the nodes per status kind.
 	Totals map[string]int `json:"totals"`
 }
@@ -68,8 +72,9 @@ func statusLocked(ctx context.Context, dir string) (statusDoc, error) {
 		return statusDoc{}, err
 	}
 	reach := g.Reach()
-	doc := statusDoc{Applied: f.applied, Pending: len(pending), Nodes: make([]nodeStatus, 0, g.Len()),
-		Totals: countKinds(g.Snapshot())}
+	archived, archivedBytes := f.archiveTotals()
+	doc := statusDoc{Applied: f.applied, Pending: len(pending), Archived: archived, ArchivedBytes: archivedBytes,
+		Nodes: make([]nodeStatus, 0, g.Len()), Totals: countKinds(g.Snapshot())}
 	for _, id := range f.order(nil) {
 		st, _ := g.Status(id)
 		open := st.Open

@@ -123,6 +123,8 @@ func TestUsage(t *testing.T) {
 	for _, args := range [][]string{
 		nil, {"bogus"}, {"run"}, {"run", "--dir"}, {"run", "--dir", "a", "--dir", "b"}, {"run", "--dir", "a", "extra"},
 		{"ev", "x"}, {"selftest", "--dir", "a"},
+		{"snapshot"}, {"snapshot", "--dir", "a", "extra"},
+		{"archive"}, {"archive", "--dir", "a"}, {"archive", "bogus", "--dir", "a"},
 	} {
 		if code, _, errOut := execOut(args...); code != 2 || !strings.Contains(errOut, "usage") {
 			t.Errorf("%q: exit %d, stderr %q", args, code, errOut)

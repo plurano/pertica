@@ -9,6 +9,8 @@
 //	pertica run --dir D               fold new events, re-evaluate sparsely, verify, write
 //	pertica ev --dir D JSON...        validate events and append them (stdin when none given)
 //	pertica status --dir D --json     print the full-pass status and reach of every node; writes nothing
+//	pertica snapshot --dir D          archive the folded event-log prefix
+//	pertica archive verify --dir D    verify archived event-log segments against dag-status.json
 //	pertica frontier --dir D [N]      the ready nodes ranked by the plan score (N, default 20)
 //	pertica waiting --dir D           the open needs of the nodes not done, ranked
 //	pertica forge --dir D [--repos F] [--apply]  issue states from the forge as proposed events (404 repositories skipped)
@@ -40,6 +42,8 @@ const usage = `usage:
   pertica run --dir D
   pertica ev --dir D JSON...   (events from stdin, one per line, when none are given)
   pertica status --dir D --json
+  pertica snapshot --dir D
+  pertica archive verify --dir D
   pertica frontier --dir D [N]
   pertica waiting --dir D
   pertica forge --dir D [--repos FILE] [--apply]
@@ -110,6 +114,8 @@ var handlers = map[string]handler{
 		}
 		return writeStatus(stdout, doc)
 	},
+	"snapshot": snapshotCommand,
+	"archive":  archiveCommand,
 	"frontier": frontierCommand,
 	"forge":    forgeCommand,
 	"slack":    slackCommand,
@@ -180,6 +186,8 @@ var argSpecs = map[string]argSpec{
 	"run":      {dir: true},
 	"ev":       {dir: true, maxRest: -1},
 	"status":   {dir: true, exact: []string{"--json"}},
+	"snapshot": {dir: true},
+	"archive":  {dir: true, exact: []string{"verify"}},
 	"frontier": {dir: true, maxRest: 1},
 	"waiting":  {dir: true},
 	"forge":    {dir: true, maxRest: 3},

@@ -17,17 +17,23 @@ import (
 
 // File names inside a planning folder, as the reference evaluator names them.
 const (
-	dagName    = "program-dag.json"
-	eventsName = "dag-events.jsonl"
-	statusName = "dag-status.json"
+	dagName        = "program-dag.json"
+	eventsName     = "dag-events.jsonl"
+	statusName     = "dag-status.json"
+	archiveDirName = "dag-events.archive"
 )
 
 // Read limits: every file is read whole, so each is bounded.
 const (
-	maxDagBytes    = 64 << 20
-	maxEventsBytes = 256 << 20
-	maxStatusBytes = 64 << 20
+	maxDagBytes       = 64 << 20
+	maxEventsBytes    = 256 << 20
+	maxStatusBytes    = 64 << 20
+	defaultSnapshotAt = maxEventsBytes / 2
 )
+
+// snapshotAt is the live event-log byte threshold above which run rotates the
+// folded prefix into dag-events.archive. Tests lower it to exercise rotation.
+var snapshotAt int64 = defaultSnapshotAt
 
 // readBounded reads a regular file of at most limit bytes.
 func readBounded(ctx context.Context, path string, limit int64) (data []byte, err error) {
@@ -51,14 +57,24 @@ func readBounded(ctx context.Context, path string, limit int64) (data []byte, er
 	if !info.Mode().IsRegular() {
 		return nil, fmt.Errorf("%s is not a regular file", path)
 	}
+	if info.Size() > limit {
+		return nil, boundError(path, info.Size(), limit)
+	}
 	data, err = io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("%s exceeds %d bytes", path, limit)
+		return nil, boundError(path, int64(len(data)), limit)
 	}
 	return data, ctx.Err()
+}
+
+func boundError(path string, size, limit int64) error {
+	if filepath.Base(path) == eventsName {
+		return fmt.Errorf("%s (%d bytes) exceeds %d bytes; run pertica snapshot to archive the folded prefix", path, size, limit)
+	}
+	return fmt.Errorf("%s (%d bytes) exceeds %d bytes", path, size, limit)
 }
 
 // readOptional is readBounded for a file that may not exist yet.

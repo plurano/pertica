@@ -59,6 +59,11 @@ func runLocked(ctx context.Context, dir string, now time.Time) (runResult, error
 	if err := writeRun(ctx, f, g, fresh, now); err != nil {
 		return runResult{}, err
 	}
+	if int64(len(f.logBytes)) > snapshotAt {
+		if _, err := snapshotLocked(ctx, dir, now); err != nil {
+			return runResult{}, err
+		}
+	}
 	out := runResult{first: first, events: len(fresh), evaluated: res.Evaluated, changes: res.Changes, graph: g}
 	if first {
 		out.evaluated, out.changes = g.Len(), nil
@@ -86,7 +91,7 @@ func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLin
 		}
 	}
 	end, hash := f.prefixOf()
-	data, err := renderStatus(len(f.events), end, hash, now.Format(timeFormat), f.order(fresh), g.Snapshot())
+	data, err := renderStatus(len(f.events), end, hash, now.Format(timeFormat), f.order(fresh), g.Snapshot(), f.archive)
 	if err != nil {
 		return fmt.Errorf("render %s: %w", statusName, err)
 	}
