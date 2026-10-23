@@ -24,8 +24,9 @@ import (
 // the forge which of those issues are closed, and proposes events. A node
 // whose counted issues are all closed becomes done; one with some closed gets
 // units and units_done; one with none closed gets nothing. A repository the
-// forge answers 404 for is skipped and reported on stderr (and in the summary's
-// missing field), leaving references into it unchanged instead of failing the run.
+// forge answers 404 for, or whose read fails after retries, is skipped and
+// reported on stderr (and in the summary's missing or failed fields), leaving
+// references into it unchanged instead of failing the run.
 
 // DefaultForgeRepo is the repository a bare #N means when the node names none.
 const DefaultForgeRepo = "cordanaLLM/praetor"
@@ -325,6 +326,9 @@ type forgeResult struct {
 	Held    int      `json:"done_held_by_deps"`
 	Unknown []string `json:"unknown_issues"`
 	Missing []string `json:"missing"`
+	// Failed holds repositories whose read still failed after retries, named and skipped.
+	Failed    []string          `json:"failed"`
+	FailedErr map[string]string `json:"-"`
 	// doneNow holds the nodes this run proposes done, for later nodes'
 	// dependencies: the events are appended in this order.
 	doneNow map[string]bool
@@ -345,19 +349,30 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 	if err != nil {
 		return forgeResult{}, err
 	}
-	res := forgeResult{Refs: refSummary{Forms: map[string]int{}}, Repos: map[string]int{},
-		ClosedNotDone: map[string]int{}, doneNow: map[string]bool{}, Missing: []string{}}
+	res := forgeResult{
+		Refs:          refSummary{Forms: map[string]int{}},
+		Repos:         map[string]int{},
+		ClosedNotDone: map[string]int{},
+		doneNow:       map[string]bool{},
+		Missing:       []string{},
+		Failed:        []string{},
+		FailedErr:     map[string]string{},
+	}
 	ids, byNode := f.order(pending), make(map[string][]forgeRef)
 	for _, id := range ids {
 		if n, ok := g.Node(id); ok {
 			byNode[id] = nodeRefs(n, repos, &res.Refs)
 		}
 	}
-	states, missing, err := fetchStates(ctx, source, byNode, res.Repos)
+	states, missing, failed, err := fetchStates(ctx, source, byNode, res.Repos)
 	if err != nil {
 		return forgeResult{}, err
 	}
 	res.Missing = missing
+	for _, f := range failed {
+		res.Failed = append(res.Failed, f.Repo)
+		res.FailedErr[f.Repo] = f.Err
+	}
 	for _, id := range ids {
 		n, ok := g.Node(id)
 		if ok && len(byNode[id]) > 0 {
@@ -367,10 +382,14 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 	return res, nil
 }
 
-// fetchStates reads each repository the references name once. A repository
-// returning errRepoNotFound (a 404 on the first page) is left out of states
-// and returned in missing (sorted, bounded); every other error fails the read.
-func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]issueState, []string, error) {
+// repoFailure is a repository whose read failed after retries, with the error.
+type repoFailure struct {
+	Repo string
+	Err  string
+}
+
+// reposByNode returns the repositories the references name, sorted, once each.
+func reposByNode(byNode map[string][]forgeRef) []string {
 	var repos []string
 	for _, refs := range byNode {
 		for _, r := range refs {
@@ -380,11 +399,23 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 		}
 	}
 	slices.Sort(repos)
+	return repos
+}
+
+// fetchStates reads each repository the references name once. A repository
+// returning errRepoNotFound (a 404 on the first page) is left out of states
+// and returned in missing. Any other error skips the repository and returns it
+// in failed; when failures leave no repository read, fetchStates returns an
+// error, so a run never passes with nothing read.
+func fetchStates(ctx context.Context, source issueSource, byNode map[string][]forgeRef, counts map[string]int) (map[string]map[int]issueState, []string, []repoFailure, error) {
+	repos := reposByNode(byNode)
 	if len(repos) > maxForgeRepos {
-		return nil, nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
+		return nil, nil, nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
 	}
 	states := make(map[string]map[int]issueState, len(repos))
 	missing := make([]string, 0)
+	var failed []repoFailure
+	var firstErr error
 	for _, repo := range repos {
 		got, err := source.States(ctx, repo)
 		if err != nil {
@@ -392,11 +423,18 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 				missing = append(missing, repo)
 				continue
 			}
-			return nil, nil, fmt.Errorf("forge: %s: %w", repo, err)
+			if firstErr == nil {
+				firstErr = err
+			}
+			failed = append(failed, repoFailure{Repo: repo, Err: err.Error()})
+			continue
 		}
 		states[repo], counts[repo] = got, len(got)
 	}
-	return states, missing, nil
+	if len(failed) > 0 && len(states) == 0 {
+		return nil, nil, nil, fmt.Errorf("forge: every repository failed: %w", firstErr)
+	}
+	return states, missing, failed, nil
 }
 
 // propose adds the events a node's issue states call for.
@@ -575,8 +613,8 @@ func mustPlain(s string) json.RawMessage {
 }
 
 // forgeCommand is `pertica forge --dir D [--repos FILE] [--apply]`. It skips
-// repositories returning 404, printing each to stderr and listing it in the
-// summary's missing field.
+// repositories returning 404 or failing after retries, printing each to stderr
+// and listing them in the summary's missing and failed fields.
 func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, stdout io.Writer) error {
 	reposPath, apply, err := forgeArgs(rest)
 	if err != nil {
@@ -598,6 +636,11 @@ func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, s
 	}
 	for _, repo := range res.Missing {
 		if _, err := fmt.Fprintf(commandStderr(ctx), "forge: %s: not found (404), skipped\n", repo); err != nil {
+			return fmt.Errorf("write stderr: %w", err)
+		}
+	}
+	for _, repo := range res.Failed {
+		if _, err := fmt.Fprintf(commandStderr(ctx), "forge: %s: %s, skipped\n", repo, res.FailedErr[repo]); err != nil {
 			return fmt.Errorf("write stderr: %w", err)
 		}
 	}

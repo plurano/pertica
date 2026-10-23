@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/plurano/pertica"
 )
@@ -240,18 +241,36 @@ func TestForgeFailsClosed(t *testing.T) {
 	dir, repos := forgeFixture(t)
 	fake, source := newFakeForge(t)
 	fake.broken["plurano/cistula"] = true
-	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "plurano/cistula") {
-		t.Fatalf("a failing repository must fail the run: %v", err)
+	res, err := forgeFolder(context.Background(), dir, repos, source)
+	if err != nil {
+		t.Fatalf("a failing repository must be skipped, got error: %v", err)
 	}
+	if !slices.Contains(res.Failed, "plurano/cistula") {
+		t.Fatalf("res.Failed must contain plurano/cistula: %v", res.Failed)
+	}
+	if len(res.Events) == 0 {
+		t.Fatal("other repositories' events must still be present")
+	}
+
 	fake.broken = map[string]bool{}
 	source.maxPages = 5
-	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "more than 5 pages") {
-		t.Fatalf("pagination must be bounded: %v", err)
+	res, err = forgeFolder(context.Background(), dir, repos, source)
+	if err != nil {
+		t.Fatalf("exceeded maxPages repo must be skipped, got error: %v", err)
 	}
+	if !slices.Contains(res.Failed, "cordanaLLM/praetor") {
+		t.Fatalf("res.Failed must contain cordanaLLM/praetor: %v", res.Failed)
+	}
+	if !strings.Contains(res.FailedErr["cordanaLLM/praetor"], "more than 5 pages") {
+		t.Fatalf("res.FailedErr must contain 'more than 5 pages': %v", res.FailedErr["cordanaLLM/praetor"])
+	}
+
 	source.maxPages = 10
 	fake.foreign = true
+	fake.issues["plurano/pertica"][31] = "open"
+	fake.issues["plurano/pertica"][32] = "open"
 	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "outside") {
-		t.Fatalf("a next link to another host must be refused: %v", err)
+		t.Fatalf("every repo failing with foreign next link must fail the run: %v", err)
 	}
 	for _, auth := range fake.auth {
 		if auth != "Bearer test-token-value-91f2" {
@@ -543,15 +562,25 @@ func TestForgeMissingRepoSkipped(t *testing.T) {
 	}
 }
 
-func TestForgeMissingRepoNon404Fails(t *testing.T) {
+func TestForgeNon404RepoSkipped(t *testing.T) {
 	dir, repos := missingFixture(t)
 	for _, badErr := range []error{fmt.Errorf("status 500"), errors.New("network timeout")} {
 		source := fakeSourceMap{
 			states: map[string]map[int]issueState{"owner/ok": {1: issueDone}},
 			errs:   map[string]error{"owner/missing": badErr},
 		}
-		if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), badErr.Error()) {
-			t.Fatalf("expected failure containing %q, got %v", badErr, err)
+		res, err := forgeFolder(context.Background(), dir, repos, source)
+		if err != nil {
+			t.Fatalf("expected success, got %v", err)
+		}
+		if res.Done != 1 || len(res.Events) != 1 {
+			t.Fatalf("expected 1 done proposal for node A, got done=%d events=%v", res.Done, res.Events)
+		}
+		if len(res.Missing) != 0 {
+			t.Fatalf("missing must be empty, got %v", res.Missing)
+		}
+		if !slices.Equal(res.Failed, []string{"owner/missing"}) {
+			t.Fatalf("failed: got %v, want ['owner/missing']", res.Failed)
 		}
 	}
 }
@@ -585,5 +614,177 @@ func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 	}
 	if !strings.Contains(out, `"missing":["owner/missing"]`) {
 		t.Fatalf("output summary must contain missing list: %s", out)
+	}
+}
+
+func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
+	var mu sync.Mutex
+	page3Calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		page := r.URL.Query().Get("page")
+		switch page {
+		case "", "1":
+			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=2", r.Host)
+			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
+			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
+				t.Errorf("encode response: %v", err)
+			}
+		case "2":
+			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=3", r.Host)
+			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
+			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(2, "closed")}); err != nil {
+				t.Errorf("encode response: %v", err)
+			}
+		case "3":
+			mu.Lock()
+			page3Calls++
+			call := page3Calls
+			mu.Unlock()
+			if call == 1 {
+				select {
+				case <-r.Context().Done():
+				case <-time.After(2 * time.Second):
+				}
+				return
+			}
+			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(3, "closed")}); err != nil {
+				t.Errorf("encode response: %v", err)
+			}
+		default:
+			http.Error(w, "bad page", http.StatusBadRequest)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	source := githubSource{
+		base:        server.URL,
+		token:       "test-tok",
+		client:      server.Client(),
+		maxPages:    10,
+		callTimeout: 50 * time.Millisecond,
+		backoff:     0,
+	}
+	states, err := source.States(context.Background(), "owner/repo")
+	if err != nil {
+		t.Fatalf("States failed: %v", err)
+	}
+	if len(states) != 3 {
+		t.Fatalf("states len: got %d, want 3", len(states))
+	}
+	for i := 1; i <= 3; i++ {
+		if states[i] != issueDone {
+			t.Fatalf("issue %d state: got %v, want %v", i, states[i], issueDone)
+		}
+	}
+	mu.Lock()
+	calls := page3Calls
+	mu.Unlock()
+	if calls != 2 {
+		t.Fatalf("page 3 calls: got %d, want 2", calls)
+	}
+}
+
+func TestGitHubSourceRetries5xxBounded(t *testing.T) {
+	var mu sync.Mutex
+	calls503 := 0
+	calls404 := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if strings.Contains(r.URL.Path, "5xx") {
+			calls503++
+			http.Error(w, "service unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		if strings.Contains(r.URL.Path, "404") {
+			calls404++
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "unexpected", http.StatusBadRequest)
+	}))
+	t.Cleanup(server.Close)
+
+	source := githubSource{
+		base:     server.URL,
+		token:    "test-tok",
+		client:   server.Client(),
+		maxPages: 10,
+		backoff:  0,
+	}
+
+	_, err := source.States(context.Background(), "owner/5xx")
+	if err == nil || !strings.Contains(err.Error(), "after 3 attempts") {
+		t.Fatalf("503: want error containing 'after 3 attempts', got %v", err)
+	}
+	mu.Lock()
+	c503 := calls503
+	mu.Unlock()
+	if c503 != maxPageAttempts {
+		t.Fatalf("503 calls: got %d, want %d", c503, maxPageAttempts)
+	}
+
+	_, err = source.States(context.Background(), "owner/404")
+	if err == nil || !errors.Is(err, errRepoNotFound) {
+		t.Fatalf("404: want errRepoNotFound, got %v", err)
+	}
+	mu.Lock()
+	c404 := calls404
+	mu.Unlock()
+	if c404 != 1 {
+		t.Fatalf("404 calls: got %d, want 1", c404)
+	}
+}
+
+func TestForgeFailingRepoNamedOthersReturned(t *testing.T) {
+	dir, _ := missingFixture(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		if repo == "owner/missing" {
+			http.Error(w, "server error", http.StatusInternalServerError)
+			return
+		}
+		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
+			t.Errorf("encode response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	t.Setenv("PERTICA_GITHUB_API", server.URL)
+	t.Setenv("GITHUB_TOKEN", "test-tok")
+	reposFile := filepath.Join(t.TempDir(), "repos.json")
+	mustWrite(t, reposFile, []byte(`{"default": "owner/ok"}`))
+
+	code, out, errOut := execOut("forge", "--dir", dir, "--repos", reposFile)
+	if code != 0 {
+		t.Fatalf("exit code: got %d, want 0; stderr: %q", code, errOut)
+	}
+	if !strings.Contains(out, `"failed":["owner/missing"]`) {
+		t.Fatalf("output summary must contain failed list: %s", out)
+	}
+	if !strings.Contains(errOut, "forge: owner/missing:") || !strings.Contains(errOut, "skipped") {
+		t.Fatalf("stderr must contain failure and skipped notice: %q", errOut)
+	}
+	if !strings.Contains(out, `{"k":"state","node":"A","state":"done"`) {
+		t.Fatalf("node A done event must be present: %s", out)
+	}
+}
+
+func TestForgeAllReposFailingErrors(t *testing.T) {
+	dir, repos := missingFixture(t)
+	source := fakeSourceMap{
+		errs: map[string]error{
+			"owner/ok":      fmt.Errorf("server 500"),
+			"owner/missing": fmt.Errorf("server 503"),
+		},
+	}
+	_, err := forgeFolder(context.Background(), dir, repos, source)
+	if err == nil || !strings.Contains(err.Error(), "forge: every repository failed:") {
+		t.Fatalf("all repos failing must return error: got %v", err)
+	}
+	// One repository failed and the other answered 404: nothing was read.
+	source.errs["owner/missing"] = fmt.Errorf("status 404: %w", errRepoNotFound)
+	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil {
+		t.Fatal("a failure plus a 404 leaves nothing read and must fail the run")
 	}
 }
