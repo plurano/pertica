@@ -42,7 +42,6 @@ type fakeForge struct {
 	issues  map[string]map[int]string
 	perPage int
 	broken  map[string]bool
-	foreign bool
 	mu      sync.Mutex
 	auth    []string
 	calls   map[string]int
@@ -57,10 +56,9 @@ func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.auth = append(f.auth, r.Header.Get("Authorization"))
 	f.mu.Unlock()
 
-	var req graphQLIncomingReq
-	bodyBytes, err := io.ReadAll(r.Body)
-	if err == nil && len(bodyBytes) > 0 {
-		_ = json.Unmarshal(bodyBytes, &req)
+	req, ok := readGraphQLReq(w, r)
+	if !ok {
+		return
 	}
 
 	repo := ""
@@ -84,6 +82,29 @@ func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.graphql(w, r, repo, req.Query)
 }
 
+// readGraphQLReq decodes the fake forge's request body; an empty body is the
+// zero request. A body that does not read or decode is answered 400 and false.
+func readGraphQLReq(w http.ResponseWriter, r *http.Request) (graphQLIncomingReq, bool) {
+	var req graphQLIncomingReq
+	body, err := io.ReadAll(r.Body)
+	if err == nil && len(body) > 0 {
+		err = json.Unmarshal(body, &req)
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return req, false
+	}
+	return req, true
+}
+
+// writeJSON answers v as JSON; an encode failure is answered 500.
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+}
+
 func (f *fakeForge) graphql(w http.ResponseWriter, r *http.Request, repo, query string) {
 	if f.broken[repo] {
 		http.Error(w, "boom", http.StatusInternalServerError)
@@ -104,7 +125,7 @@ func (f *fakeForge) graphql(w http.ResponseWriter, r *http.Request, repo, query 
 				},
 			},
 		}
-		_ = json.NewEncoder(w).Encode(resp)
+		writeJSON(w, resp)
 		return
 	}
 
@@ -114,7 +135,11 @@ func (f *fakeForge) graphql(w http.ResponseWriter, r *http.Request, repo, query 
 
 	for _, m := range matches {
 		alias := "n" + m[1]
-		num, _ := strconv.Atoi(m[2])
+		num, err := strconv.Atoi(m[2])
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		word, found := repoIssues[num]
 		if !found {
 			repoData[alias] = nil
@@ -136,8 +161,7 @@ func (f *fakeForge) graphql(w http.ResponseWriter, r *http.Request, repo, query 
 	if len(errorsList) > 0 {
 		out["errors"] = errorsList
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(out)
+	writeJSON(w, out)
 }
 
 type fakeForgeReply struct {
@@ -515,10 +539,9 @@ func TestForgeRefListAsLoaded(t *testing.T) {
 
 func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var req graphQLIncomingReq
-		bodyBytes, _ := io.ReadAll(r.Body)
-		if len(bodyBytes) > 0 {
-			_ = json.Unmarshal(bodyBytes, &req)
+		req, ok := readGraphQLReq(w, r)
+		if !ok {
+			return
 		}
 		repo := ""
 		if req.Variables != nil {
@@ -536,8 +559,7 @@ func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 
 		switch repo {
 		case "owner/missing":
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(w, map[string]any{
 				"data": map[string]any{"repository": nil},
 				"errors": []map[string]any{
 					{"type": "NOT_FOUND", "path": []any{"repository"}, "message": "repository not found"},
@@ -549,15 +571,13 @@ func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 				for i := 1; i <= 50; i++ {
 					repoData[fmt.Sprintf("n%d", i)] = fakeIssueGraphQL("open")
 				}
-				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+				writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 				return
 			}
 			http.Error(w, "not found on batch 2", http.StatusNotFound)
 		case "owner/ok":
 			repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+			writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 		default:
 			http.Error(w, "unexpected", http.StatusInternalServerError)
 		}
@@ -690,10 +710,9 @@ func TestForgeNon404RepoSkipped(t *testing.T) {
 func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 	dir, _ := missingFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req graphQLIncomingReq
-		bodyBytes, _ := io.ReadAll(r.Body)
-		if len(bodyBytes) > 0 {
-			_ = json.Unmarshal(bodyBytes, &req)
+		req, ok := readGraphQLReq(w, r)
+		if !ok {
+			return
 		}
 		repo := ""
 		if req.Variables != nil {
@@ -704,8 +723,7 @@ func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 			return
 		}
 		repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+		writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 
@@ -827,10 +845,9 @@ func checkRetry404(t *testing.T) {
 func TestForgeFailingRepoNamedOthersReturned(t *testing.T) {
 	dir, _ := missingFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req graphQLIncomingReq
-		bodyBytes, _ := io.ReadAll(r.Body)
-		if len(bodyBytes) > 0 {
-			_ = json.Unmarshal(bodyBytes, &req)
+		req, ok := readGraphQLReq(w, r)
+		if !ok {
+			return
 		}
 		repo := ""
 		if req.Variables != nil {
@@ -841,8 +858,7 @@ func TestForgeFailingRepoNamedOthersReturned(t *testing.T) {
 			return
 		}
 		repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+		writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 

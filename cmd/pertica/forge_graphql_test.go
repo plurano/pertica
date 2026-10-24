@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -26,13 +25,10 @@ func TestGraphQLBatchSplitAndVariables(t *testing.T) {
 	var variables []map[string]string
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var req graphQLIncomingReq
-		bodyBytes, err := io.ReadAll(r.Body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
+		req, ok := readGraphQLReq(w, r)
+		if !ok {
 			return
 		}
-		_ = json.Unmarshal(bodyBytes, &req)
 		mu.Lock()
 		queries = append(queries, req.Query)
 		variables = append(variables, req.Variables)
@@ -43,8 +39,7 @@ func TestGraphQLBatchSplitAndVariables(t *testing.T) {
 		for _, m := range matches {
 			repoData["n"+m[1]] = fakeIssueGraphQL("open")
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+		writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 
@@ -129,8 +124,7 @@ func TestGraphQLMappingRows(t *testing.T) {
 	}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
+		writeJSON(w, map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 
@@ -169,8 +163,7 @@ func TestGraphQLUnknownEnumValue(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(w).Encode(map[string]any{
+				writeJSON(w, map[string]any{
 					"data": map[string]any{"repository": map[string]any{"n1": tc.item}},
 				})
 			}))
@@ -195,8 +188,7 @@ func TestGraphQLUnknownEnumValue(t *testing.T) {
 // class rate-limit retryable via waitRetry.
 func TestGraphQLRateLimitedError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		writeJSON(w, map[string]any{
 			"errors": []map[string]any{
 				{"type": "RATE_LIMITED", "message": "GraphQL rate limit exceeded"},
 			},
@@ -226,8 +218,7 @@ func TestGraphQLRateLimitedError(t *testing.T) {
 // error results in errRepoNotFound and appears in res.Missing.
 func TestGraphQLRepoNotFoundBecomesMissing(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		writeJSON(w, map[string]any{
 			"data": map[string]any{"repository": nil},
 			"errors": []map[string]any{
 				{"type": "NOT_FOUND", "path": []any{"repository"}, "message": "Could not resolve to a Repository"},
@@ -259,8 +250,7 @@ func TestGraphQLRepoNotFoundBecomesMissing(t *testing.T) {
 // it in unknown_issues.
 func TestGraphQLNumberNotFoundBecomesUnknown(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{
+		writeJSON(w, map[string]any{
 			"data": map[string]any{
 				"repository": map[string]any{
 					"n1": fakeIssueGraphQL("closed"),

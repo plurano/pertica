@@ -285,7 +285,12 @@ func TestForgeBodyCallDeadlineReason(t *testing.T) {
 			t.Errorf("write body: %v", err)
 			return
 		}
-		w.(http.Flusher).Flush()
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			t.Error("response writer cannot flush")
+			return
+		}
+		flusher.Flush()
 		select {
 		case <-r.Context().Done():
 		case <-time.After(time.Second):
