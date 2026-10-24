@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,14 +27,49 @@ import (
 // printed or logged.
 
 const (
-	githubAPI       = "https://api.github.com"
-	maxIssuePages   = 100
-	maxPageBytes    = 32 << 20
-	perCallTimeout  = 30 * time.Second
-	ghTokenTimeout  = 10 * time.Second
-	maxPageAttempts = 3
-	retryBackoff    = 2 * time.Second
+	githubAPI        = "https://api.github.com"
+	maxIssuePages    = 100
+	maxPageBytes     = 32 << 20
+	perCallTimeout   = 30 * time.Second
+	ghTokenTimeout   = 10 * time.Second
+	maxPageAttempts  = 3
+	retryBackoff     = 2 * time.Second
+	maxRateLimitWait = 60 * time.Second
 )
+
+const (
+	failureRunDeadline  = "run-deadline"
+	failureCallDeadline = "call-deadline"
+	failureRateLimit    = "rate-limit"
+	failureStatus       = "status"
+	failureTransport    = "transport"
+	failureDecode       = "decode"
+)
+
+// forgeReadError carries a stable reason through page and retry wrappers.
+// RetryAfter is negative when the response supplies no valid delay in seconds.
+type forgeReadError struct {
+	Class      string
+	RetryAfter time.Duration
+	Err        error
+}
+
+func (e *forgeReadError) Error() string { return e.Err.Error() }
+func (e *forgeReadError) Unwrap() error { return e.Err }
+
+func readError(class string, err error) error {
+	return &forgeReadError{Class: class, RetryAfter: -1, Err: err}
+}
+
+func failureClass(err error) string {
+	if failure, ok := errors.AsType[*forgeReadError](err); ok {
+		return failure.Class
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return failureCallDeadline
+	}
+	return failureTransport
+}
 
 var nextLink = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 
@@ -96,18 +132,21 @@ var errTransient = errors.New("transient")
 func (s githubSource) States(ctx context.Context, repo string) (map[int]issueState, error) {
 	states := make(map[int]issueState)
 	url := fmt.Sprintf("%s/repos/%s/issues?state=all&per_page=100", s.base, repo)
-	for page := 0; url != ""; page++ {
-		if page >= s.maxPages {
-			return nil, fmt.Errorf("more than %d pages of issues", s.maxPages)
+	for page := 0; page < s.maxPages && url != ""; page++ {
+		if err := ctx.Err(); err != nil {
+			return nil, readError(failureRunDeadline, err)
 		}
 		next, err := s.fetchPage(ctx, url, states)
 		if err != nil {
 			if page > 0 && errors.Is(err, errRepoNotFound) {
-				return nil, fmt.Errorf("page %d: status %d", page+1, http.StatusNotFound)
+				return nil, readError(failureStatus, fmt.Errorf("page %d: status %d", page+1, http.StatusNotFound))
 			}
 			return nil, fmt.Errorf("page %d: %w", page+1, err)
 		}
 		url = next
+	}
+	if url != "" {
+		return nil, readError(failureDecode, fmt.Errorf("more than %d pages of issues", s.maxPages))
 	}
 	return states, nil
 }
@@ -124,6 +163,9 @@ func (s githubSource) timeout() time.Duration {
 func (s githubSource) fetchPage(ctx context.Context, url string, states map[int]issueState) (string, error) {
 	var lastErr error
 	for attempt := 0; attempt < maxPageAttempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return "", readError(failureRunDeadline, err)
+		}
 		next, err := s.page(ctx, url, states)
 		if err == nil {
 			return next, nil
@@ -132,16 +174,35 @@ func (s githubSource) fetchPage(ctx context.Context, url string, states map[int]
 		if !errors.Is(err, errTransient) || ctx.Err() != nil {
 			return "", err
 		}
-		if attempt+1 < maxPageAttempts && s.backoff > 0 {
-			wait := s.backoff << attempt
-			select {
-			case <-ctx.Done():
-				return "", fmt.Errorf("%w: %w", ctx.Err(), lastErr)
-			case <-time.After(wait):
+		if attempt+1 < maxPageAttempts {
+			if err := s.waitRetry(ctx, attempt, lastErr); err != nil {
+				return "", err
 			}
 		}
 	}
 	return "", fmt.Errorf("after %d attempts: %w", maxPageAttempts, lastErr)
+}
+
+func (s githubSource) waitRetry(ctx context.Context, attempt int, lastErr error) error {
+	wait := s.backoff << attempt
+	failure, ok := errors.AsType[*forgeReadError](lastErr)
+	if ok && failure.RetryAfter >= 0 {
+		wait = failure.RetryAfter
+	}
+	if wait <= 0 {
+		return nil
+	}
+	if ok && failure.Class == failureRateLimit {
+		if deadline, bounded := ctx.Deadline(); bounded && wait >= time.Until(deadline) {
+			return fmt.Errorf("retry exceeds run deadline: %w", lastErr)
+		}
+	}
+	select {
+	case <-ctx.Done():
+		return fmt.Errorf("%w: %w", ctx.Err(), lastErr)
+	case <-time.After(wait):
+		return nil
+	}
 }
 
 // page fetches one page of issues from url, decodes them into a fresh local
@@ -151,24 +212,22 @@ func (s githubSource) page(ctx context.Context, url string, states map[int]issue
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return "", err
+		return "", readError(failureTransport, err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	req.Header.Set("Authorization", "Bearer "+s.token)
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("request failed: %w: %w", err, errTransient)
+		return "", requestError(ctx, err)
 	}
-	defer func() { err = errors.Join(err, resp.Body.Close()) }()
-	if resp.StatusCode == http.StatusNotFound {
-		return "", fmt.Errorf("status %d: %w", resp.StatusCode, errRepoNotFound)
-	}
-	if resp.StatusCode >= 500 {
-		return "", fmt.Errorf("status %d: %w", resp.StatusCode, errTransient)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("status %d", resp.StatusCode)
+	defer func() {
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			err = errors.Join(err, readError(failureDecode, fmt.Errorf("close body: %w", closeErr)))
+		}
+	}()
+	if err := responseError(resp); err != nil {
+		return "", err
 	}
 	localStates, err := decodePageIssues(ctx, resp.Body)
 	if err != nil {
@@ -176,10 +235,49 @@ func (s githubSource) page(ctx context.Context, url string, states map[int]issue
 	}
 	next, err = s.next(resp.Header.Get("Link"))
 	if err != nil {
-		return "", err
+		return "", readError(failureDecode, err)
 	}
 	maps.Copy(states, localStates)
 	return next, nil
+}
+
+func requestError(ctx context.Context, err error) error {
+	class := failureTransport
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		class = failureCallDeadline
+	}
+	return readError(class, fmt.Errorf("request failed: %w: %w", err, errTransient))
+}
+
+func responseError(resp *http.Response) error {
+	code := resp.StatusCode
+	if code == http.StatusOK {
+		return nil
+	}
+	err := fmt.Errorf("status %d", code)
+	switch {
+	case code == http.StatusNotFound:
+		return readError(failureStatus, fmt.Errorf("%w: %w", err, errRepoNotFound))
+	case rateLimited(resp):
+		return &forgeReadError{Class: failureRateLimit, RetryAfter: retryAfter(resp.Header.Get("Retry-After")), Err: fmt.Errorf("%w: %w", err, errTransient)}
+	case code >= 500:
+		err = fmt.Errorf("%w: %w", err, errTransient)
+	}
+	return readError(failureStatus, err)
+}
+
+func rateLimited(resp *http.Response) bool {
+	return resp.StatusCode == http.StatusTooManyRequests ||
+		(resp.StatusCode == http.StatusForbidden &&
+			(len(resp.Header.Values("Retry-After")) > 0 || resp.Header.Get("X-RateLimit-Remaining") == "0"))
+}
+
+func retryAfter(raw string) time.Duration {
+	seconds, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return -1
+	}
+	return time.Duration(min(seconds, uint64(maxRateLimitWait/time.Second))) * time.Second
 }
 
 // decodePageIssues decodes one page; a body cut off by the call's deadline is
@@ -188,15 +286,15 @@ func decodePageIssues(ctx context.Context, body io.Reader) (map[int]issueState, 
 	var issues []githubIssue
 	if err := json.NewDecoder(io.LimitReader(body, maxPageBytes)).Decode(&issues); err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return nil, fmt.Errorf("decode: %w: %w", err, errTransient)
+			return nil, readError(failureCallDeadline, fmt.Errorf("decode: %w: %w", err, errTransient))
 		}
-		return nil, fmt.Errorf("decode: %w", err)
+		return nil, readError(failureDecode, fmt.Errorf("decode: %w", err))
 	}
 	states := make(map[int]issueState, len(issues))
 	for _, issue := range issues {
 		state, err := issue.classify()
 		if err != nil {
-			return nil, fmt.Errorf("issue %d: %w", issue.Number, err)
+			return nil, readError(failureDecode, fmt.Errorf("issue %d: %w", issue.Number, err))
 		}
 		states[issue.Number] = state
 	}

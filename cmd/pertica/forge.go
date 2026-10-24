@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/plurano/pertica"
@@ -52,6 +53,7 @@ var forgeListItem = regexp.MustCompile(`^(` + repoPattern + `)#(\d{1,7})$`)
 const (
 	maxRefsPerNode  = 64
 	maxForgeRepos   = 128 // every fleet repository a node can name (72 on 2026-10-14)
+	maxForgeWorkers = 4
 	maxReposBytes   = 1 << 20
 	forgeRunTimeout = 5 * time.Minute
 )
@@ -327,8 +329,9 @@ type forgeResult struct {
 	Unknown []string `json:"unknown_issues"`
 	Missing []string `json:"missing"`
 	// Failed holds repositories whose read still failed after retries, named and skipped.
-	Failed    []string          `json:"failed"`
-	FailedErr map[string]string `json:"-"`
+	Failed        []string          `json:"failed"`
+	FailedErr     map[string]string `json:"-"`
+	FailedReasons map[string]string `json:"failed_reasons"`
 	// doneNow holds the nodes this run proposes done, for later nodes'
 	// dependencies: the events are appended in this order.
 	doneNow map[string]bool
@@ -357,6 +360,7 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 		Missing:       []string{},
 		Failed:        []string{},
 		FailedErr:     map[string]string{},
+		FailedReasons: map[string]string{},
 	}
 	ids, byNode := f.order(pending), make(map[string][]forgeRef)
 	for _, id := range ids {
@@ -381,16 +385,21 @@ func forgeFolder(ctx context.Context, dir string, repos repoMap, source issueSou
 
 // recordFailed names each failed repository in the summary, with its error for stderr.
 func (res *forgeResult) recordFailed(failed []repoFailure) {
+	if res.FailedReasons == nil {
+		res.FailedReasons = map[string]string{}
+	}
 	for _, f := range failed {
 		res.Failed = append(res.Failed, f.Repo)
 		res.FailedErr[f.Repo] = f.Err
+		res.FailedReasons[f.Repo] = f.Class
 	}
 }
 
 // repoFailure is a repository whose read failed after retries, with the error.
 type repoFailure struct {
-	Repo string
-	Err  string
+	Repo  string
+	Err   string
+	Class string
 }
 
 // reposByNode returns the repositories the references name, sorted, once each.
@@ -417,21 +426,24 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	if len(repos) > maxForgeRepos {
 		return nil, nil, nil, fmt.Errorf("references name %d repositories, at most %d", len(repos), maxForgeRepos)
 	}
+	ctx, cancel := context.WithTimeout(ctx, forgeRunTimeout)
+	defer cancel()
+	reads := fetchRepoPool(ctx, source, repos)
 	states := make(map[string]map[int]issueState, len(repos))
 	missing := make([]string, 0)
 	var failed []repoFailure
 	var firstErr error
-	for _, repo := range repos {
-		got, err := source.States(ctx, repo)
+	for i, repo := range repos {
+		got, err := reads[i].states, reads[i].err
 		if err != nil {
-			if errors.Is(err, errRepoNotFound) {
+			if reads[i].class != failureRunDeadline && errors.Is(err, errRepoNotFound) {
 				missing = append(missing, repo)
 				continue
 			}
 			if firstErr == nil {
 				firstErr = err
 			}
-			failed = append(failed, repoFailure{Repo: repo, Err: err.Error()})
+			failed = append(failed, repoFailure{Repo: repo, Err: err.Error(), Class: reads[i].class})
 			continue
 		}
 		states[repo], counts[repo] = got, len(got)
@@ -440,6 +452,53 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 		return nil, nil, nil, fmt.Errorf("forge: every repository failed: %w", firstErr)
 	}
 	return states, missing, failed, nil
+}
+
+type repoRead struct {
+	states map[int]issueState
+	err    error
+	class  string
+}
+
+// Workers own distinct result slots. The collector alone writes repository
+// counts, failures and states, in the sorted input order after all workers exit.
+func fetchRepoPool(ctx context.Context, source issueSource, repos []string) []repoRead {
+	reads := make([]repoRead, len(repos))
+	jobs := make(chan int, len(repos))
+	for i := 0; i < len(repos); i++ {
+		jobs <- i
+	}
+	close(jobs)
+	var workers sync.WaitGroup
+	for worker := 0; worker < min(maxForgeWorkers, len(repos)); worker++ {
+		workers.Go(func() {
+			for job := 0; job < len(repos); job++ {
+				i, ok := <-jobs
+				if !ok {
+					return
+				}
+				reads[i] = readRepo(ctx, source, repos[i])
+			}
+		})
+	}
+	workers.Wait()
+	return reads
+}
+
+func readRepo(ctx context.Context, source issueSource, repo string) repoRead {
+	if err := ctx.Err(); err != nil {
+		return repoRead{err: err, class: failureRunDeadline}
+	}
+	states, err := source.States(ctx, repo)
+	if err == nil {
+		return repoRead{states: states}
+	}
+	// A read cut by the run deadline counts as run-deadline, whatever layer saw it
+	// first; an error of its own (a status, a decode) keeps its class.
+	if runErr := ctx.Err(); runErr != nil && errors.Is(err, runErr) {
+		return repoRead{err: err, class: failureRunDeadline}
+	}
+	return repoRead{err: err, class: failureClass(err)}
 }
 
 // propose adds the events a node's issue states call for.
@@ -645,7 +704,7 @@ func forgeCommand(ctx context.Context, dir string, rest []string, _ io.Reader, s
 		}
 	}
 	for _, repo := range res.Failed {
-		if _, err := fmt.Fprintf(commandStderr(ctx), "forge: %s: %s, skipped\n", repo, res.FailedErr[repo]); err != nil {
+		if _, err := fmt.Fprintf(commandStderr(ctx), "forge: %s: %s: %s, skipped\n", repo, res.FailedReasons[repo], res.FailedErr[repo]); err != nil {
 			return fmt.Errorf("write stderr: %w", err)
 		}
 	}

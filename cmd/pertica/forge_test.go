@@ -39,6 +39,10 @@ type fakeForge struct {
 	mu      sync.Mutex
 	auth    []string
 	calls   map[string]int
+	delays  map[string]time.Duration
+	replies map[string]fakeForgeReply
+	active  atomic.Int32
+	peak    atomic.Int32
 }
 
 func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +50,18 @@ func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.auth = append(f.auth, r.Header.Get("Authorization"))
 	repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
 	f.calls[repo]++
+	call := f.calls[repo]
+	active := f.active.Add(1)
+	f.peak.Store(max(f.peak.Load(), active))
 	f.mu.Unlock()
+	defer f.active.Add(-1)
+	if f.reply(w, r, repo, call) {
+		return
+	}
+	f.list(w, r, repo)
+}
+
+func (f *fakeForge) list(w http.ResponseWriter, r *http.Request, repo string) {
 	if f.broken[repo] || r.URL.Query().Get("state") != "all" {
 		http.Error(w, "boom", http.StatusInternalServerError)
 		return
@@ -80,6 +95,37 @@ func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(out); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+type fakeForgeReply struct {
+	status   int
+	headers  map[string]string
+	body     string
+	failures int // zero means every attempt
+}
+
+func (f *fakeForge) reply(w http.ResponseWriter, r *http.Request, repo string, call int) bool {
+	if delay := f.delays[repo]; delay > 0 {
+		select {
+		case <-r.Context().Done():
+			return true
+		case <-time.After(delay):
+		}
+	}
+	reply, ok := f.replies[repo]
+	if !ok || (reply.failures > 0 && call > reply.failures) {
+		return false
+	}
+	for key, value := range reply.headers {
+		w.Header().Set(key, value)
+	}
+	if reply.status != 0 {
+		w.WriteHeader(reply.status)
+	}
+	if _, err := fmt.Fprint(w, reply.body); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
+	return true
 }
 
 // fakeIssue renders one entry of the listing as GitHub does.
