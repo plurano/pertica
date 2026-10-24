@@ -282,10 +282,10 @@ func dedupeRefs(refs []forgeRef) []forgeRef {
 	return out
 }
 
-// issueSource answers the state of every issue and pull request of a
-// repository. A failed read is an error, never an empty answer.
+// issueSource answers the state of the given issue and pull request numbers in
+// a repository. A failed read is an error, never an empty answer.
 type issueSource interface {
-	States(ctx context.Context, repo string) (map[int]issueState, error)
+	States(ctx context.Context, repo string, numbers []int) (map[int]issueState, error)
 }
 
 // issueState is what the forge says of one issue or pull request.
@@ -309,8 +309,9 @@ func (s issueState) closedNotDone() bool {
 
 // forgeResult is one forge run: the proposed events and what the run counted.
 type forgeResult struct {
-	Events  []string       `json:"-"`
-	Refs    refSummary     `json:"refs"`
+	Events []string   `json:"-"`
+	Refs   refSummary `json:"refs"`
+	// Repos counts the states returned per repository (referenced numbers found).
 	Repos   map[string]int `json:"issues_read_per_repo"`
 	Done    int            `json:"proposed_done"`
 	Partial int            `json:"proposed_units"`
@@ -428,7 +429,8 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	}
 	ctx, cancel := context.WithTimeout(ctx, forgeRunTimeout)
 	defer cancel()
-	reads := fetchRepoPool(ctx, source, repos)
+	numbers := numbersByRepo(byNode, repos)
+	reads := fetchRepoPool(ctx, source, repos, numbers)
 	states := make(map[string]map[int]issueState, len(repos))
 	missing := make([]string, 0)
 	var failed []repoFailure
@@ -454,6 +456,22 @@ func fetchStates(ctx context.Context, source issueSource, byNode map[string][]fo
 	return states, missing, failed, nil
 }
 
+func numbersByRepo(byNode map[string][]forgeRef, repos []string) [][]int {
+	byRepo := make(map[string][]int, len(repos))
+	for _, refs := range byNode {
+		for _, r := range refs {
+			byRepo[r.Repo] = append(byRepo[r.Repo], r.Number)
+		}
+	}
+	numbers := make([][]int, len(repos))
+	for i, repo := range repos {
+		nums := byRepo[repo]
+		slices.Sort(nums)
+		numbers[i] = slices.Compact(nums)
+	}
+	return numbers
+}
+
 type repoRead struct {
 	states map[int]issueState
 	err    error
@@ -462,7 +480,7 @@ type repoRead struct {
 
 // Workers own distinct result slots. The collector alone writes repository
 // counts, failures and states, in the sorted input order after all workers exit.
-func fetchRepoPool(ctx context.Context, source issueSource, repos []string) []repoRead {
+func fetchRepoPool(ctx context.Context, source issueSource, repos []string, numbers [][]int) []repoRead {
 	reads := make([]repoRead, len(repos))
 	jobs := make(chan int, len(repos))
 	for i := 0; i < len(repos); i++ {
@@ -477,7 +495,7 @@ func fetchRepoPool(ctx context.Context, source issueSource, repos []string) []re
 				if !ok {
 					return
 				}
-				reads[i] = readRepo(ctx, source, repos[i])
+				reads[i] = readRepo(ctx, source, repos[i], numbers[i])
 			}
 		})
 	}
@@ -485,11 +503,11 @@ func fetchRepoPool(ctx context.Context, source issueSource, repos []string) []re
 	return reads
 }
 
-func readRepo(ctx context.Context, source issueSource, repo string) repoRead {
+func readRepo(ctx context.Context, source issueSource, repo string, numbers []int) repoRead {
 	if err := ctx.Err(); err != nil {
 		return repoRead{err: err, class: failureRunDeadline}
 	}
-	states, err := source.States(ctx, repo)
+	states, err := source.States(ctx, repo, numbers)
 	if err == nil {
 		return repoRead{states: states}
 	}

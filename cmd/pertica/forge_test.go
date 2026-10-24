@@ -4,16 +4,17 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,9 +26,15 @@ import (
 	"github.com/plurano/pertica"
 )
 
-// fakeForge serves GitHub's issue listing for a few repositories, perPage
-// issues per page with a Link header to the next page. It records every
-// Authorization header, and fails the repositories named in broken.
+var aliasPattern = regexp.MustCompile(`n(\d+):issueOrPullRequest\(number:(\d+)\)`)
+
+type graphQLIncomingReq struct {
+	Query     string            `json:"query"`
+	Variables map[string]string `json:"variables"`
+}
+
+// fakeForge serves GitHub's GraphQL API for a few repositories.
+// It records every Authorization header, and fails the repositories named in broken.
 type fakeForge struct {
 	// issues holds per repository and number one word: open, reopened, closed
 	// (as completed), closed-no-reason, merged and unmerged (pull requests),
@@ -48,53 +55,89 @@ type fakeForge struct {
 func (f *fakeForge) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	f.auth = append(f.auth, r.Header.Get("Authorization"))
-	repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+	f.mu.Unlock()
+
+	var req graphQLIncomingReq
+	bodyBytes, err := io.ReadAll(r.Body)
+	if err == nil && len(bodyBytes) > 0 {
+		_ = json.Unmarshal(bodyBytes, &req)
+	}
+
+	repo := ""
+	if req.Variables != nil && req.Variables["owner"] != "" && req.Variables["name"] != "" {
+		repo = req.Variables["owner"] + "/" + req.Variables["name"]
+	} else if strings.HasPrefix(r.URL.Path, "/repos/") {
+		repo = strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+	}
+
+	f.mu.Lock()
 	f.calls[repo]++
 	call := f.calls[repo]
 	active := f.active.Add(1)
 	f.peak.Store(max(f.peak.Load(), active))
 	f.mu.Unlock()
 	defer f.active.Add(-1)
+
 	if f.reply(w, r, repo, call) {
 		return
 	}
-	f.list(w, r, repo)
+	f.graphql(w, r, repo, req.Query)
 }
 
-func (f *fakeForge) list(w http.ResponseWriter, r *http.Request, repo string) {
-	if f.broken[repo] || r.URL.Query().Get("state") != "all" {
+func (f *fakeForge) graphql(w http.ResponseWriter, r *http.Request, repo, query string) {
+	if f.broken[repo] {
 		http.Error(w, "boom", http.StatusInternalServerError)
 		return
 	}
-	numbers := make([]int, 0, len(f.issues[repo]))
-	for n := range f.issues[repo] {
-		numbers = append(numbers, n)
-	}
-	slices.Sort(numbers)
-	page := 1
-	if raw := r.URL.Query().Get("page"); raw != "" {
-		n, err := strconv.Atoi(raw)
-		if err != nil {
-			http.Error(w, "bad page", http.StatusBadRequest)
-			return
+	repoIssues, ok := f.issues[repo]
+	if !ok {
+		w.Header().Set("Content-Type", "application/json")
+		resp := map[string]any{
+			"data": map[string]any{
+				"repository": nil,
+			},
+			"errors": []map[string]any{
+				{
+					"type":    "NOT_FOUND",
+					"path":    []any{"repository"},
+					"message": fmt.Sprintf("Could not resolve to a Repository with the name '%s'.", repo),
+				},
+			},
 		}
-		page = n
+		_ = json.NewEncoder(w).Encode(resp)
+		return
 	}
-	from, to := (page-1)*f.perPage, min(page*f.perPage, len(numbers))
-	if to < len(numbers) {
-		next := fmt.Sprintf("http://%s/repos/%s/issues?state=all&per_page=100&page=%d", r.Host, repo, page+1)
-		if f.foreign {
-			next = "http://elsewhere.example/steal"
+
+	matches := aliasPattern.FindAllStringSubmatch(query, -1)
+	repoData := make(map[string]any, len(matches))
+	var errorsList []map[string]any
+
+	for _, m := range matches {
+		alias := "n" + m[1]
+		num, _ := strconv.Atoi(m[2])
+		word, found := repoIssues[num]
+		if !found {
+			repoData[alias] = nil
+			errorsList = append(errorsList, map[string]any{
+				"type":    "NOT_FOUND",
+				"path":    []any{"repository", alias},
+				"message": fmt.Sprintf("Could not resolve to an Issue or PullRequest with the number of %d.", num),
+			})
+			continue
 		}
-		w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next", <x>; rel="last"`, next))
+		repoData[alias] = fakeIssueGraphQL(word)
 	}
-	var out []map[string]any
-	for _, n := range numbers[min(from, len(numbers)):max(to, min(from, len(numbers)))] {
-		out = append(out, fakeIssue(n, f.issues[repo][n]))
+
+	out := map[string]any{
+		"data": map[string]any{
+			"repository": repoData,
+		},
 	}
-	if err := json.NewEncoder(w).Encode(out); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+	if len(errorsList) > 0 {
+		out["errors"] = errorsList
 	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 type fakeForgeReply struct {
@@ -128,26 +171,27 @@ func (f *fakeForge) reply(w http.ResponseWriter, r *http.Request, repo string, c
 	return true
 }
 
-// fakeIssue renders one entry of the listing as GitHub does.
-func fakeIssue(n int, word string) map[string]any {
-	issue := map[string]any{"number": n, "title": "t", "state": "closed", "state_reason": word}
+func fakeIssueGraphQL(word string) map[string]any {
 	switch word {
 	case "open":
-		issue["state"], issue["state_reason"] = "open", nil
+		return map[string]any{"__typename": "Issue", "state": "OPEN", "stateReason": nil}
 	case "reopened":
-		issue["state"] = "open"
+		return map[string]any{"__typename": "Issue", "state": "OPEN", "stateReason": "REOPENED"}
 	case "closed":
-		issue["state_reason"] = "completed"
+		return map[string]any{"__typename": "Issue", "state": "CLOSED", "stateReason": "COMPLETED"}
 	case "closed-no-reason":
-		issue["state_reason"] = nil
-	case "merged", "unmerged":
-		var merged any
-		if word == "merged" {
-			merged = "2026-10-01T10:00:00Z"
-		}
-		issue["state_reason"], issue["pull_request"] = nil, map[string]any{"url": "u", "merged_at": merged}
+		return map[string]any{"__typename": "Issue", "state": "CLOSED", "stateReason": nil}
+	case "not_planned":
+		return map[string]any{"__typename": "Issue", "state": "CLOSED", "stateReason": "NOT_PLANNED"}
+	case "duplicate":
+		return map[string]any{"__typename": "Issue", "state": "CLOSED", "stateReason": "DUPLICATE"}
+	case "merged":
+		return map[string]any{"__typename": "PullRequest", "state": "MERGED"}
+	case "unmerged":
+		return map[string]any{"__typename": "PullRequest", "state": "CLOSED"}
+	default:
+		return map[string]any{"__typename": "Issue", "state": "CLOSED", "stateReason": word}
 	}
-	return issue
 }
 
 func newFakeForge(t *testing.T) (*fakeForge, githubSource) {
@@ -162,7 +206,7 @@ func newFakeForge(t *testing.T) (*fakeForge, githubSource) {
 	}}
 	server := httptest.NewServer(f)
 	t.Cleanup(server.Close)
-	return f, githubSource{base: server.URL, token: "test-token-value-91f2", client: server.Client(), maxPages: 10}
+	return f, githubSource{base: server.URL, token: "test-token-value-91f2", client: server.Client(), maxRefs: 2048}
 }
 
 func forgeNode(id, state, issues string, extra map[string]any) map[string]any {
@@ -222,10 +266,14 @@ func TestForgeProposals(t *testing.T) {
 	// L is soft as a whole ("decision"), so its x/y#5 does not count; "W2#3" is no
 	// reference. B's #7 follows lusoris/praetor#2 in its segment and belongs to it.
 	checkForgeSummary(t, res)
-	// One listing per repository the counted references name, every page of it:
-	// the default repository has 11 issues at 2 per page.
-	if fake.calls["cordanaLLM/praetor"] != 6 || fake.calls["lusoris/praetor"] != 2 || len(fake.calls) != 4 {
+	// Each repository queried in one GraphQL batch since referenced numbers <= 50.
+	if fake.calls["cordanaLLM/praetor"] != 1 || fake.calls["lusoris/praetor"] != 1 || len(fake.calls) != 4 {
 		t.Fatalf("calls %v", fake.calls)
+	}
+	for _, auth := range fake.auth {
+		if auth != "Bearer test-token-value-91f2" {
+			t.Fatalf("authorization %q", auth)
+		}
 	}
 }
 
@@ -301,34 +349,16 @@ func TestForgeFailsClosed(t *testing.T) {
 	}
 
 	fake.broken = map[string]bool{}
-	source.maxPages = 5
+	source.maxRefs = 5
 	res, err = forgeFolder(context.Background(), dir, repos, source)
 	if err != nil {
-		t.Fatalf("exceeded maxPages repo must be skipped, got error: %v", err)
+		t.Fatalf("exceeded maxRefs repo must be skipped, got error: %v", err)
 	}
 	if !slices.Contains(res.Failed, "cordanaLLM/praetor") {
 		t.Fatalf("res.Failed must contain cordanaLLM/praetor: %v", res.Failed)
 	}
-	if !strings.Contains(res.FailedErr["cordanaLLM/praetor"], "more than 5 pages") {
-		t.Fatalf("res.FailedErr must contain 'more than 5 pages': %v", res.FailedErr["cordanaLLM/praetor"])
-	}
-}
-
-// TestForgeRefusesForeignNextLink: a next link to another host is refused, and
-// with every repository failing that way the run fails; the token never leaves.
-func TestForgeRefusesForeignNextLink(t *testing.T) {
-	dir, repos := forgeFixture(t)
-	fake, source := newFakeForge(t)
-	fake.foreign = true
-	fake.issues["plurano/pertica"][31] = "open"
-	fake.issues["plurano/pertica"][32] = "open"
-	if _, err := forgeFolder(context.Background(), dir, repos, source); err == nil || !strings.Contains(err.Error(), "outside") {
-		t.Fatalf("every repo failing with foreign next link must fail the run: %v", err)
-	}
-	for _, auth := range fake.auth {
-		if auth != "Bearer test-token-value-91f2" {
-			t.Fatalf("authorization %q", auth)
-		}
+	if !strings.Contains(res.FailedErr["cordanaLLM/praetor"], "references exceed") {
+		t.Fatalf("res.FailedErr must contain 'references exceed': %v", res.FailedErr["cordanaLLM/praetor"])
 	}
 }
 
@@ -485,7 +515,15 @@ func TestForgeRefListAsLoaded(t *testing.T) {
 
 func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		var req graphQLIncomingReq
+		bodyBytes, _ := io.ReadAll(r.Body)
+		if len(bodyBytes) > 0 {
+			_ = json.Unmarshal(bodyBytes, &req)
+		}
+		repo := ""
+		if req.Variables != nil {
+			repo = req.Variables["owner"] + "/" + req.Variables["name"]
+		}
 		val, _ := calls.LoadOrStore(repo, 0)
 		count, ok := val.(int)
 		if !ok {
@@ -498,21 +536,28 @@ func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 
 		switch repo {
 		case "owner/missing":
-			http.Error(w, "not found", http.StatusNotFound)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"data": map[string]any{"repository": nil},
+				"errors": []map[string]any{
+					{"type": "NOT_FOUND", "path": []any{"repository"}, "message": "repository not found"},
+				},
+			})
 		case "owner/multipage-404":
 			if page == 1 {
-				next := fmt.Sprintf("http://%s/repos/%s/issues?state=all&per_page=100&page=2", r.Host, repo)
-				w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
-				if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "open")}); err != nil {
-					t.Errorf("encode response: %v", err)
+				repoData := make(map[string]any, 50)
+				for i := 1; i <= 50; i++ {
+					repoData[fmt.Sprintf("n%d", i)] = fakeIssueGraphQL("open")
 				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
 				return
 			}
-			http.Error(w, "not found on page 2", http.StatusNotFound)
+			http.Error(w, "not found on batch 2", http.StatusNotFound)
 		case "owner/ok":
-			if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
-				t.Errorf("encode response: %v", err)
-			}
+			repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
 		default:
 			http.Error(w, "unexpected", http.StatusInternalServerError)
 		}
@@ -521,29 +566,33 @@ func boundaryHandler(t *testing.T, calls *sync.Map) http.HandlerFunc {
 
 func checkPage1NotFound(t *testing.T, source githubSource) {
 	t.Helper()
-	_, err := source.States(context.Background(), "owner/missing")
+	_, err := source.States(context.Background(), "owner/missing", []int{1})
 	if err == nil || !errors.Is(err, errRepoNotFound) {
-		t.Fatalf("page 1 404: got %v, want errRepoNotFound", err)
+		t.Fatalf("batch 1 404: got %v, want errRepoNotFound", err)
 	}
 }
 
 func checkPage2NotFound(t *testing.T, source githubSource) {
 	t.Helper()
-	_, err := source.States(context.Background(), "owner/multipage-404")
+	numbers := make([]int, 60)
+	for i := range numbers {
+		numbers[i] = i + 1
+	}
+	_, err := source.States(context.Background(), "owner/multipage-404", numbers)
 	if err == nil {
-		t.Fatal("page 2 404: want error, got nil")
+		t.Fatal("batch 2 404: want error, got nil")
 	}
 	if errors.Is(err, errRepoNotFound) {
-		t.Fatalf("page 2 404: must NOT wrap errRepoNotFound, got %v", err)
+		t.Fatalf("batch 2 404: must NOT wrap errRepoNotFound, got %v", err)
 	}
-	if !strings.Contains(err.Error(), "page 2: status 404") {
-		t.Fatalf("page 2 404: want 'page 2: status 404', got %v", err)
+	if !strings.Contains(err.Error(), "batch 2: status 404") {
+		t.Fatalf("batch 2 404: want 'batch 2: status 404', got %v", err)
 	}
 }
 
 func checkPageOK(t *testing.T, source githubSource) {
 	t.Helper()
-	states, err := source.States(context.Background(), "owner/ok")
+	states, err := source.States(context.Background(), "owner/ok", []int{1})
 	if err != nil {
 		t.Fatalf("200: want nil error, got %v", err)
 	}
@@ -557,7 +606,7 @@ func TestGitHubSource404Boundary(t *testing.T) {
 	server := httptest.NewServer(boundaryHandler(t, &calls))
 	t.Cleanup(server.Close)
 
-	source := githubSource{base: server.URL, token: "test-token", client: server.Client(), maxPages: 10}
+	source := githubSource{base: server.URL, token: "test-token", client: server.Client(), maxRefs: 2048}
 	checkPage1NotFound(t, source)
 	checkPage2NotFound(t, source)
 	checkPageOK(t, source)
@@ -568,7 +617,7 @@ type fakeSourceMap struct {
 	errs   map[string]error
 }
 
-func (f fakeSourceMap) States(_ context.Context, repo string) (map[int]issueState, error) {
+func (f fakeSourceMap) States(_ context.Context, repo string, _ []int) (map[int]issueState, error) {
 	if err, ok := f.errs[repo]; ok {
 		return nil, err
 	}
@@ -641,14 +690,22 @@ func TestForgeNon404RepoSkipped(t *testing.T) {
 func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 	dir, _ := missingFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		var req graphQLIncomingReq
+		bodyBytes, _ := io.ReadAll(r.Body)
+		if len(bodyBytes) > 0 {
+			_ = json.Unmarshal(bodyBytes, &req)
+		}
+		repo := ""
+		if req.Variables != nil {
+			repo = req.Variables["owner"] + "/" + req.Variables["name"]
+		}
 		if repo == "owner/missing" {
 			http.Error(w, "not found", http.StatusNotFound)
 			return
 		}
-		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
-			t.Errorf("encode response: %v", err)
-		}
+		repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 
@@ -670,28 +727,25 @@ func TestForgeMissingRepoCLIExitZeroAndStderr(t *testing.T) {
 	}
 }
 
-// slowPage3Handler serves pages 1 to 3 of owner/repo, one closed issue each;
-// the first request for page 3 hangs until the client gives up.
-func slowPage3Handler(t *testing.T, page3Calls *atomic.Int32) http.HandlerFunc {
+// slowBatchHandler serves closed issues for owner/repo;
+// the first request hangs until the client gives up.
+func slowBatchHandler(t *testing.T, page3Calls *atomic.Int32) http.HandlerFunc {
 	t.Helper()
 	return func(w http.ResponseWriter, r *http.Request) {
-		page, err := strconv.Atoi(cmp.Or(r.URL.Query().Get("page"), "1"))
-		if err != nil || page < 1 || page > 3 {
-			http.Error(w, "bad page", http.StatusBadRequest)
-			return
-		}
-		if page == 3 && page3Calls.Add(1) == 1 {
+		if page3Calls.Add(1) == 1 {
 			select {
 			case <-r.Context().Done():
 			case <-time.After(2 * time.Second):
 			}
 			return
 		}
-		if page < 3 {
-			next := fmt.Sprintf("http://%s/repos/owner/repo/issues?state=all&per_page=100&page=%d", r.Host, page+1)
-			w.Header().Set("Link", fmt.Sprintf(`<%s>; rel="next"`, next))
+		repoData := map[string]any{
+			"n1": fakeIssueGraphQL("closed"),
+			"n2": fakeIssueGraphQL("closed"),
+			"n3": fakeIssueGraphQL("closed"),
 		}
-		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(page, "closed")}); err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}}); err != nil {
 			t.Errorf("encode response: %v", err)
 		}
 	}
@@ -699,18 +753,18 @@ func slowPage3Handler(t *testing.T, page3Calls *atomic.Int32) http.HandlerFunc {
 
 func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
 	var page3Calls atomic.Int32
-	server := httptest.NewServer(slowPage3Handler(t, &page3Calls))
+	server := httptest.NewServer(slowBatchHandler(t, &page3Calls))
 	t.Cleanup(server.Close)
 
 	source := githubSource{
 		base:        server.URL,
 		token:       "test-tok",
 		client:      server.Client(),
-		maxPages:    10,
+		maxRefs:     10,
 		callTimeout: 50 * time.Millisecond,
 		backoff:     0,
 	}
-	states, err := source.States(context.Background(), "owner/repo")
+	states, err := source.States(context.Background(), "owner/repo", []int{1, 2, 3})
 	if err != nil {
 		t.Fatalf("States failed: %v", err)
 	}
@@ -728,68 +782,67 @@ func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
 }
 
 func TestGitHubSourceRetries5xxBounded(t *testing.T) {
-	var mu sync.Mutex
-	calls503 := 0
-	calls404 := 0
+	checkRetry503(t)
+	checkRetry404(t)
+}
+
+func checkRetry503(t *testing.T) {
+	t.Helper()
+	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		defer mu.Unlock()
-		if strings.Contains(r.URL.Path, "5xx") {
-			calls503++
-			http.Error(w, "service unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		if strings.Contains(r.URL.Path, "404") {
-			calls404++
-			http.Error(w, "not found", http.StatusNotFound)
-			return
-		}
-		http.Error(w, "unexpected", http.StatusBadRequest)
+		calls.Add(1)
+		http.Error(w, "service unavailable", http.StatusServiceUnavailable)
 	}))
-	t.Cleanup(server.Close)
+	defer server.Close()
 
-	source := githubSource{
-		base:     server.URL,
-		token:    "test-tok",
-		client:   server.Client(),
-		maxPages: 10,
-		backoff:  0,
-	}
-
-	_, err := source.States(context.Background(), "owner/5xx")
+	source := githubSource{base: server.URL, token: "test-tok", client: server.Client(), maxRefs: 10, backoff: 0}
+	_, err := source.States(context.Background(), "owner/5xx", []int{1})
 	if err == nil || !strings.Contains(err.Error(), "after 3 attempts") {
 		t.Fatalf("503: want error containing 'after 3 attempts', got %v", err)
 	}
-	mu.Lock()
-	c503 := calls503
-	mu.Unlock()
-	if c503 != maxPageAttempts {
-		t.Fatalf("503 calls: got %d, want %d", c503, maxPageAttempts)
+	if calls.Load() != maxPageAttempts {
+		t.Fatalf("503 calls: got %d, want %d", calls.Load(), maxPageAttempts)
 	}
+}
 
-	_, err = source.States(context.Background(), "owner/404")
+func checkRetry404(t *testing.T) {
+	t.Helper()
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		http.Error(w, "not found", http.StatusNotFound)
+	}))
+	defer server.Close()
+
+	source := githubSource{base: server.URL, token: "test-tok", client: server.Client(), maxRefs: 10, backoff: 0}
+	_, err := source.States(context.Background(), "owner/404", []int{1})
 	if err == nil || !errors.Is(err, errRepoNotFound) {
 		t.Fatalf("404: want errRepoNotFound, got %v", err)
 	}
-	mu.Lock()
-	c404 := calls404
-	mu.Unlock()
-	if c404 != 1 {
-		t.Fatalf("404 calls: got %d, want 1", c404)
+	if calls.Load() != 1 {
+		t.Fatalf("404 calls: got %d, want 1", calls.Load())
 	}
 }
 
 func TestForgeFailingRepoNamedOthersReturned(t *testing.T) {
 	dir, _ := missingFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		repo := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/repos/"), "/issues")
+		var req graphQLIncomingReq
+		bodyBytes, _ := io.ReadAll(r.Body)
+		if len(bodyBytes) > 0 {
+			_ = json.Unmarshal(bodyBytes, &req)
+		}
+		repo := ""
+		if req.Variables != nil {
+			repo = req.Variables["owner"] + "/" + req.Variables["name"]
+		}
 		if repo == "owner/missing" {
 			http.Error(w, "server error", http.StatusInternalServerError)
 			return
 		}
-		if err := json.NewEncoder(w).Encode([]map[string]any{fakeIssue(1, "closed")}); err != nil {
-			t.Errorf("encode response: %v", err)
-		}
+		repoData := map[string]any{"n1": fakeIssueGraphQL("closed")}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"repository": repoData}})
 	}))
 	t.Cleanup(server.Close)
 

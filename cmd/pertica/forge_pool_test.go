@@ -50,7 +50,7 @@ func TestForgeFailureClasses(t *testing.T) {
 		{"status-422", "status", fakeForgeReply{status: 422}, 0, 1},
 		{"status-503", "status", fakeForgeReply{status: 503}, 0, 3},
 		{"decode-json", "decode", fakeForgeReply{body: "{"}, 0, 1},
-		{"decode-classify", "decode", fakeForgeReply{body: `[{"number":10,"state":"unknown"}]`}, 0, 1},
+		{"decode-classify", "decode", fakeForgeReply{body: `{"data":{"repository":{"n10":{"__typename":"Issue","state":"UNKNOWN"}}}}`}, 0, 1},
 		{"rate-recovery", "", fakeForgeReply{status: 429, headers: map[string]string{"Retry-After": "0"}, failures: 1}, 0, 2},
 		{"missing", "", fakeForgeReply{status: 404}, 0, 1},
 	}
@@ -94,8 +94,8 @@ func checkFailureReason(t *testing.T, res forgeResult, repo, class string) {
 func TestForgeTransportReason(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
 	server.Close()
-	source := githubSource{base: server.URL, client: server.Client(), maxPages: 1}
-	_, readErr := source.States(context.Background(), "owner/missing")
+	source := githubSource{base: server.URL, client: server.Client(), maxRefs: 1}
+	_, readErr := source.States(context.Background(), "owner/missing", []int{1})
 	if readErr == nil || !strings.Contains(readErr.Error(), "after 3 attempts") {
 		t.Fatalf("closed server must exhaust transport retries: %v", readErr)
 	}
@@ -267,7 +267,7 @@ func TestForgeRateLimitRetryDelay(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
 			start := time.Now()
-			states, err := source.States(ctx, "owner/repo")
+			states, err := source.States(ctx, "owner/repo", []int{1})
 			elapsed := time.Since(start)
 			if err != nil || states[1] != issueDone {
 				t.Fatalf("retry failed: states=%v err=%v", states, err)
@@ -292,8 +292,8 @@ func TestForgeBodyCallDeadlineReason(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	source := githubSource{base: server.URL, client: server.Client(), maxPages: 1, callTimeout: 20 * time.Millisecond}
-	_, readErr := source.States(context.Background(), "owner/missing")
+	source := githubSource{base: server.URL, client: server.Client(), maxRefs: 1, callTimeout: 20 * time.Millisecond}
+	_, readErr := source.States(context.Background(), "owner/missing", []int{1})
 	if readErr == nil || !strings.Contains(readErr.Error(), "after 3 attempts") {
 		t.Fatalf("body timeout must exhaust retries: %v", readErr)
 	}
@@ -308,10 +308,10 @@ func TestForgeBodyCallDeadlineReason(t *testing.T) {
 	checkFailureReason(t, res, "owner/missing", "call-deadline")
 }
 
-type forgeSourceFunc func(context.Context, string) (map[int]issueState, error)
+type forgeSourceFunc func(context.Context, string, []int) (map[int]issueState, error)
 
-func (f forgeSourceFunc) States(ctx context.Context, repo string) (map[int]issueState, error) {
-	return f(ctx, repo)
+func (f forgeSourceFunc) States(ctx context.Context, repo string, numbers []int) (map[int]issueState, error) {
+	return f(ctx, repo, numbers)
 }
 
 func TestForgeExpiredRunDoesNotCallSource(t *testing.T) {
@@ -319,7 +319,7 @@ func TestForgeExpiredRunDoesNotCallSource(t *testing.T) {
 	cancel()
 	// A source that ignores cancellation exposes unwanted calls even when the
 	// HTTP client itself refuses to send a cancelled request.
-	source := forgeSourceFunc(func(context.Context, string) (map[int]issueState, error) {
+	source := forgeSourceFunc(func(context.Context, string, []int) (map[int]issueState, error) {
 		t.Error("source called after run expired")
 		return map[int]issueState{1: issueDone}, nil
 	})
