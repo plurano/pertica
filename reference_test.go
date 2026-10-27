@@ -427,7 +427,7 @@ func TestChecksListFolds(t *testing.T) {
 		t.Fatalf("E checks %v: want the sorted set %v", got, want)
 	}
 	mustStep(t, g, `{"k":"ref","node":"E","drop":{"checks":["audit:HISS-01"]}}`)
-	if got := g.Nodes()[4].Fields[ChecksList]; len(got.([]string)) != len(want)-1 {
+	if got := g.Nodes()[4].Fields[ChecksList]; !reflect.DeepEqual(got, want[1:]) {
 		t.Fatalf("E checks after a drop %v", got)
 	}
 }

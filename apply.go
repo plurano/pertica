@@ -428,7 +428,7 @@ func (g *Graph) checkChecks(ev Event) error {
 	if len(values) == 0 || !slices.Contains(g.opts.RefLists, ChecksList) {
 		return nil
 	}
-	if kind, _ := g.nodes[ev.Node].Fields["kind"].(string); kind != "rule" {
+	if kind, ok := g.nodes[ev.Node].Fields["kind"].(string); !ok || kind != "rule" {
 		return fmt.Errorf("%w: ref: %s of %s: only a rule node takes checks, its kind is %q", ErrInvalidEvent, ChecksList, ev.Node, kind)
 	}
 	for _, value := range values {
