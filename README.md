@@ -172,6 +172,11 @@ The folder holds three files:
     is held to the `units` an earlier event set;
   - `state` `done` is refused while a dependency is open, unless the event carries
     `"override": "<reason>"`; the reason stays in the log.
+- **Checks:** a `ref` event's `checks` list names the checks that enforce a rule, and `run` and
+  `ev` both refuse it on a node whose `kind` is not `rule`. Each value is `kind:name` with a kind
+  from `lesson`, `wf`, `gi`, `hook`, `audit`, `unit`, `verify` (`pertica.CheckKinds`); the name
+  uses letters, digits and `. _ / @ + = : -` only. Like every ref list it folds into a sorted set
+  ([`reference_test.go`](reference_test.go), `TestChecksList*`).
 - **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
   accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
   carry `node`, which is ignored because `need-` closes the need on every node that carries it.

@@ -374,13 +374,16 @@ var repoPattern = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z
 // checkValues refuses added ids the checked ref lists do not allow. A helps,
 // consumers_planned, absorbed or closes id must be another existing node; a
 // helps id must not be a dependency, which already holds the node back where a
-// helps link never does. A consumers_measured value must be owner/repo. Drops
-// are not checked.
+// helps link never does. A checks value must suit a rule node (checkChecks). A
+// consumers_measured value must be owner/repo. Drops are not checked.
 func (g *Graph) checkValues(ev Event) error {
 	for _, name := range []string{HelpsList, ConsumersPlannedList, AbsorbedList, ClosesList} {
 		if err := g.checkNodeIDs(ev, name); err != nil {
 			return err
 		}
+	}
+	if err := g.checkChecks(ev); err != nil {
+		return err
 	}
 	if !slices.Contains(g.opts.RefLists, ConsumersMeasuredList) {
 		return nil
@@ -409,6 +412,29 @@ func (g *Graph) checkNodeIDs(ev Event, name string) error {
 		}
 		if name == HelpsList && slices.Contains(g.nodes[ev.Node].Deps, id) {
 			return fmt.Errorf("%w: ref: %s is already a dependency of %s, not a helps link", ErrInvalidEvent, id, ev.Node)
+		}
+	}
+	return nil
+}
+
+// checkName is the name part of a checks value: an allow-list of characters
+// that file names, flow ids, invariant names and command tokens use.
+var checkName = regexp.MustCompile(`^[A-Za-z0-9._/@+=:-]+$`)
+
+// checkChecks refuses a checks list added to a node whose kind is not rule, and
+// a value that is not kind:name with a kind from CheckKinds.
+func (g *Graph) checkChecks(ev Event) error {
+	values := ev.AddRefs[ChecksList]
+	if len(values) == 0 || !slices.Contains(g.opts.RefLists, ChecksList) {
+		return nil
+	}
+	if kind, _ := g.nodes[ev.Node].Fields["kind"].(string); kind != "rule" {
+		return fmt.Errorf("%w: ref: %s of %s: only a rule node takes checks, its kind is %q", ErrInvalidEvent, ChecksList, ev.Node, kind)
+	}
+	for _, value := range values {
+		kind, name, ok := strings.Cut(value, ":")
+		if !ok || !slices.Contains(CheckKinds, kind) || !checkName.MatchString(name) {
+			return fmt.Errorf("%w: ref: %s of %s: %q is not kind:name with a kind of %s", ErrInvalidEvent, ChecksList, ev.Node, value, strings.Join(CheckKinds, ", "))
 		}
 	}
 	return nil

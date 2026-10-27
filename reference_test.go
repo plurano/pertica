@@ -386,3 +386,48 @@ func TestConsumerListsLeaveStatus(t *testing.T) {
 		t.Fatalf("consumer lists %v %v: want sorted sets", a[ConsumersPlannedList], a[ConsumersMeasuredList])
 	}
 }
+
+// TestChecksListRefusals plants one refused value per rule of the checks list:
+// only a rule node takes it, and each value is kind:name with a known kind.
+func TestChecksListRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
+	for _, tc := range []struct {
+		what  string
+		event string
+	}{
+		{"checks on a node that is no rule", `{"k":"ref","node":"A","checks":["gi:dag-acyclic"]}`},
+		{"unknown kind", `{"k":"ref","node":"E","checks":["lint:dag-acyclic"]}`},
+		{"no kind", `{"k":"ref","node":"E","checks":["dag-acyclic"]}`},
+		{"kind without a name", `{"k":"ref","node":"E","checks":["gi:"]}`},
+		{"kind in capitals", `{"k":"ref","node":"E","checks":["GI:dag-acyclic"]}`},
+		{"name with white space", `{"k":"ref","node":"E","checks":["hook:run gate"]}`},
+		{"one bad value among good ones", `{"k":"ref","node":"E","checks":["audit:HISS-01","nope:x"]}`},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, ErrInvalidEvent, tc.what, tc.event)
+		})
+	}
+}
+
+// TestChecksListFolds applies a checks list to a rule node: every known kind is
+// taken, the list is a sorted set, no status moves, and a drop removes it.
+func TestChecksListFolds(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
+	before := g.Snapshot()
+	res := mustStep(t, g, `{"k":"ref","node":"E","checks":["wf:graph-integrity","audit:HISS-01","lesson:L-12"]}`,
+		`{"k":"ref","node":"E","checks":["gi:dag-acyclic","hook:verify_gate.py","unit:pertica-sync.service","verify:row-3","wf:graph-integrity"]}`)
+	if !sameSnapshot(before, g.Snapshot()) || len(res.Changes) != 0 {
+		t.Fatalf("a checks list changed a status: %v", res.Changes)
+	}
+	want := []string{"audit:HISS-01", "gi:dag-acyclic", "hook:verify_gate.py", "lesson:L-12", "unit:pertica-sync.service",
+		"verify:row-3", "wf:graph-integrity"}
+	if got := g.Nodes()[4].Fields[ChecksList]; !reflect.DeepEqual(got, want) {
+		t.Fatalf("E checks %v: want the sorted set %v", got, want)
+	}
+	mustStep(t, g, `{"k":"ref","node":"E","drop":{"checks":["audit:HISS-01"]}}`)
+	if got := g.Nodes()[4].Fields[ChecksList]; len(got.([]string)) != len(want)-1 {
+		t.Fatalf("E checks after a drop %v", got)
+	}
+}
