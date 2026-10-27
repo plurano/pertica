@@ -12,8 +12,3 @@ rules:
     config:
       policies:
         "*": hash-pin
-  # praetor-api.yml is written by the Praetor adoption and changes there,
-  # not here. Its gate clones the checkout locally and needs no stored token.
-  artipacked:
-    ignore:
-      - praetor-api.yml  # expires 2026-10-26: category C, engine template sets no persist-credentials: false

@@ -33,7 +33,7 @@ var DefaultNeedKinds = []string{"decision:", "operator:", "external:"}
 
 // DefaultRefLists are the ref lists of the reference evaluator.
 var DefaultRefLists = []string{"answers", "reports", "research", "steering", "rules", "forge", "tasks", HelpsList,
-	ConsumersPlannedList, ConsumersMeasuredList, AbsorbedList, ClosesList}
+	ConsumersPlannedList, ConsumersMeasuredList, AbsorbedList, ClosesList, ChecksList}
 
 // Ref lists with checked values. ClosesList also affects status and rank.
 const (
@@ -58,7 +58,16 @@ const (
 	// and their reach contribute to R's rank. A declared done R derives a done
 	// status for F, naming R in ClosedBy; reopening R removes that closure.
 	ClosesList = "closes"
+	// ChecksList names the ref list of checks that enforce a rule node, each
+	// kind:name with a kind from CheckKinds. A ref event may add it only to a
+	// node whose kind field is rule.
+	ChecksList = "checks"
 )
+
+// CheckKinds are the kinds a checks value may name: a lesson row, a workflow
+// flow, a graph invariant, a hook command token, an audited HISS rule, a user
+// unit file and a verification checklist row.
+var CheckKinds = []string{"lesson", "wf", "gi", "hook", "audit", "unit", "verify"}
 
 func (o Options) withDefaults() Options {
 	if len(o.NeedKinds) == 0 {
