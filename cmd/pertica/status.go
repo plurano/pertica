@@ -31,10 +31,12 @@ type statusDoc struct {
 
 // nodeStatus is one node of the status document.
 type nodeStatus struct {
-	ID string `json:"id"`
+	ID        string `json:"id"`
+	State     string `json:"state"`
+	Successor string `json:"successor,omitempty"`
 	// Status is the tagged text form, as in dag-status.json: "blocked:A", "done+".
 	Status string `json:"status"`
-	// Kind is ready, blocked, waiting, active or done.
+	// Kind is ready, blocked, waiting, active, done or closed.
 	Kind string `json:"kind"`
 	// Finished satisfies dependents, including closure by a declared done node.
 	Finished bool `json:"finished"`
@@ -77,12 +79,22 @@ func statusLocked(ctx context.Context, dir string) (statusDoc, error) {
 		Nodes: make([]nodeStatus, 0, g.Len()), Totals: countKinds(g.Snapshot())}
 	for _, id := range f.order(nil) {
 		st, _ := g.Status(id)
+		node, _ := g.Node(id)
 		open := st.Open
 		if open == nil {
 			open = []string{}
 		}
-		doc.Nodes = append(doc.Nodes, nodeStatus{ID: id, Status: st.String(), Kind: st.Kind.String(),
-			Finished: st.Finished, ClosedBy: st.ClosedBy, Open: open, Reach: len(reach[id])})
+		doc.Nodes = append(doc.Nodes, nodeStatus{
+			ID:        id,
+			State:     string(node.State),
+			Successor: node.Successor,
+			Status:    st.String(),
+			Kind:      st.Kind.String(),
+			Finished:  st.Finished,
+			ClosedBy:  st.ClosedBy,
+			Open:      open,
+			Reach:     len(reach[id]),
+		})
 	}
 	return doc, ctx.Err()
 }

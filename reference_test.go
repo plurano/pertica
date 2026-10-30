@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -410,24 +411,97 @@ func TestChecksListRefusals(t *testing.T) {
 	}
 }
 
+// TestChecksListCIRefusals plants refused ci checks: four non-empty slash parts.
+func TestChecksListCIRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
+	for _, tc := range []struct {
+		what  string
+		event string
+	}{
+		{"three parts", `{"k":"ref","node":"E","checks":["ci:cordanaLLM/praetor/verify"]}`},
+		{"five parts", `{"k":"ref","node":"E","checks":["ci:cordanaLLM/praetor/ci.yml/verify/sub"]}`},
+		{"leading slash", `{"k":"ref","node":"E","checks":["ci:/cordanaLLM/praetor/ci.yml/verify"]}`},
+		{"trailing slash", `{"k":"ref","node":"E","checks":["ci:cordanaLLM/praetor/ci.yml/verify/"]}`},
+		{"empty middle part", `{"k":"ref","node":"E","checks":["ci:cordanaLLM//ci.yml/verify"]}`},
+		{"invalid character", `{"k":"ref","node":"E","checks":["ci:cordanaLLM/praetor/ci.yml/verify#1"]}`},
+		{"over max length", fmt.Sprintf(`{"k":"ref","node":"E","checks":["ci:a/b/c/%s"]}`, strings.Repeat("x", 256))},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, ErrInvalidEvent, tc.what, tc.event)
+		})
+	}
+}
+
+// TestChecksListScriptRefusals plants refused script checks: allow-list only.
+func TestChecksListScriptRefusals(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
+	for _, tc := range []struct {
+		what  string
+		event string
+	}{
+		{"without hash", `{"k":"ref","node":"E","checks":["script:tools/run.sh"]}`},
+		{"second hash", `{"k":"ref","node":"E","checks":["script:tools/run.sh#text#more"]}`},
+		{"empty path", `{"k":"ref","node":"E","checks":["script:#text"]}`},
+		{"empty text", `{"k":"ref","node":"E","checks":["script:tools/run.sh#"]}`},
+		{"leading space", `{"k":"ref","node":"E","checks":["script:tools/run.sh# text"]}`},
+		{"trailing space", `{"k":"ref","node":"E","checks":["script:tools/run.sh#text "]}`},
+		{"doubled space", `{"k":"ref","node":"E","checks":["script:tools/run.sh#text  more"]}`},
+		{"quotes", `{"k":"ref","node":"E","checks":["script:tools/run.sh#\"text\""]}`},
+		{"dollar", `{"k":"ref","node":"E","checks":["script:tools/run.sh#text $foo"]}`},
+		{"backtick", "{\"k\":\"ref\",\"node\":\"E\",\"checks\":[\"script:tools/run.sh#text `cmd`\"]}"},
+		{"newline", "{\"k\":\"ref\",\"node\":\"E\",\"checks\":[\"script:tools/run.sh#text\\nmore\"]}"},
+		{"space in path", `{"k":"ref","node":"E","checks":["script:tools/ run.sh#text"]}`},
+		{"over max length", fmt.Sprintf(`{"k":"ref","node":"E","checks":["script:a#%s"]}`, strings.Repeat("x", 256))},
+	} {
+		t.Run(tc.what, func(t *testing.T) {
+			expectRefused(t, g, ErrInvalidEvent, tc.what, tc.event)
+		})
+	}
+}
+
 // TestChecksListFolds applies a checks list to a rule node: every known kind is
 // taken, the list is a sorted set, no status moves, and a drop removes it.
 func TestChecksListFolds(t *testing.T) {
 	g := referenceGraph(t, planOptions())
 	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
 	before := g.Snapshot()
-	res := mustStep(t, g, `{"k":"ref","node":"E","checks":["wf:graph-integrity","audit:HISS-01","lesson:L-12"]}`,
-		`{"k":"ref","node":"E","checks":["gi:dag-acyclic","hook:verify_gate.py","unit:pertica-sync.service","verify:row-3","wf:graph-integrity"]}`)
+	res := mustStep(t, g,
+		`{"k":"ref","node":"E","checks":["wf:graph-integrity","audit:HISS-01","lesson:L-12","ci:cordanaLLM/praetor/ci.yml/verify"]}`,
+		`{"k":"ref","node":"E","checks":["gi:dag-acyclic","hook:verify_gate.py","unit:pertica-sync.service","verify:row-3","wf:graph-integrity","ci:lusoris/k8s/ci.yml/pre-commit","script:tools/lanes/agy-run.sh#is not in the agy model list"]}`)
 	if !sameSnapshot(before, g.Snapshot()) || len(res.Changes) != 0 {
 		t.Fatalf("a checks list changed a status: %v", res.Changes)
 	}
-	want := []string{"audit:HISS-01", "gi:dag-acyclic", "hook:verify_gate.py", "lesson:L-12", "unit:pertica-sync.service",
-		"verify:row-3", "wf:graph-integrity"}
+	want := []string{
+		"audit:HISS-01",
+		"ci:cordanaLLM/praetor/ci.yml/verify",
+		"ci:lusoris/k8s/ci.yml/pre-commit",
+		"gi:dag-acyclic",
+		"hook:verify_gate.py",
+		"lesson:L-12",
+		"script:tools/lanes/agy-run.sh#is not in the agy model list",
+		"unit:pertica-sync.service",
+		"verify:row-3",
+		"wf:graph-integrity",
+	}
 	if got := g.Nodes()[4].Fields[ChecksList]; !reflect.DeepEqual(got, want) {
 		t.Fatalf("E checks %v: want the sorted set %v", got, want)
 	}
-	mustStep(t, g, `{"k":"ref","node":"E","drop":{"checks":["audit:HISS-01"]}}`)
-	if got := g.Nodes()[4].Fields[ChecksList]; !reflect.DeepEqual(got, want[1:]) {
+	mustStep(t, g, `{"k":"ref","node":"E","drop":{"checks":["audit:HISS-01","ci:cordanaLLM/praetor/ci.yml/verify"]}}`)
+	want = slices.DeleteFunc(want, func(s string) bool { return s == "audit:HISS-01" || s == "ci:cordanaLLM/praetor/ci.yml/verify" })
+	if got := g.Nodes()[4].Fields[ChecksList]; !reflect.DeepEqual(got, want) {
 		t.Fatalf("E checks after a drop %v", got)
 	}
+}
+
+// TestChecksListBoundaries tests max-length values and punctuation allow-lists.
+func TestChecksListBoundaries(t *testing.T) {
+	g := referenceGraph(t, planOptions())
+	mustStep(t, g, `{"k":"set","node":"E","fields":{"kind":"rule"}}`)
+	ciName := "ci:a/b/c/" + strings.Repeat("x", 256-len("ci:a/b/c/"))
+	scriptName := "script:a#" + strings.Repeat("x", 256-len("script:a#"))
+	mustStep(t, g, fmt.Sprintf(`{"k":"ref","node":"E","checks":[%q,%q]}`, ciName, scriptName))
+	scriptPunctuation := `script:tools/run.sh#assert: val, ok = fn . _ / @ + = : -`
+	mustStep(t, g, fmt.Sprintf(`{"k":"ref","node":"E","checks":[%q]}`, scriptPunctuation))
 }

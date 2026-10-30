@@ -38,19 +38,20 @@ const (
 //
 // Meta carries provenance (ts, by) that the graph keeps no record of.
 type Event struct {
-	Kind     EventKind
-	Node     string
-	State    State
-	Need     string
-	Text     string
-	Evidence string
-	New      *Node
-	AddDeps  []string
-	DropDeps []string
-	Fields   map[string]any
-	AddRefs  map[string][]string
-	DropRefs map[string][]string
-	Meta     map[string]string
+	Kind      EventKind
+	Node      string
+	State     State
+	Successor string
+	Need      string
+	Text      string
+	Evidence  string
+	New       *Node
+	AddDeps   []string
+	DropDeps  []string
+	Fields    map[string]any
+	AddRefs   map[string][]string
+	DropRefs  map[string][]string
+	Meta      map[string]string
 }
 
 // txn applies a batch of events and can undo it. saved holds the pre-image of
@@ -120,8 +121,22 @@ func (t *txn) applyState(ev Event) error {
 	if !ev.State.Valid() {
 		return fmt.Errorf("%w: state: bad state %q", ErrInvalidEvent, ev.State)
 	}
+	if ev.State == StateSuperseded {
+		if ev.Successor == "" {
+			return fmt.Errorf("%w: state superseded of %s requires successor", ErrInvalidEvent, ev.Node)
+		}
+		if _, ok := t.g.nodes[ev.Successor]; !ok {
+			return fmt.Errorf("%w: state superseded of %s: successor %q does not exist", ErrUnknownNode, ev.Node, ev.Successor)
+		}
+		if err := t.g.checkSuccessorCycle(ev.Node, ev.Successor); err != nil {
+			return err
+		}
+	} else if ev.Successor != "" {
+		return fmt.Errorf("%w: state %s of %s cannot carry successor", ErrInvalidEvent, ev.State, ev.Node)
+	}
 	n := t.keep(ev.Node)
 	n.State = ev.State
+	n.Successor = ev.Successor
 	if ev.Evidence != "" {
 		n.Evidence = ev.Evidence
 	}
@@ -178,6 +193,9 @@ func (t *txn) applyAdd(ev Event) error {
 	if err := t.g.checkDeps(n); err != nil {
 		return fmt.Errorf("add: %w", err)
 	}
+	if err := t.g.checkNodeSuccessor(n); err != nil {
+		return err
+	}
 	if err := t.g.checkFields(EventAdd, n.Fields); err != nil {
 		return err
 	}
@@ -191,6 +209,16 @@ func (t *txn) applyAdd(ev Event) error {
 		addTo(t.g.carry, need, n.ID)
 	}
 	return nil
+}
+
+func (g *Graph) checkNodeSuccessor(n *Node) error {
+	if n.State != StateSuperseded {
+		return nil
+	}
+	if _, ok := g.nodes[n.Successor]; !ok {
+		return fmt.Errorf("%w: add %s: successor %q does not exist", ErrUnknownNode, n.ID, n.Successor)
+	}
+	return g.checkSuccessorCycle(n.ID, n.Successor)
 }
 
 func (t *txn) applyEdge(ev Event) error {
@@ -421,6 +449,28 @@ func (g *Graph) checkNodeIDs(ev Event, name string) error {
 // that file names, flow ids, invariant names and command tokens use.
 var checkName = regexp.MustCompile(`^[A-Za-z0-9._/@+=:-]+$`)
 
+// scriptName is the name part of a script check: a path in checkName's charset,
+// one '#', and a text part of letters, digits, single spaces and . _ / @ + = : , -
+var scriptName = regexp.MustCompile(`^[A-Za-z0-9._/@+=:-]+#[A-Za-z0-9._/@+=:,-]+(?: [A-Za-z0-9._/@+=:,-]+)*$`)
+
+// ciName is the name part of a ci check: four non-empty slash-separated parts
+// using checkName's charset.
+var ciName = regexp.MustCompile(`^[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+$`)
+
+func validCheckName(kind, name string) bool {
+	if len(name) == 0 || len(name) > MaxIDBytes {
+		return false
+	}
+	switch kind {
+	case "script":
+		return scriptName.MatchString(name)
+	case "ci":
+		return ciName.MatchString(name)
+	default:
+		return checkName.MatchString(name)
+	}
+}
+
 // checkChecks refuses a checks list added to a node whose kind is not rule, and
 // a value that is not kind:name with a kind from CheckKinds.
 func (g *Graph) checkChecks(ev Event) error {
@@ -433,7 +483,7 @@ func (g *Graph) checkChecks(ev Event) error {
 	}
 	for _, value := range values {
 		kind, name, ok := strings.Cut(value, ":")
-		if !ok || !slices.Contains(CheckKinds, kind) || !checkName.MatchString(name) {
+		if !ok || !slices.Contains(CheckKinds, kind) || !validCheckName(kind, name) {
 			return fmt.Errorf("%w: ref: %s of %s: %q is not kind:name with a kind of %s", ErrInvalidEvent, ChecksList, ev.Node, value, strings.Join(CheckKinds, ", "))
 		}
 	}

@@ -80,7 +80,7 @@ func (g *Graph) sparse(touched map[string]struct{}) (map[string]Status, error) {
 		}
 		now := evaluate(g.nodes[id], g.nodes, closedBy)
 		delta[id] = now
-		if before, had := g.status[id]; !had || before.Finished != now.Finished {
+		if before, had := g.status[id]; !had || before.Finished != now.Finished || (before.Kind == Closed) != (now.Kind == Closed) {
 			queue = append(queue, sortedKeys(g.users[id])...)
 		}
 	}

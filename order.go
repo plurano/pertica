@@ -25,9 +25,18 @@ func ReachScore(_ Node, reach int) float64 { return float64(reach) }
 // even when closes links form a cycle or name a dependency. Traversal visits
 // at most the number of graph nodes, without recursion.
 func (g *Graph) Reach() map[string][]string {
+	down := g.reachDown()
+	out := make(map[string][]string, len(g.nodes))
+	for id := range g.nodes {
+		out[id] = reachFrom(id, down, len(g.nodes))
+	}
+	return out
+}
+
+func (g *Graph) reachDown() map[string][]string {
 	down := make(map[string][]string, len(g.nodes))
 	for id, n := range g.nodes {
-		if g.status[id].Kind == Done {
+		if isClosedOrDone(g.status[id]) {
 			continue
 		}
 		for i := 0; i < len(n.Deps); i++ {
@@ -36,16 +45,16 @@ func (g *Graph) Reach() map[string][]string {
 	}
 	for id, n := range g.nodes {
 		for _, follower := range refList(n, ClosesList) {
-			if st, ok := g.status[follower]; ok && st.Kind != Done {
+			if st, ok := g.status[follower]; ok && !isClosedOrDone(st) {
 				down[id] = append(down[id], follower)
 			}
 		}
 	}
-	out := make(map[string][]string, len(g.nodes))
-	for id := range g.nodes {
-		out[id] = reachFrom(id, down, len(g.nodes))
-	}
-	return out
+	return down
+}
+
+func isClosedOrDone(st Status) bool {
+	return st.Kind == Done || st.Kind == Closed
 }
 
 func reachFrom(start string, down map[string][]string, limit int) []string {

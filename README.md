@@ -34,7 +34,7 @@ same with a plan: it measures only the stretch an event touched, not the whole f
 ## What it does
 
 A graph holds nodes. Each node has dependencies, a declared state (`idea`, `planned`,
-`in progress`, `done-partial`, `done`), open needs and free-form fields. Its status is computed,
+`in progress`, `done-partial`, `done`, `dropped`, `superseded`), open needs and free-form fields. Its status is computed,
 never written:
 
 | Status | When |
@@ -44,6 +44,7 @@ never written:
 | `blocked:X` | dependency X is neither done, done-partial nor closed by a done node |
 | `waiting:decision:x` | dependencies finished, but a need is still open |
 | `ready` | dependencies finished, no open need |
+| `closed` | the state is dropped or superseded; dependants are not held |
 
 Events change the graph: `state`, `need+`, `need-`, `add`, `edge`, `set`, `note` and `ref`.
 `Graph.Step` folds a batch of events in, then re-evaluates the touched nodes and follows dependents
@@ -171,11 +172,16 @@ The folder holds three files:
   - `units_done` may not exceed `units` on the node the `set` leaves, so a `set` of `units_done`
     is held to the `units` an earlier event set;
   - `state` `done` is refused while a dependency is open, unless the event carries
-    `"override": "<reason>"`; the reason stays in the log.
+    `"override": "<reason>"`; the reason stays in the log;
+  - `state` `superseded` requires `"successor"` naming an existing node without cycles, and
+    `"successor"` on any other state is refused; `state` `dropped` records withdrawn work; both
+    closing states are closed for status (`closed`) and dependants are not held.
 - **Checks:** a `ref` event's `checks` list names the checks that enforce a rule, and `run` and
   `ev` both refuse it on a node whose `kind` is not `rule`. Each value is `kind:name` with a kind
-  from `lesson`, `wf`, `gi`, `hook`, `audit`, `unit`, `verify` (`pertica.CheckKinds`); the name
-  uses letters, digits and `. _ / @ + = : -` only. Like every ref list it folds into a sorted set
+  from `lesson`, `wf`, `gi`, `hook`, `audit`, `unit`, `verify`, `ci`, `script` (`pertica.CheckKinds`).
+  Names use allow-lists: `script` takes a path, `#` and a text part (letters, digits, single spaces,
+  `. _ / @ + = : , -`); `ci` takes four non-empty `/`-separated parts; every other kind uses letters,
+  digits and `. _ / @ + = : -` only. Like every ref list it folds into a sorted set
   ([`reference_test.go`](reference_test.go), `TestChecksList*`).
 - **History:** reading the log accepts the event form `ev` writes, plus the keys the reference
   accepted and ignored, as an allow-list per event kind. Today the list is one key: a `need-` may
@@ -185,9 +191,9 @@ The folder holds three files:
 - **`status --json`** prints one JSON document and writes nothing. It is for readers that would
   otherwise recompute statuses:
 
-  - for every node, in file order: `id`, the `status` text, `kind`, the `finished` bit, `open` (the
-    dependencies or needs the status names), `reach`, and `closed_by` when a done
-    closer finishes the node;
+  - for every node, in file order: `id`, `state`, the `status` text, `kind`, the `finished` bit, `open` (the
+    dependencies or needs the status names), `reach`, `closed_by` when a done
+    closer finishes the node, and `successor` when superseded;
   - `totals` by kind;
   - `applied` and `pending` events.
 

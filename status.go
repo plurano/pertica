@@ -12,16 +12,17 @@ import (
 // Kind is the computed kind of a node's status.
 type Kind uint8
 
-// The five status kinds.
+// The six status kinds.
 const (
 	Ready Kind = iota
 	Blocked
 	Waiting
 	Active
 	Done
+	Closed
 )
 
-var kindNames = [...]string{Ready: "ready", Blocked: "blocked", Waiting: "waiting", Active: "active", Done: "done"}
+var kindNames = [...]string{Ready: "ready", Blocked: "blocked", Waiting: "waiting", Active: "active", Done: "done", Closed: "closed"}
 
 // String returns the kind's name.
 func (k Kind) String() string {
@@ -50,7 +51,8 @@ type Status struct {
 
 // StatusRules names the rules [evaluate] applies. A stored snapshot made under other
 // rules is recomputed in full, never resumed: a rule change reaches nodes no event
-// touches (needs first, done-partial as active work, derived closes completion).
+// touches (needs first, done-partial as active work, derived closes completion,
+// closing states dropped and superseded).
 const StatusRules = "needs-first.closes.v3"
 
 // String returns the text form the reference evaluator stores: "ready",
@@ -147,7 +149,7 @@ func kindOfHead(head string, hasList bool) (Kind, bool) {
 	switch {
 	case head == "active ahead" && hasList:
 		return Active, true
-	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active"}, head) && !hasList:
+	case (head == "blocked" || head == "waiting") && hasList, slices.Contains([]string{"ready", "done", "active", "closed"}, head) && !hasList:
 		return kindByName(head), true
 	default:
 		return 0, false
@@ -223,6 +225,9 @@ func validateOpen(open []string) error {
 // evaluate computes the status of n from its own attributes and the finished
 // bits of its dependencies, including direct closure by declared done nodes.
 func evaluate(n *Node, nodes map[string]*Node, closedBy map[string][]string) Status {
+	if n.State.Closed() {
+		return Status{Kind: Closed}
+	}
 	st := Status{Finished: n.State.Finished()}
 	if n.State == StateDone {
 		st.Kind = Done
@@ -248,7 +253,8 @@ func evaluate(n *Node, nodes map[string]*Node, closedBy map[string][]string) Sta
 func openDeps(n *Node, nodes map[string]*Node, closedBy map[string][]string) []string {
 	var open []string
 	for i := 0; i < len(n.Deps); i++ {
-		if !nodes[n.Deps[i]].State.Finished() && len(closedBy[n.Deps[i]]) == 0 {
+		dep := nodes[n.Deps[i]]
+		if !dep.State.Finished() && !dep.State.Closed() && len(closedBy[n.Deps[i]]) == 0 {
 			open = append(open, n.Deps[i])
 		}
 	}
@@ -266,7 +272,7 @@ func (g *Graph) closers() map[string][]string {
 			continue
 		}
 		for _, follower := range refList(n, ClosesList) {
-			if target, ok := g.nodes[follower]; ok && target.State != StateDone {
+			if target, ok := g.nodes[follower]; ok && target.State != StateDone && !target.State.Closed() {
 				closedBy[follower] = append(closedBy[follower], id)
 			}
 		}

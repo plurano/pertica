@@ -66,8 +66,8 @@ const (
 
 // CheckKinds are the kinds a checks value may name: a lesson row, a workflow
 // flow, a graph invariant, a hook command token, an audited HISS rule, a user
-// unit file and a verification checklist row.
-var CheckKinds = []string{"lesson", "wf", "gi", "hook", "audit", "unit", "verify"}
+// unit file, a verification checklist row, a CI workflow job and a script assertion.
+var CheckKinds = []string{"lesson", "wf", "gi", "hook", "audit", "unit", "verify", "ci", "script"}
 
 func (o Options) withDefaults() Options {
 	if len(o.NeedKinds) == 0 {
@@ -153,6 +153,9 @@ func build(nodes []Node, opts Options) (*Graph, error) {
 		if err := g.checkDeps(n); err != nil {
 			return nil, err
 		}
+	}
+	if err := g.checkSuccessors(); err != nil {
+		return nil, err
 	}
 	g.reindex()
 	if err := g.checkAcyclic(); err != nil {

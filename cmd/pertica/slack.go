@@ -100,7 +100,7 @@ func collectOpen(nodes []pertica.Node, res *slackResult) (slackGraph, []string) 
 	}
 	var ids []string
 	for _, n := range nodes {
-		if n.State == pertica.StateDone {
+		if n.State == pertica.StateDone || n.State.Closed() {
 			continue
 		}
 		g.nodes[n.ID], ids = n, append(ids, n.ID)

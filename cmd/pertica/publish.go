@@ -299,7 +299,7 @@ func (res *publishResult) choose(g *pertica.Graph, ids []string, filter planFilt
 	chosen, order := map[string]publishTarget{}, []string{}
 	for _, id := range ids {
 		n, ok := g.Node(id)
-		if !ok || n.State == pertica.StateDone {
+		if !ok || n.State == pertica.StateDone || n.State.Closed() {
 			continue
 		}
 		entry, listed := filter.Nodes[id]
