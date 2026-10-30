@@ -154,6 +154,9 @@ func build(nodes []Node, opts Options) (*Graph, error) {
 			return nil, err
 		}
 	}
+	if err := g.checkSuccessors(); err != nil {
+		return nil, err
+	}
 	g.reindex()
 	if err := g.checkAcyclic(); err != nil {
 		return nil, err

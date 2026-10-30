@@ -38,19 +38,20 @@ const (
 //
 // Meta carries provenance (ts, by) that the graph keeps no record of.
 type Event struct {
-	Kind     EventKind
-	Node     string
-	State    State
-	Need     string
-	Text     string
-	Evidence string
-	New      *Node
-	AddDeps  []string
-	DropDeps []string
-	Fields   map[string]any
-	AddRefs  map[string][]string
-	DropRefs map[string][]string
-	Meta     map[string]string
+	Kind      EventKind
+	Node      string
+	State     State
+	Successor string
+	Need      string
+	Text      string
+	Evidence  string
+	New       *Node
+	AddDeps   []string
+	DropDeps  []string
+	Fields    map[string]any
+	AddRefs   map[string][]string
+	DropRefs  map[string][]string
+	Meta      map[string]string
 }
 
 // txn applies a batch of events and can undo it. saved holds the pre-image of
@@ -120,8 +121,22 @@ func (t *txn) applyState(ev Event) error {
 	if !ev.State.Valid() {
 		return fmt.Errorf("%w: state: bad state %q", ErrInvalidEvent, ev.State)
 	}
+	if ev.State == StateSuperseded {
+		if ev.Successor == "" {
+			return fmt.Errorf("%w: state superseded of %s requires successor", ErrInvalidEvent, ev.Node)
+		}
+		if _, ok := t.g.nodes[ev.Successor]; !ok {
+			return fmt.Errorf("%w: state superseded of %s: successor %q does not exist", ErrUnknownNode, ev.Node, ev.Successor)
+		}
+		if err := t.g.checkSuccessorCycle(ev.Node, ev.Successor); err != nil {
+			return err
+		}
+	} else if ev.Successor != "" {
+		return fmt.Errorf("%w: state %s of %s cannot carry successor", ErrInvalidEvent, ev.State, ev.Node)
+	}
 	n := t.keep(ev.Node)
 	n.State = ev.State
+	n.Successor = ev.Successor
 	if ev.Evidence != "" {
 		n.Evidence = ev.Evidence
 	}
@@ -178,6 +193,9 @@ func (t *txn) applyAdd(ev Event) error {
 	if err := t.g.checkDeps(n); err != nil {
 		return fmt.Errorf("add: %w", err)
 	}
+	if err := t.g.checkNodeSuccessor(n); err != nil {
+		return err
+	}
 	if err := t.g.checkFields(EventAdd, n.Fields); err != nil {
 		return err
 	}
@@ -191,6 +209,16 @@ func (t *txn) applyAdd(ev Event) error {
 		addTo(t.g.carry, need, n.ID)
 	}
 	return nil
+}
+
+func (g *Graph) checkNodeSuccessor(n *Node) error {
+	if n.State != StateSuperseded {
+		return nil
+	}
+	if _, ok := g.nodes[n.Successor]; !ok {
+		return fmt.Errorf("%w: add %s: successor %q does not exist", ErrUnknownNode, n.ID, n.Successor)
+	}
+	return g.checkSuccessorCycle(n.ID, n.Successor)
 }
 
 func (t *txn) applyEdge(ev Event) error {

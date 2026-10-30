@@ -27,7 +27,7 @@ var metaKeys = []string{"ts", "by", "similar_ok", "override"}
 // eventKeys are the keys each event kind may carry besides "k" and the meta keys.
 // A ref event also takes one key per ref list.
 var eventKeys = map[EventKind][]string{
-	EventState:     {"node", "state", "ev"},
+	EventState:     {"node", "state", "ev", "successor"},
 	EventNeedOpen:  {"node", "need", "text"},
 	EventNeedClose: {"need", "ev"},
 	EventAdd:       {"node"},
@@ -45,12 +45,13 @@ var eventDecoders = map[string]func(*Event, json.RawMessage) error{
 		e.New = new(Node)
 		return e.New.UnmarshalJSON(v)
 	},
-	"state":  func(e *Event, v json.RawMessage) error { return decodeStrict(v, (*string)(&e.State)) },
-	"need":   func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Need) },
-	"text":   func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Text) },
-	"ev":     func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Evidence) },
-	"add":    func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.AddDeps) },
-	"fields": func(e *Event, v json.RawMessage) error { return decodeFields(v, &e.Fields) },
+	"state":     func(e *Event, v json.RawMessage) error { return decodeStrict(v, (*string)(&e.State)) },
+	"successor": func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Successor) },
+	"need":      func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Need) },
+	"text":      func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Text) },
+	"ev":        func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.Evidence) },
+	"add":       func(e *Event, v json.RawMessage) error { return decodeStrict(v, &e.AddDeps) },
+	"fields":    func(e *Event, v json.RawMessage) error { return decodeFields(v, &e.Fields) },
 	"drop": func(e *Event, v json.RawMessage) error {
 		if e.Kind == EventEdge {
 			return decodeStrict(v, &e.DropDeps)
@@ -114,6 +115,7 @@ func (ev *Event) decodeKey(key string, value json.RawMessage, allowed []string) 
 var nodeDecoders = map[string]func(*Node, json.RawMessage) error{
 	"id":           func(n *Node, v json.RawMessage) error { return decodeText(v, &n.ID) },
 	"state":        func(n *Node, v json.RawMessage) error { return decodeText(v, (*string)(&n.State)) },
+	"successor":    func(n *Node, v json.RawMessage) error { return decodeText(v, &n.Successor) },
 	"deps":         func(n *Node, v json.RawMessage) error { return decodeTextList(v, &n.Deps) },
 	"needs":        func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.Needs) },
 	"needs_closed": func(n *Node, v json.RawMessage) error { return decodeStrict(v, &n.NeedsClosed) },
@@ -218,6 +220,9 @@ func (n Node) Object() (map[string]any, error) {
 		deps = []string{}
 	}
 	out["id"], out["state"], out["deps"] = n.ID, n.State, deps
+	if n.Successor != "" {
+		out["successor"] = n.Successor
+	}
 	if len(n.Needs) > 0 {
 		out["needs"] = n.Needs
 	}

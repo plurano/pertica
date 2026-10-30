@@ -120,7 +120,7 @@ func (res *ledgerResult) propose(n pertica.Node, verified, linked map[string]boo
 	switch {
 	case len(have) == 0:
 		return
-	case n.State == pertica.StateDone:
+	case n.State == pertica.StateDone || n.State.Closed():
 		res.Already++
 		return
 	case n.Fields["parked"] == true:

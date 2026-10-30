@@ -521,9 +521,11 @@ func readRepo(ctx context.Context, source issueSource, repo string, numbers []in
 
 // propose adds the events a node's issue states call for.
 func (res *forgeResult) propose(g *pertica.Graph, n pertica.Node, refs []forgeRef, states map[string]map[int]issueState) {
-	if n.State == pertica.StateDone {
+	if n.State == pertica.StateDone || n.State.Closed() {
 		res.Already++
-		res.reopened(n, refs, states)
+		if n.State == pertica.StateDone {
+			res.reopened(n, refs, states)
+		}
 		return
 	}
 	closed, notDone, ok := res.sortRefs(n, refs, states)

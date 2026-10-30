@@ -43,19 +43,21 @@ var (
 // State is the declared state of a node.
 type State string
 
-// The five declared states.
+// The seven declared states.
 const (
 	StateIdea        State = "idea"
 	StatePlanned     State = "planned"
 	StateInProgress  State = "in progress"
 	StateDonePartial State = "done-partial"
 	StateDone        State = "done"
+	StateDropped     State = "dropped"
+	StateSuperseded  State = "superseded"
 )
 
-// Valid reports whether s is one of the five declared states.
+// Valid reports whether s is one of the seven declared states.
 func (s State) Valid() bool {
 	switch s {
-	case StateIdea, StatePlanned, StateInProgress, StateDonePartial, StateDone:
+	case StateIdea, StatePlanned, StateInProgress, StateDonePartial, StateDone, StateDropped, StateSuperseded:
 		return true
 	}
 	return false
@@ -65,6 +67,13 @@ func (s State) Valid() bool {
 // or done-partial. Graph.Status also derives completion from done closers.
 func (s State) Finished() bool {
 	return s == StateDone || s == StateDonePartial
+}
+
+// Closed reports whether the declared state s is a closing state: dropped or
+// superseded. A closed node never counts as done or as open; its dependants
+// are not held by it.
+func (s State) Closed() bool {
+	return s == StateDropped || s == StateSuperseded
 }
 
 // ClosedNeed records a need that a need- event closed.
@@ -83,6 +92,7 @@ type ClosedNeed struct {
 type Node struct {
 	ID          string
 	State       State
+	Successor   string
 	Deps        []string
 	Needs       map[string]string
 	NeedsClosed []ClosedNeed
@@ -94,12 +104,13 @@ type Node struct {
 const NoteField = "next"
 
 // reservedKeys are the node attributes that live outside Fields.
-var reservedKeys = []string{"id", "state", "deps", "needs", "needs_closed", "evidence"}
+var reservedKeys = []string{"id", "state", "successor", "deps", "needs", "needs_closed", "evidence"}
 
 func (n *Node) clone() Node {
 	return Node{
 		ID:          n.ID,
 		State:       n.State,
+		Successor:   n.Successor,
 		Deps:        slices.Clone(n.Deps),
 		Needs:       maps.Clone(n.Needs),
 		NeedsClosed: slices.Clone(n.NeedsClosed),
@@ -125,6 +136,9 @@ func (g *Graph) admit(in Node) (*Node, error) {
 	if !in.State.Valid() {
 		return nil, fmt.Errorf("%w: %s: bad state %q", ErrInvalidNode, in.ID, in.State)
 	}
+	if err := admitSuccessor(in); err != nil {
+		return nil, err
+	}
 	if len(in.Deps) > MaxDeps {
 		return nil, fmt.Errorf("%w: %s: more than %d dependencies", ErrInvalidNode, in.ID, MaxDeps)
 	}
@@ -139,6 +153,22 @@ func (g *Graph) admit(in Node) (*Node, error) {
 		return nil, err
 	}
 	return &n, nil
+}
+
+func admitSuccessor(in Node) error {
+	if in.State == StateSuperseded && in.Successor == "" {
+		return fmt.Errorf("%w: %s: state superseded requires successor", ErrInvalidNode, in.ID)
+	}
+	if in.State != StateSuperseded && in.Successor != "" {
+		return fmt.Errorf("%w: %s: state %s cannot carry successor", ErrInvalidNode, in.ID, in.State)
+	}
+	if in.Successor != "" && !validID(in.Successor) {
+		return fmt.Errorf("%w: %s: bad successor id %q", ErrInvalidNode, in.ID, in.Successor)
+	}
+	if in.Successor == in.ID {
+		return fmt.Errorf("%w: %s: successor cannot name the node itself", ErrCycle, in.ID)
+	}
+	return nil
 }
 
 func (g *Graph) admitFields(n *Node) error {
@@ -211,6 +241,44 @@ func (g *Graph) checkDeps(n *Node) error {
 		if i > 0 && n.Deps[i-1] == dep {
 			return fmt.Errorf("%w: %s lists %s twice", ErrInvalidNode, n.ID, dep)
 		}
+	}
+	return nil
+}
+
+// checkSuccessors checks that every superseded node's successor exists in the
+// graph and that successor chains do not loop.
+func (g *Graph) checkSuccessors() error {
+	for id, n := range g.nodes {
+		if n.State != StateSuperseded {
+			continue
+		}
+		if _, ok := g.nodes[n.Successor]; !ok {
+			return fmt.Errorf("%w: %s: successor %q does not exist", ErrUnknownNode, id, n.Successor)
+		}
+		if err := g.checkSuccessorCycle(id, n.Successor); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkSuccessorCycle traverses successor links from next and refuses cycles.
+func (g *Graph) checkSuccessorCycle(start, next string) error {
+	seen := map[string]struct{}{start: {}}
+	curr := next
+	for steps := 0; steps < len(g.nodes); steps++ {
+		if curr == start {
+			return fmt.Errorf("%w: successor cycle at %s", ErrCycle, start)
+		}
+		if _, ok := seen[curr]; ok {
+			return fmt.Errorf("%w: successor cycle at %s", ErrCycle, curr)
+		}
+		seen[curr] = struct{}{}
+		target, ok := g.nodes[curr]
+		if !ok || target.State != StateSuperseded || target.Successor == "" {
+			break
+		}
+		curr = target.Successor
 	}
 	return nil
 }
