@@ -421,6 +421,28 @@ func (g *Graph) checkNodeIDs(ev Event, name string) error {
 // that file names, flow ids, invariant names and command tokens use.
 var checkName = regexp.MustCompile(`^[A-Za-z0-9._/@+=:-]+$`)
 
+// scriptName is the name part of a script check: a path in checkName's charset,
+// one '#', and a text part of letters, digits, single spaces and . _ / @ + = : , -
+var scriptName = regexp.MustCompile(`^[A-Za-z0-9._/@+=:-]+#[A-Za-z0-9._/@+=:,-]+(?: [A-Za-z0-9._/@+=:,-]+)*$`)
+
+// ciName is the name part of a ci check: four non-empty slash-separated parts
+// using checkName's charset.
+var ciName = regexp.MustCompile(`^[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+/[A-Za-z0-9._@+=:-]+$`)
+
+func validCheckName(kind, name string) bool {
+	if len(name) == 0 || len(name) > MaxIDBytes {
+		return false
+	}
+	switch kind {
+	case "script":
+		return scriptName.MatchString(name)
+	case "ci":
+		return ciName.MatchString(name)
+	default:
+		return checkName.MatchString(name)
+	}
+}
+
 // checkChecks refuses a checks list added to a node whose kind is not rule, and
 // a value that is not kind:name with a kind from CheckKinds.
 func (g *Graph) checkChecks(ev Event) error {
@@ -433,7 +455,7 @@ func (g *Graph) checkChecks(ev Event) error {
 	}
 	for _, value := range values {
 		kind, name, ok := strings.Cut(value, ":")
-		if !ok || !slices.Contains(CheckKinds, kind) || !checkName.MatchString(name) {
+		if !ok || !slices.Contains(CheckKinds, kind) || !validCheckName(kind, name) {
 			return fmt.Errorf("%w: ref: %s of %s: %q is not kind:name with a kind of %s", ErrInvalidEvent, ChecksList, ev.Node, value, strings.Join(CheckKinds, ", "))
 		}
 	}
