@@ -20,6 +20,7 @@ path = [
   ".agents/agents/repo-auditor.md",
   ".agents/agents/repo-gatekeeper.md",
   ".clang-tidy",
+  ".coderabbit.yaml",
   ".claude/agents/repo-auditor.md",
   ".claude/agents/repo-gatekeeper.md",
   ".claude/settings.json",
