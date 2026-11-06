@@ -30,7 +30,6 @@ register:
         format: json
         selector: invariants.*
 exceptions: []
-
 # Standard overrides only increase strictness. The explicit review mode below
 # permits single-maintainer operation; all other gates stay enforced.
 overrides:
@@ -45,3 +44,6 @@ overrides:
     dismiss_stale_reviews: true
     # Declared at its live value; the forge default is the stricter one.
     require_extra_approval_for_unattributed_changes: true
+release:
+  e2e:
+    since: e362d9f87830ad3012d0076d5fbd36c1319fd756
