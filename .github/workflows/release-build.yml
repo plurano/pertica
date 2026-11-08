@@ -79,7 +79,7 @@ jobs:
         # yamllint disable-line rule:line-length
         uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
         with:
-          syft-version: v1.55.0
+          syft-version: v1.57.0
 
       # The inventory reads the compiled binary's embedded Go module table: the
       # dependencies of what is shipped, not of the whole checkout.
