@@ -141,8 +141,8 @@ jobs:
       - name: zizmor
         if: github.event.pull_request.draft != true
         env:
-          ZIZMOR_VERSION: "v1.31.1"
-          ZIZMOR_SHA256: "d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99"
+          ZIZMOR_VERSION: "v1.32.0"
+          ZIZMOR_SHA256: "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b"
           CONFIG: .github/zizmor.yml
         run: |
           set -euo pipefail
