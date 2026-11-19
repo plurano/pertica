@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Classes are the rank classes a node may declare.
@@ -27,7 +28,7 @@ var Goals = []string{"A", "B", "C", "D", "E", "F", "G", "H", "I", "J"}
 // in its absorbed ref list (pertica.AbsorbedList).
 var Settable = []string{"next", "issues", "gain", "effort", "title", "severity", "source", "group", "kind",
 	"consumers", "recurs", "units", "units_done", "class", "goal", "due", "parked", "rank_input", "merged_into",
-	"maturity", "clones", "reuse", "repo", "not_before"}
+	"maturity", "clones", "reuse", "repo", "not_before", "no_deps"}
 
 // ReuseVerdicts are the reuse-survey decisions a reuse field may carry: adopt a
 // maintained package, extend one the fleet owns, or review the fit first.
@@ -35,6 +36,9 @@ var ReuseVerdicts = []string{"adopt", "extend", "review"}
 
 // MaxCloneHashes bounds the clone group hashes one clones field lists.
 const MaxCloneHashes = 200
+
+// MaxNoDepsBytes bounds the reason a node has no dependencies.
+const MaxNoDepsBytes = 240
 
 // MaturityLevels name a repository's maturity, lowest first. The planning
 // tools derive the level of a repository's container node from forge facts
@@ -137,12 +141,26 @@ func Check(add bool, fields map[string]any) error {
 	if err := checkScales(fields); err != nil {
 		return err
 	}
-	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones, checkReuse, checkRepo} {
+	for _, check := range []func(map[string]any) error{checkFlags, checkMaturity, checkClones, checkReuse, checkRepo, checkNoDeps} {
 		if err := check(fields); err != nil {
 			return err
 		}
 	}
 	return checkCounts(fields)
+}
+
+// checkNoDeps accepts an optional, non-blank reason on one line, bounded in bytes.
+func checkNoDeps(fields map[string]any) error {
+	value, present := fields["no_deps"]
+	if !present || value == nil {
+		return nil
+	}
+	text, isText := value.(string)
+	if !isText || strings.TrimSpace(text) == "" || len(text) > MaxNoDepsBytes ||
+		strings.IndexFunc(text, unicode.IsControl) >= 0 || strings.ContainsAny(text, "\u2028\u2029") {
+		return fmt.Errorf("no_deps must be a non-blank, single-line string without control characters, at most %d bytes", MaxNoDepsBytes)
+	}
+	return nil
 }
 
 // checkClones refuses a clones value that is not an object with whole, non-negative

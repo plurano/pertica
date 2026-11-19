@@ -112,6 +112,77 @@ func TestCheckRefuses(t *testing.T) {
 	}
 }
 
+// TestCheckNoDepsAccepts: a non-blank one-line reason up to 240 bytes, in ASCII or UTF-8, and null pass every check mode.
+func TestCheckNoDepsAccepts(t *testing.T) {
+	cases := map[string]any{
+		"reason":             "first step of its goal",
+		"surrounding spaces": " independent research ",
+		"one byte":           "x",
+		"240 bytes":          strings.Repeat("a", 240),
+		"240 UTF-8 bytes":    strings.Repeat("é", 120),
+		"null":               nil,
+	}
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) { checkNoDepsValue(t, value, false) })
+	}
+}
+
+// TestCheckNoDepsRefuses: blank, multi-line, control-character, line-separator, non-string and over-long reasons fail every check mode.
+func TestCheckNoDepsRefuses(t *testing.T) {
+	cases := map[string]any{
+		"empty":               "",
+		"spaces":              "   ",
+		"Unicode whitespace":  "\u2003\u00a0",
+		"newline":             "first step\nnext line",
+		"carriage return":     "first step\rnext line",
+		"tab":                 "independent\tresearch",
+		"NUL":                 "reason\x00",
+		"DEL":                 "reason\x7f",
+		"C1 control":          "reason\u0085",
+		"line separator":      "first step\u2028next line",
+		"paragraph separator": "first step\u2029next line",
+		"241 bytes":           strings.Repeat("a", 241),
+		"241 UTF-8 bytes":     strings.Repeat("a", 239) + "é",
+		"number":              int64(1),
+		"boolean":             true,
+		"list":                []any{"independent research"},
+		"object":              map[string]any{"reason": "independent research"},
+	}
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) { checkNoDepsValue(t, value, true) })
+	}
+}
+
+// checkNoDepsValue runs one no_deps value through Check and CheckEntry for add and set and wants an error or none.
+func checkNoDepsValue(t *testing.T, value any, wantError bool) {
+	t.Helper()
+	for _, mode := range []struct {
+		name  string
+		add   bool
+		check func(bool, map[string]any) error
+	}{
+		{"fold add", true, Check}, {"fold set", false, Check},
+		{"entry add", true, CheckEntry}, {"entry set", false, CheckEntry},
+	} {
+		t.Run(mode.name, func(t *testing.T) {
+			fields := map[string]any{"no_deps": value}
+			if mode.add {
+				fields = full(fields)
+			}
+			err := mode.check(mode.add, fields)
+			if wantError {
+				if err == nil || !strings.HasPrefix(err.Error(), "no_deps ") {
+					t.Fatalf("got %v, want an error naming no_deps", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("no_deps %v: %v", value, err)
+			}
+		})
+	}
+}
+
 // TestRepoThroughGraph checks that a set event with a valid repo is applied
 // and one with an invalid repo is refused as an invalid event, when wired
 // with plan.Settable and plan.Check as cmd/pertica/folder.go does.

@@ -124,6 +124,8 @@ The plan rules of the controller's planning graph live in the package `plan`. Th
 added node needs and the fields a set may replace. Wire them in with
 `Options{Settable: plan.Settable, CheckFields: ...plan.Check(kind == pertica.EventAdd, fields)}`.
 
+`no_deps` states why a node has no dependencies (for example, "first step of its goal" or "independent research"); it may be supplied on add and replaced by set, as a non-blank, single-line string without control characters of at most 240 bytes (`plan.MaxNoDepsBytes`). A node with dependencies needs no `no_deps` reason; absent or JSON null values remain valid.
+
 `plan` also holds the plan score of the reference (`program_dag.score`), with the same results:
 
 - the score is `(gain + log2(1 + reach) + reuse + urgency) / cost`, rounded as Python's `round(x, 2)`;

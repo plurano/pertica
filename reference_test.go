@@ -4,6 +4,7 @@
 package pertica
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"reflect"
@@ -88,6 +89,81 @@ func TestReferenceRefusals(t *testing.T) {
 	}
 	// The accepted neighbour of the units refusal: units_done at or below units.
 	mustStep(t, g, `{"k":"set","node":"E","fields":{"units":3,"units_done":2}}`)
+}
+
+// TestReferenceNoDepsAddAndSet: a reason given on add is kept on the node and a set event replaces it.
+func TestReferenceNoDepsAddAndSet(t *testing.T) {
+	g, err := New(nil, planOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustStep(t, g, `{"k":"add","node":{"id":"A","state":"idea","deps":[],"group":"g","kind":"k","title":"a","next":"","gain":3,"effort":2,"no_deps":"first step of its goal"}}`)
+	if got := g.Nodes()[0].Fields["no_deps"]; got != "first step of its goal" {
+		t.Fatalf("no_deps after add = %v", got)
+	}
+	before := g.Snapshot()
+	for _, reason := range []string{"independent research", strings.Repeat("a", 240), strings.Repeat("é", 120)} {
+		mustStep(t, g, fmt.Sprintf(`{"k":"set","node":"A","fields":{"no_deps":%q}}`, reason))
+		if got := g.Nodes()[0].Fields["no_deps"]; got != reason {
+			t.Fatalf("no_deps after set = %v, want %q", got, reason)
+		}
+	}
+	mustStep(t, g, `{"k":"set","node":"A","fields":{"no_deps":null}}`)
+	if got, present := g.Nodes()[0].Fields["no_deps"]; !present || got != nil {
+		t.Fatalf("no_deps null after set = %v, present %v", got, present)
+	}
+	if len(g.Nodes()[0].Deps) != 0 || !sameSnapshot(before, g.Snapshot()) {
+		t.Fatal("setting no_deps changed dependencies or status")
+	}
+}
+
+// TestReferenceNoDepsRefusals: an invalid reason on add or set is an invalid event and leaves the graph unchanged.
+func TestReferenceNoDepsRefusals(t *testing.T) {
+	cases := map[string]string{
+		"blank":      `"   "`,
+		"multi-line": `"first step\nnext line"`,
+		"control":    `"reason\u0000"`,
+		"non-string": `42`,
+		"241 bytes":  fmt.Sprintf("%q", strings.Repeat("a", 241)),
+	}
+	for name, value := range cases {
+		t.Run(name, func(t *testing.T) {
+			for _, event := range []string{
+				fmt.Sprintf(`{"k":"set","node":"A","fields":{"no_deps":%s}}`, value),
+				fmt.Sprintf(`{"k":"add","node":{"id":"Z","state":"idea","deps":[],"group":"g","kind":"k","title":"z","next":"","gain":3,"effort":2,"no_deps":%s}}`, value),
+			} {
+				g := referenceGraph(t, planOptions())
+				nodes, snapshot := g.Nodes(), g.Snapshot()
+				_, err := step(g, event)
+				if !errors.Is(err, ErrInvalidEvent) || !strings.Contains(err.Error(), "no_deps") {
+					t.Fatalf("got %v, want ErrInvalidEvent naming no_deps", err)
+				}
+				if !reflect.DeepEqual(nodes, g.Nodes()) || !sameSnapshot(snapshot, g.Snapshot()) {
+					t.Fatal("refused no_deps event changed the graph")
+				}
+			}
+		})
+	}
+}
+
+// TestReferenceNoDepsAbsentLog: a log without the field folds the same with and without the plan profile.
+func TestReferenceNoDepsAbsentLog(t *testing.T) {
+	g, plain := referenceGraph(t, planOptions()), referenceGraph(t, Options{})
+	log := []string{
+		`{"k":"state","node":"A","state":"done","ev":"t"}`,
+		`{"k":"set","node":"E","fields":{"next":"research"}}`,
+		`{"k":"add","node":{"id":"Z","state":"idea","deps":[],"group":"g","kind":"k","title":"z","next":"","gain":3,"effort":2}}`,
+	}
+	mustStep(t, g, log...)
+	mustStep(t, plain, log...)
+	if !reflect.DeepEqual(g.Nodes(), plain.Nodes()) || !sameSnapshot(g.Snapshot(), plain.Snapshot()) {
+		t.Fatal("plan profile changed the fold of a log without no_deps")
+	}
+	for _, node := range g.Nodes() {
+		if _, present := node.Fields["no_deps"]; present {
+			t.Fatalf("no_deps invented for %s", node.ID)
+		}
+	}
 }
 
 func TestReferenceRefs(t *testing.T) {
