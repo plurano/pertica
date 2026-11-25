@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+
+# GHSA-qx49-fqc8-xw99, GHSA-w4fh-qvv9-3v23, GHSA-5h93-6whr-6q8j,
+# GHSA-rwrf-2pqf-9j8j, GHSA-84m7-p3x7-pcfv: semgrep pins mcp==1.29.0.
+# Only the semgrep MCP server uses mcp, and semgrep scan never starts it.
+# Drop once semgrep allows mcp>=1.30.0.
+mcp==1.30.0
+
+# GHSA-mf5v-w3w3-f6cg, GHSA-xcq7-p3pf-p88h: semgrep bounds the API to ~=1.37.0.
+# The 1.37.0 exporters import names absent from the new API, so move the set together.
+# Drop once semgrep allows OpenTelemetry 1.45.2/0.66b2 or a newer fixed release set.
+opentelemetry-api==1.45.2
+opentelemetry-exporter-otlp-proto-common==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+opentelemetry-instrumentation==0.66b2
+opentelemetry-instrumentation-requests==0.66b2
+opentelemetry-instrumentation-threading==0.66b2
+opentelemetry-proto==1.45.2
+opentelemetry-sdk==1.45.2
+opentelemetry-semantic-conventions==0.66b2
+opentelemetry-util-http==0.66b2
+
+# GHSA-53pm-wgxf-c6qf: semgrep bounds wcmatch to ~=8.3.
+# Drop once semgrep allows wcmatch>=11.2.
+wcmatch==12.0.4
