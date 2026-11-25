@@ -23,10 +23,12 @@ CLEAN = "No broken requirements found."
 
 
 def normalize(name: str) -> str:
+    """Return the PEP 503 normalized form of a package name."""
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
 def read_pins(path: Path) -> tuple[dict[str, str], list[list[str]]]:
+    """Read the override pins and their blank-line or comment separated groups."""
     pins = {}
     groups = []
     group = []
@@ -49,6 +51,7 @@ def read_pins(path: Path) -> tuple[dict[str, str], list[list[str]]]:
 
 
 def matching_pin(line: str, pins: dict[str, str]) -> str | None:
+    """Return the override a pip check conflict line names at its pinned version."""
     match = CONFLICT.fullmatch(line)
     if match is None:
         return None
@@ -61,6 +64,7 @@ def matching_pin(line: str, pins: dict[str, str]) -> str | None:
 def check_output(
     lines: list[str], status: int, pins: dict[str, str], groups: list[list[str]]
 ) -> int:
+    """Fail on any undeclared break and on any override group no break needs."""
     if status not in (0, 1):
         print(f"unexpected pip check exit code {status}", file=sys.stderr)
         return 1
@@ -91,6 +95,7 @@ def check_output(
 
 
 def main(args: list[str]) -> int:
+    """Check a pip check output file and exit code against the override file."""
     try:
         overrides, output, status = args
         exit_code = int(status)
