@@ -138,7 +138,7 @@ jobs:
 
       # Install semgrep from hash-checked pins without an unconstrained resolver.
       # The pip check filter accepts only declared bound breaks at their pinned
-      # versions and requires every override to account for a reported break.
+      # versions and requires every override group to account for a reported break.
       - name: Install semgrep
         if: github.event.pull_request.draft != true
         run: |

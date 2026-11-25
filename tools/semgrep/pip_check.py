@@ -26,11 +26,14 @@ def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def read_pins(path: Path) -> dict[str, str]:
+def read_pins(path: Path) -> tuple[dict[str, str], list[list[str]]]:
     pins = {}
+    groups = []
+    group = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
+            group = []
             continue
         match = PIN.fullmatch(line)
         if match is None:
@@ -39,7 +42,10 @@ def read_pins(path: Path) -> dict[str, str]:
         if name in pins:
             raise ValueError(f"{path}:{number}: duplicate override {name}")
         pins[name] = match[2]
-    return pins
+        if not group:
+            groups.append(group)
+        group.append(name)
+    return pins, groups
 
 
 def matching_pin(line: str, pins: dict[str, str]) -> str | None:
@@ -52,7 +58,9 @@ def matching_pin(line: str, pins: dict[str, str]) -> str | None:
     return name if pins.get(name) == match["installed_version"] else None
 
 
-def check_output(lines: list[str], status: int, pins: dict[str, str]) -> int:
+def check_output(
+    lines: list[str], status: int, pins: dict[str, str], groups: list[list[str]]
+) -> int:
     if status not in (0, 1):
         print(f"unexpected pip check exit code {status}", file=sys.stderr)
         return 1
@@ -72,10 +80,14 @@ def check_output(lines: list[str], status: int, pins: dict[str, str]) -> int:
         else:
             reported.add(name)
 
-    stale = pins.keys() - reported
-    for name in sorted(stale):
-        print(f"override {name} no longer needed; drop it", file=sys.stderr)
-    return int(failed or bool(stale))
+    for group in groups:
+        if reported.isdisjoint(group):
+            print(
+                f"override group {group[0]} ({len(group)} pins) no longer needed; drop it",
+                file=sys.stderr,
+            )
+            failed = True
+    return int(failed)
 
 
 def main(args: list[str]) -> int:
@@ -90,12 +102,12 @@ def main(args: list[str]) -> int:
         return 2
 
     try:
-        pins = read_pins(Path(overrides))
+        pins, groups = read_pins(Path(overrides))
         lines = Path(output).read_text(encoding="utf-8").splitlines()
     except (OSError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 2
-    return check_output(lines, exit_code, pins)
+    return check_output(lines, exit_code, pins, groups)
 
 
 if __name__ == "__main__":
