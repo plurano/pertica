@@ -136,16 +136,35 @@ jobs:
         with:
           python-version: '3.14'
 
-      # Install semgrep into an isolated virtual environment using hash-checked
-      # pinned wheels; pip check verifies that the locked dependency bounds are
-      # consistent without invoking an unconstrained resolver.
+      # Install semgrep from hash-checked pins without an unconstrained resolver.
+      # The pip check filter accepts only declared bound breaks at their pinned
+      # versions and requires every override group to account for a reported break.
       - name: Install semgrep
         if: github.event.pull_request.draft != true
         run: |
           python3 -m venv "$RUNNER_TEMP/semgrep"
           "$RUNNER_TEMP/semgrep/bin/pip" install --require-hashes --no-deps -r tools/semgrep/requirements.txt
-          "$RUNNER_TEMP/semgrep/bin/pip" check
+          rc=0
+          "$RUNNER_TEMP/semgrep/bin/pip" check > "$RUNNER_TEMP/pip-check.txt" || rc=$?
+          python3 -I tools/semgrep/pip_check.py tools/semgrep/overrides.txt "$RUNNER_TEMP/pip-check.txt" "$rc"
           echo "$RUNNER_TEMP/semgrep/bin" >> "$GITHUB_PATH"
+
+      - name: Check the pip check filter refuses an undeclared break
+        if: github.event.pull_request.draft != true
+        run: |
+          printf '%s\n' 'dep==2' > "$RUNNER_TEMP/pip-check-fixture-pins.txt"
+          printf '%s\n' \
+            'sample 1 has requirement dep<2, but you have dep 2.' \
+            'sample 1 has requirement other<2, but you have other 2.' \
+            > "$RUNNER_TEMP/pip-check-fixture-output.txt"
+          rc=0
+          python3 -I tools/semgrep/pip_check.py \
+            "$RUNNER_TEMP/pip-check-fixture-pins.txt" \
+            "$RUNNER_TEMP/pip-check-fixture-output.txt" 1 || rc=$?
+          if [ "$rc" -ne 1 ]; then
+            echo "::error::Expected pip check filter to exit 1, got $rc"
+            exit 1
+          fi
 
       # Scan the repository with semgrep against the pinned HISS invariant rules
       # in .config/semgrep/hiss.yml; --error fails the job if any violation is

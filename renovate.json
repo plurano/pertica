@@ -125,12 +125,19 @@
       "enabled": false
     },
     {
-      "description": "The semgrep lock moves only by re-running the uv pip compile command in its header (pip-compile manager); bumping one pin of it alone breaks the bounds of the others",
+      "description": "The semgrep lock moves only by re-running the uv pip compile command in its header, including --override=tools/semgrep/overrides.txt, which the pip-compile manager passes through; bumping one pin of it alone breaks the bounds of the others",
       "matchManagers": [
         "pip_requirements"
       ],
       "matchFileNames": [
         "tools/semgrep/requirements.txt"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The semgrep override pins move by hand with their documented drop conditions",
+      "matchFileNames": [
+        "tools/semgrep/overrides.txt"
       ],
       "enabled": false
     },
