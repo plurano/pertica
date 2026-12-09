@@ -64,6 +64,56 @@ func ledgerFixture(t *testing.T) string {
 	return dir
 }
 
+// ledgerTextJSON is a ledger in the controller's shape with the given texts.
+func ledgerTextJSON(t *testing.T, texts map[string]string) []byte {
+	t.Helper()
+	answers := map[string]any{}
+	for id, text := range texts {
+		answers[id] = map[string]any{"answer": text, "at": "2026-12-02T00:23:00"}
+	}
+	data, err := json.Marshal(map[string]any{"answers": answers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// TestLedgerCloserRows plants the D2 shape: two coverage-closer answers on a
+// node whose dependencies are planned propose nothing, while a real done
+// answer still proposes done; a done proposal over open dependencies is
+// named in deps_open, not proposed.
+func TestLedgerCloserRows(t *testing.T) {
+	nodes := []map[string]any{
+		ledgerNode("D1", "planned", []string{}, nil),
+		ledgerNode("D2", "idea", []string{"r-1", "r-2"}, map[string]any{"deps": []string{"D1"}}),
+		ledgerNode("R", "idea", []string{"ok-1"}, nil),
+		ledgerNode("W", "idea", []string{"w-1"}, map[string]any{"deps": []string{"D1"}}),
+	}
+	dir := t.TempDir()
+	data, err := json.Marshal(map[string]any{"id": "f", "title": "f", "groups": map[string]any{}, "nodes": nodes})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(dir, dagName), data)
+	mustWrite(t, filepath.Join(dir, ledgerName), ledgerTextJSON(t, map[string]string{
+		"r-1-verified":  "verified (class: verification; coverage closer from x-closers): no-work: answer records the act done",
+		"r-2-verified":  "verified (class: verification; coverage closer from y-candidates): ledger ruling/fact, no further work",
+		"ok-1-verified": "verified: done, PR 7 merged",
+		"w-1-verified":  "verified: done, PR 8 merged",
+	}))
+	res, err := ledgerFolder(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`{"k":"state","node":"R","state":"done","ev":"ledger ok-1-verified"}`}
+	if !slices.Equal(res.Events, want) {
+		t.Fatalf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
+	}
+	if !slices.Equal(res.DepsOpen, []string{"W: D1 (planned)"}) {
+		t.Fatalf("deps_open %v, want [W: D1 (planned)]", res.DepsOpen)
+	}
+}
+
 func TestLedgerProposals(t *testing.T) {
 	res, err := ledgerFolder(context.Background(), ledgerFixture(t))
 	if err != nil {

@@ -119,16 +119,22 @@ func depsFinished(g *pertica.Graph, ev pertica.Event) error {
 	if !ok || strings.TrimSpace(ev.Meta["override"]) != "" {
 		return nil
 	}
+	if open := openDeps(g, n); len(open) > 0 {
+		return fmt.Errorf("state done for %s while dependencies are open: %s; add \"override\": \"<reason>\" to record why", n.ID, strings.Join(open, ", "))
+	}
+	return nil
+}
+
+// openDeps names the dependencies of a node that are not finished, each as
+// "<id> (<state>)", in the node's dependency order.
+func openDeps(g *pertica.Graph, n pertica.Node) []string {
 	var open []string
 	for _, dep := range n.Deps {
 		if d, ok := g.Node(dep); ok && !d.State.Finished() {
 			open = append(open, fmt.Sprintf("%s (%s)", dep, d.State))
 		}
 	}
-	if len(open) > 0 {
-		return fmt.Errorf("state done for %s while dependencies are open: %s; add \"override\": \"<reason>\" to record why", n.ID, strings.Join(open, ", "))
-	}
-	return nil
+	return open
 }
 
 // pendingGraph is the graph with every event of the log folded in.

@@ -24,6 +24,9 @@ import (
 // items close goes done through `pertica forge`, which reads the forge; this
 // command reads none. Done never moves back, and parked and roll-up nodes are
 // never moved. A verified answer that no node links is reported as queued.
+// A coverage-closer or no-work -verified answer is no evidence of done work,
+// and a done proposal whose dependencies are open is reported as deps_open,
+// never as an event --apply would refuse.
 
 // ledgerName is the controller's answer ledger in the planning folder.
 const ledgerName = "answer-ledger.json"
@@ -33,6 +36,10 @@ const maxLedgerBytes = 64 << 20
 
 // verifiedSuffix marks the answer that verifies the answer of its base id.
 const verifiedSuffix = "-verified"
+
+// closerRow marks a -verified answer that closes a node for coverage or
+// records no work; it proves no work done.
+var closerRow = regexp.MustCompile(`(?i)\bcoverage closer\b|\bno-work\b`)
 
 // rollUpID are the ids of the roll-up nodes (RP, RD, FC and GAP with a number);
 // a roll-up counts forge items without a milestone and never takes an answer.
@@ -51,6 +58,8 @@ type ledgerResult struct {
 	Parked  int      `json:"parked_skipped"`
 	RollUps int      `json:"rollups_skipped"`
 	Queued  []string `json:"queued"`
+	// DepsOpen names each node a done proposal skipped for open dependencies.
+	DepsOpen []string `json:"deps_open"`
 }
 
 // ledgerFolder computes the events for a folder, against the graph with the
@@ -75,7 +84,7 @@ func ledgerFolder(ctx context.Context, dir string) (ledgerResult, error) {
 	res, linked := ledgerResult{}, map[string]bool{}
 	for _, id := range f.order(pending) {
 		if n, ok := g.Node(id); ok {
-			res.propose(n, verified, linked)
+			res.propose(g, n, verified, linked)
 		}
 	}
 	res.Queued = queued(verified, linked)
@@ -107,8 +116,9 @@ func queued(verified, linked map[string]bool) []string {
 }
 
 // propose adds the event a node's verified answers call for, and marks the
-// answers it links.
-func (res *ledgerResult) propose(n pertica.Node, verified, linked map[string]bool) {
+// answers it links; a done proposal with open dependencies is named in
+// DepsOpen instead.
+func (res *ledgerResult) propose(g *pertica.Graph, n pertica.Node, verified, linked map[string]bool) {
 	answers := answerIDs(n.Fields["answers"])
 	var have []string
 	for _, base := range answers {
@@ -133,6 +143,10 @@ func (res *ledgerResult) propose(n pertica.Node, verified, linked map[string]boo
 	ev := "ledger " + strings.Join(have, ", ")
 	switch {
 	case len(have) == len(answers):
+		if open := openDeps(g, n); len(open) > 0 {
+			res.DepsOpen = append(res.DepsOpen, n.ID+": "+strings.Join(open, ", "))
+			return
+		}
 		res.Events = append(res.Events, proposalLine("state", n.ID, "state", string(pertica.StateDone), "ev", ev))
 		res.Done++
 	case n.State == pertica.StateDonePartial:
@@ -183,7 +197,8 @@ type ledgerAnswer struct {
 	At     *string `json:"at"`
 }
 
-// ledgerIDs reads the answer ids of a ledger in the controller's shape. Any
+// ledgerIDs reads the answer ids of a ledger in the controller's shape, each
+// true when it is evidence of done work (false for a closerRow answer). Any
 // other shape, a value without the texts answer and at, a blank id or
 // trailing data is an error: a ledger read wrong would move nodes wrong.
 func ledgerIDs(data []byte) (map[string]bool, error) {
@@ -208,7 +223,7 @@ func ledgerIDs(data []byte) (map[string]bool, error) {
 		if err := json.Unmarshal(raw, &a); err != nil || a.Answer == nil || a.At == nil {
 			return nil, fmt.Errorf("answer %s is not an object with the texts answer and at", id)
 		}
-		ids[id] = true
+		ids[id] = !closerRow.MatchString(*a.Answer)
 	}
 	return ids, nil
 }
