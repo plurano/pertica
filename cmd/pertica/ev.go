@@ -119,17 +119,21 @@ func depsFinished(g *pertica.Graph, ev pertica.Event) error {
 	if !ok || strings.TrimSpace(ev.Meta["override"]) != "" {
 		return nil
 	}
-	if open := openDeps(g, n); len(open) > 0 {
+	if open := openDeps(g, n, nil); len(open) > 0 {
 		return fmt.Errorf("state done for %s while dependencies are open: %s; add \"override\": \"<reason>\" to record why", n.ID, strings.Join(open, ", "))
 	}
 	return nil
 }
 
 // openDeps names the dependencies of a node that are not finished, each as
-// "<id> (<state>)", in the node's dependency order.
-func openDeps(g *pertica.Graph, n pertica.Node) []string {
+// "<id> (<state>)", in the node's dependency order. A dry run can supply
+// dependencies finished by earlier proposals that are not yet in the graph.
+func openDeps(g *pertica.Graph, n pertica.Node, proposed map[string]bool) []string {
 	var open []string
 	for _, dep := range n.Deps {
+		if proposed[dep] {
+			continue
+		}
 		if d, ok := g.Node(dep); ok && !d.State.Finished() {
 			open = append(open, fmt.Sprintf("%s (%s)", dep, d.State))
 		}

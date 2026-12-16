@@ -67,6 +67,14 @@ type ledgerResult struct {
 	DepsOpen []string `json:"deps_open"`
 }
 
+// ledgerBatch tracks verified answers, linked bases and nodes proposed finished
+// so far in file order. Both done and done-partial satisfy dependencies.
+type ledgerBatch struct {
+	verified map[string]bool
+	linked   map[string]bool
+	proposed map[string]bool
+}
+
 // ledgerFolder computes the events for a folder, against the graph with the
 // pending events of the log folded in, so a rerun after --apply proposes nothing.
 func ledgerFolder(ctx context.Context, dir string) (ledgerResult, error) {
@@ -86,13 +94,18 @@ func ledgerFolder(ctx context.Context, dir string) (ledgerResult, error) {
 	if err != nil {
 		return ledgerResult{}, err
 	}
-	res, linked := ledgerResult{}, map[string]bool{}
+	var res ledgerResult
+	batch := ledgerBatch{verified: verified, linked: map[string]bool{}, proposed: map[string]bool{}}
 	for _, id := range f.order(pending) {
 		if n, ok := g.Node(id); ok {
-			res.propose(g, n, verified, linked)
+			before := len(res.Events)
+			res.propose(g, n, batch)
+			if len(res.Events) > before {
+				batch.proposed[id] = true
+			}
 		}
 	}
-	res.Queued = queued(verified, linked)
+	res.Queued = queued(verified, batch.linked)
 	return res, ctx.Err()
 }
 
@@ -123,12 +136,12 @@ func queued(verified, linked map[string]bool) []string {
 // propose adds the event a node's verified answers call for, and marks the
 // answers it links; a done proposal with open dependencies is named in
 // DepsOpen instead.
-func (res *ledgerResult) propose(g *pertica.Graph, n pertica.Node, verified, linked map[string]bool) {
+func (res *ledgerResult) propose(g *pertica.Graph, n pertica.Node, batch ledgerBatch) {
 	answers := answerIDs(n.Fields["answers"])
 	var have []string
 	for _, base := range answers {
-		linked[base] = true
-		if verified[base+verifiedSuffix] {
+		batch.linked[base] = true
+		if batch.verified[base+verifiedSuffix] {
 			have = append(have, base+verifiedSuffix)
 		}
 	}
@@ -148,18 +161,23 @@ func (res *ledgerResult) propose(g *pertica.Graph, n pertica.Node, verified, lin
 	ev := "ledger " + strings.Join(have, ", ")
 	switch {
 	case len(have) == len(answers):
-		if open := openDeps(g, n); len(open) > 0 {
-			res.DepsOpen = append(res.DepsOpen, n.ID+": "+strings.Join(open, ", "))
-			return
-		}
-		res.Events = append(res.Events, proposalLine("state", n.ID, "state", string(pertica.StateDone), "ev", ev))
-		res.Done++
+		res.proposeDone(n.ID, ev, openDeps(g, n, batch.proposed))
 	case n.State == pertica.StateDonePartial:
 		res.Kept++
 	default:
 		res.Events = append(res.Events, proposalLine("state", n.ID, "state", string(pertica.StateDonePartial), "ev", ev))
 		res.Partial++
 	}
+}
+
+// proposeDone records either the done event or the dependencies blocking it.
+func (res *ledgerResult) proposeDone(id, ev string, open []string) {
+	if len(open) > 0 {
+		res.DepsOpen = append(res.DepsOpen, id+": "+strings.Join(open, ", "))
+		return
+	}
+	res.Events = append(res.Events, proposalLine("state", id, "state", string(pertica.StateDone), "ev", ev))
+	res.Done++
 }
 
 // answerIDs reads a node's answers ref list.
