@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func ledgerNode(id, state string, answers []string, extra map[string]any) map[string]any {
@@ -78,15 +79,17 @@ func ledgerTextJSON(t *testing.T, texts map[string]string) []byte {
 	return data
 }
 
-// TestLedgerCloserRows plants the D2 shape: two coverage-closer answers on a
-// node whose dependencies are planned propose nothing, while a real done
-// answer still proposes done; a done proposal over open dependencies is
-// named in deps_open, not proposed.
+// TestLedgerCloserRows checks that coverage closers and standalone no-work
+// rows propose nothing. Mentions in done answers still count, and only real
+// work blocked by a dependency appears in deps_open.
 func TestLedgerCloserRows(t *testing.T) {
 	nodes := []map[string]any{
 		ledgerNode("D1", "planned", []string{}, nil),
 		ledgerNode("D2", "idea", []string{"r-1", "r-2"}, map[string]any{"deps": []string{"D1"}}),
+		ledgerNode("N", "idea", []string{"n-1"}, nil),
+		ledgerNode("C", "idea", []string{"c-1", "c-2", "c-3"}, nil),
 		ledgerNode("R", "idea", []string{"ok-1"}, nil),
+		ledgerNode("S", "idea", []string{"ok-2"}, nil),
 		ledgerNode("W", "idea", []string{"w-1"}, map[string]any{"deps": []string{"D1"}}),
 	}
 	dir := t.TempDir()
@@ -98,16 +101,26 @@ func TestLedgerCloserRows(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, ledgerName), ledgerTextJSON(t, map[string]string{
 		"r-1-verified":  "verified (class: verification; coverage closer from x-closers): no-work: answer records the act done",
 		"r-2-verified":  "verified (class: verification; coverage closer from y-candidates): ledger ruling/fact, no further work",
-		"ok-1-verified": "verified: done, PR 7 merged",
+		"n-1-verified":  "verified (class: verification): no-work: answer records the act done",
+		"c-1-verified":  "verified (class: verification; coverage closer from nucleus-coverage-closer-candidates-20261105)",
+		"c-2-verified":  "verified (controller 17:15; class: verification; coverage closer for closer-refusals-engine): done R",
+		"c-3-verified":  "verified (controller 05:18; class: verification; coverage closer from coverage-closers-10, evidence closers.txt): closed",
+		"ok-1-verified": "verified: PR 7 merged to fix no-work detection",
+		"ok-2-verified": "verified (class: verification): PR 9 merged to handle coverage closer rows",
 		"w-1-verified":  "verified: done, PR 8 merged",
 	}))
-	res, err := ledgerFolder(context.Background(), dir)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	res, err := ledgerFolder(ctx, dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{`{"k":"state","node":"R","state":"done","ev":"ledger ok-1-verified"}`}
+	want := []string{
+		`{"k":"state","node":"R","state":"done","ev":"ledger ok-1-verified"}`,
+		`{"k":"state","node":"S","state":"done","ev":"ledger ok-2-verified"}`,
+	}
 	if !slices.Equal(res.Events, want) {
-		t.Fatalf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
+		t.Errorf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
 	}
 	if !slices.Equal(res.DepsOpen, []string{"W: D1 (planned)"}) {
 		t.Fatalf("deps_open %v, want [W: D1 (planned)]", res.DepsOpen)

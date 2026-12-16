@@ -37,9 +37,14 @@ const maxLedgerBytes = 64 << 20
 // verifiedSuffix marks the answer that verifies the answer of its base id.
 const verifiedSuffix = "-verified"
 
-// closerRow marks a -verified answer that closes a node for coverage or
-// records no work; it proves no work done.
-var closerRow = regexp.MustCompile(`(?i)\bcoverage closer\b|\bno-work\b`)
+// closerRow marks a -verified answer whose leading clause names a coverage
+// closer, or whose text right after that clause is a no-work: marker; a word
+// in the prose after the clause can describe completed work. The clause comes
+// in several real shapes (an optional controller time, "closer from" or
+// "closer for", extra text, a clause that ends the answer); on 2026-12-16 this
+// rule matched the same 5518 closer rows of the answer ledger as the earlier
+// word match, and no other row.
+var closerRow = regexp.MustCompile(`(?i)^verified \([^()\r\n]*\bcoverage closer\b[^()\r\n]*\)|^verified \([^()\r\n]*\): no-work:`)
 
 // rollUpID are the ids of the roll-up nodes (RP, RD, FC and GAP with a number);
 // a roll-up counts forge items without a milestone and never takes an answer.
