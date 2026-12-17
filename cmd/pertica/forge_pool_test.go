@@ -34,25 +34,28 @@ func failureReasons(t *testing.T, res forgeResult) map[string]string {
 	return summary.Reasons
 }
 
+// TestForgeFailureClasses checks the failure class and the attempt count of
+// each forge reply; only the call-deadline case sets a short call timeout.
 func TestForgeFailureClasses(t *testing.T) {
 	cases := []struct {
-		name, class string
-		reply       fakeForgeReply
-		delay       time.Duration
-		attempts    int
+		name, class        string
+		reply              fakeForgeReply
+		delay, callTimeout time.Duration
+		attempts           int
 	}{
-		{"call-deadline", "call-deadline", fakeForgeReply{}, 100 * time.Millisecond, 3},
-		{"rate-429", "rate-limit", fakeForgeReply{status: 429, headers: map[string]string{"Retry-After": "0"}}, 0, 3},
-		{"rate-403-primary", "rate-limit", fakeForgeReply{status: 403, headers: map[string]string{"X-RateLimit-Remaining": "0"}}, 0, 3},
-		{"rate-403-secondary", "rate-limit", fakeForgeReply{status: 403, headers: map[string]string{"Retry-After": "0"}}, 0, 3},
-		{"rate-403-empty-header", "rate-limit", fakeForgeReply{status: 403, headers: map[string]string{"Retry-After": ""}}, 0, 3},
-		{"status-403", "status", fakeForgeReply{status: 403}, 0, 1},
-		{"status-422", "status", fakeForgeReply{status: 422}, 0, 1},
-		{"status-503", "status", fakeForgeReply{status: 503}, 0, 3},
-		{"decode-json", "decode", fakeForgeReply{body: "{"}, 0, 1},
-		{"decode-classify", "decode", fakeForgeReply{body: `{"data":{"repository":{"n10":{"__typename":"Issue","state":"UNKNOWN"}}}}`}, 0, 1},
-		{"rate-recovery", "", fakeForgeReply{status: 429, headers: map[string]string{"Retry-After": "0"}, failures: 1}, 0, 2},
-		{"missing", "", fakeForgeReply{status: 404}, 0, 1},
+		{name: "call-deadline", class: "call-deadline", delay: 5 * time.Second, callTimeout: 250 * time.Millisecond, attempts: 3},
+		{name: "rate-429", class: "rate-limit", reply: fakeForgeReply{status: 429, headers: map[string]string{"Retry-After": "0"}}, attempts: 3},
+		{name: "rate-403-primary", class: "rate-limit", reply: fakeForgeReply{status: 403, headers: map[string]string{"X-RateLimit-Remaining": "0"}}, attempts: 3},
+		{name: "rate-403-secondary", class: "rate-limit", reply: fakeForgeReply{status: 403, headers: map[string]string{"Retry-After": "0"}}, attempts: 3},
+		{name: "rate-403-empty-header", class: "rate-limit", reply: fakeForgeReply{status: 403, headers: map[string]string{"Retry-After": ""}}, attempts: 3},
+		{name: "status-403", class: "status", reply: fakeForgeReply{status: 403}, attempts: 1},
+		{name: "status-422", class: "status", reply: fakeForgeReply{status: 422}, attempts: 1},
+		{name: "status-503", class: "status", reply: fakeForgeReply{status: 503}, attempts: 3},
+		{name: "decode-json", class: "decode", reply: fakeForgeReply{body: "{"}, attempts: 1},
+		{name: "decode-classify", class: "decode", reply: fakeForgeReply{body: `{"data":{"repository":{"n10":{"__typename":"Issue","state":"UNKNOWN"}}}}`}, attempts: 1},
+		{name: "rate-recovery", reply: fakeForgeReply{status: 429, headers: map[string]string{"Retry-After": "0"}, failures: 1}, attempts: 2},
+		// A 404 slower than the former 20 ms timeout must still take one attempt.
+		{name: "missing", reply: fakeForgeReply{status: 404}, delay: 50 * time.Millisecond, attempts: 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,7 +64,7 @@ func TestForgeFailureClasses(t *testing.T) {
 			fake.issues = map[string]map[int]string{"owner/ok": {1: "closed"}, "owner/missing": {10: "closed", 20: "open"}}
 			fake.replies = map[string]fakeForgeReply{"owner/missing": tc.reply}
 			fake.delays = map[string]time.Duration{"owner/missing": tc.delay}
-			source.callTimeout = 20 * time.Millisecond
+			source.callTimeout = tc.callTimeout
 			res, err := forgeFolder(context.Background(), dir, repos, source)
 			if err != nil {
 				t.Fatal(err)
@@ -110,6 +113,8 @@ func TestForgeTransportReason(t *testing.T) {
 	checkFailureReason(t, res, "owner/missing", "transport")
 }
 
+// TestForgeRunDeadline checks that calls still open when the run deadline
+// passes are recorded as run-deadline failures.
 func TestForgeRunDeadline(t *testing.T) {
 	fake, source := newFakeForge(t)
 	fake.issues = map[string]map[int]string{"owner/00ok": {1: "closed"}}
@@ -117,10 +122,10 @@ func TestForgeRunDeadline(t *testing.T) {
 	refs := map[string][]forgeRef{"ok": {{Repo: "owner/00ok", Number: 1}}}
 	for i := 0; i < 8; i++ {
 		repo := fmt.Sprintf("owner/slow%d", i)
-		fake.delays[repo] = time.Second
+		fake.delays[repo] = 5 * time.Second
 		refs[repo] = []forgeRef{{Repo: repo, Number: 1}}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
 	defer cancel()
 	_, _, failed, err := fetchStates(ctx, source, refs, map[string]int{})
 	if err != nil {

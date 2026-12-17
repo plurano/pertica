@@ -769,6 +769,8 @@ func slowBatchHandler(t *testing.T, page3Calls *atomic.Int32) http.HandlerFunc {
 	}
 }
 
+// TestGitHubSourceRetriesTimedOutPage checks that a page whose call timed
+// out is retried and all requested issue states still come back.
 func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
 	var page3Calls atomic.Int32
 	server := httptest.NewServer(slowBatchHandler(t, &page3Calls))
@@ -779,7 +781,7 @@ func TestGitHubSourceRetriesTimedOutPage(t *testing.T) {
 		token:       "test-tok",
 		client:      server.Client(),
 		maxRefs:     10,
-		callTimeout: 50 * time.Millisecond,
+		callTimeout: 250 * time.Millisecond,
 		backoff:     0,
 	}
 	states, err := source.States(context.Background(), "owner/repo", []int{1, 2, 3})
