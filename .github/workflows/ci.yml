@@ -21,9 +21,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Do not set GOTOOLCHAIN=local here: setup-go then reads the go line of go.mod,
+# not its toolchain line, and takes any 1.27 patch the runner has cached. The
+# action exports GOTOOLCHAIN=local itself once Go is installed.
 env:
   GOLANGCI_LINT_VERSION: "v2.15.0"
-  GOTOOLCHAIN: local
 
 defaults:
   run:
