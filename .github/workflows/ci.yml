@@ -26,6 +26,10 @@ concurrency:
 # action exports GOTOOLCHAIN=local itself once Go is installed.
 env:
   GOLANGCI_LINT_VERSION: "v2.15.0"
+  # The Praetor engine the commit hooks run (.config/lefthook/engine.sh reads
+  # this line), so an install on a developer host never changes the checks.
+  # Move it together with a praetorctl adopt at the same commit.
+  PRAETOR_COMMIT: "180573de3532bf3f2a6ab35735853da316287635"
 
 defaults:
   run:
