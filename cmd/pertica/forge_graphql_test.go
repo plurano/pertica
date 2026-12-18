@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
 // TestGraphQLBatchSplitAndVariables checks that 120 numbers are split into 3 queries
@@ -197,12 +196,11 @@ func TestGraphQLRateLimitedError(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	source := githubSource{
-		base:        server.URL,
-		token:       "test-tok",
-		client:      server.Client(),
-		maxRefs:     2048,
-		callTimeout: 20 * time.Millisecond,
-		backoff:     0,
+		base:    server.URL,
+		token:   "test-tok",
+		client:  server.Client(),
+		maxRefs: 2048,
+		backoff: 0,
 	}
 
 	_, err := source.States(context.Background(), "owner/repo", []int{1})
