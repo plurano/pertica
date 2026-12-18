@@ -7,7 +7,7 @@ SPDX-License-Identifier: EUPL-1.2
 # ADR-0003: Hand-written command dispatch and contract
 
 - **Status**: Accepted
-- **Date**: 2026-11-17
+- **Date**: 2026-12-18
 - **Authors**: Lusoris
 
 ## Context

@@ -7,7 +7,7 @@ SPDX-License-Identifier: EUPL-1.2
 # ADR-0002: Hand-written ordered JSON for byte parity
 
 - **Status**: Accepted
-- **Date**: 2026-11-17
+- **Date**: 2026-12-18
 - **Authors**: Lusoris
 
 ## Context
@@ -24,10 +24,11 @@ Go's standard `encoding/json` marshals maps with sorted keys, escapes `<`, `>`,
 and `&` by default, writes raw UTF-8 where Python's `json.dumps` emits
 `\uXXXX` escapes (and UTF-16 surrogate pairs above `U+FFFF`), normalizes
 numeric text on round-trip, and uses compact `,` and `:` separators instead of
-`", "` and `": "` on event lines. In Go 1.27 (`go.mod`),
-`encoding/json/jsontext` and `encoding/json/v2` remain behind
-`goexperiment.jsonv2`, and repeated `encoding/json` tokenization previously
-dominated `pertica run` latency and allocations (`README.md`).
+`", "` and `": "` on event lines. In the Go 1.27 toolchain that `go.mod`
+pins, `encoding/json/jsontext` and `encoding/json/v2` still build only under
+`//go:build goexperiment.jsonv2` (`src/encoding/json/v2` in the Go source).
+Repeated `encoding/json` tokenization previously dominated `pertica run`
+latency and allocations (`README.md`).
 
 ## Decision
 
@@ -95,8 +96,8 @@ standard `encoding/json` across `json.go`, `fastjson.go`,
   evaluator's JSON outputs byte for byte across `cmd/pertica/testdata/parity`
   and the 605-node `cmd/pertica/testdata/realshape` fixture
   (`TestParityWithReference` and `TestRealShapeByteIdentity` in
-  `cmd/pertica/main_test.go`), keeping diffs minimal and the root library free
-  of external dependencies (`go.mod`).
+  `cmd/pertica/main_test.go`), keeping diffs minimal and the root package's
+  imports to the standard library (`go list -deps .`).
 - **Positive**: Single-pass `parseDag` loading and decoder-free scalar and
   string-list fast paths cut `program-dag.json` parse and render allocations
   (`README.md`) while differential and random tests hold them equal to
