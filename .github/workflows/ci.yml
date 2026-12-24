@@ -25,7 +25,7 @@ concurrency:
 # not its toolchain line, and takes any 1.27 patch the runner has cached. The
 # action exports GOTOOLCHAIN=local itself once Go is installed.
 env:
-  GOLANGCI_LINT_VERSION: "v2.15.0"
+  GOLANGCI_LINT_VERSION: "v2.16.0"
   # The Praetor engine the commit hooks run (.config/lefthook/engine.sh reads
   # this line), so an install on a developer host never changes the checks.
   # Move it together with a praetorctl adopt at the same commit.
