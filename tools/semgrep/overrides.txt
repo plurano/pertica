@@ -7,6 +7,6 @@
 # Drop once semgrep allows mcp>=1.30.0.
 mcp==1.30.0
 
-# GHSA-53pm-wgxf-c6qf: semgrep bounds wcmatch to ~=8.3.
-# Drop once semgrep allows wcmatch>=11.2.
-wcmatch==12.0.4
+# GHSA-53pm-wgxf-c6qf, GHSA-5fhc-4v76-7q52: semgrep bounds wcmatch to ~=8.3.
+# Drop once semgrep allows wcmatch>=13.0.0.
+wcmatch==13.0.2
