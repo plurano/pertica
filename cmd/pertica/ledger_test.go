@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func ledgerNode(id, state string, answers []string, extra map[string]any) map[string]any {
@@ -41,6 +42,8 @@ func ledgerJSON(t *testing.T, ids ...string) []byte {
 // their answers, plus one verified answer no node links.
 func ledgerFixture(t *testing.T) string {
 	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
 	nodes := []map[string]any{
 		ledgerNode("A", "idea", []string{"a-1", "a-2"}, nil),                     // one of two: done-partial
 		ledgerNode("B", "in progress", []string{"b-1", "b-2"}, nil),              // both: done
@@ -53,15 +56,158 @@ func ledgerFixture(t *testing.T) string {
 		ledgerNode("N", "idea", []string{"n-1"}, nil), // nothing verified: nothing
 	}
 	dir := t.TempDir()
-	data, err := json.Marshal(map[string]any{"id": "f", "title": "f", "groups": map[string]any{}, "nodes": nodes})
+	ids := []string{"a-1-verified", "b-1-verified", "b-2-verified", "c-1-verified", "d-1-verified",
+		"e-1-verified", "g-1-verified", "u-1-verified", "s-1-verified", "n-1", "q-1-verified"}
+	if err := writeLedgerFixture(ctx, dir, nodes, ledgerJSON(t, ids...)); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// ledgerTextJSON is a ledger in the controller's shape with the given texts.
+func ledgerTextJSON(t *testing.T, texts map[string]string) []byte {
+	t.Helper()
+	answers := map[string]any{}
+	for id, text := range texts {
+		answers[id] = map[string]any{"answer": text, "at": "2026-12-02T00:23:00"}
+	}
+	data, err := json.Marshal(map[string]any{"answers": answers})
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(dir, dagName), data)
-	ids := []string{"a-1-verified", "b-1-verified", "b-2-verified", "c-1-verified", "d-1-verified",
-		"e-1-verified", "g-1-verified", "u-1-verified", "s-1-verified", "n-1", "q-1-verified"}
-	mustWrite(t, filepath.Join(dir, ledgerName), ledgerJSON(t, ids...))
-	return dir
+	return data
+}
+
+// writeLedgerFixture writes the graph and its answers under one deadline.
+func writeLedgerFixture(ctx context.Context, dir string, nodes []map[string]any, ledger []byte) error {
+	data, err := json.Marshal(map[string]any{"id": "f", "title": "f", "groups": map[string]any{}, "nodes": nodes})
+	if err != nil {
+		return err
+	}
+	if err := writeAtomic(ctx, filepath.Join(dir, dagName), data); err != nil {
+		return err
+	}
+	return writeAtomic(ctx, filepath.Join(dir, ledgerName), ledger)
+}
+
+// TestLedgerFixtureDeadline checks that expired setup leaves neither file behind.
+func TestLedgerFixtureDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 0)
+	defer cancel()
+	dir := t.TempDir()
+	if err := writeLedgerFixture(ctx, dir, nil, nil); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("setup error = %v, want deadline exceeded", err)
+	}
+	check, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	defer stop()
+	for _, name := range []string{dagName, ledgerName} {
+		if _, exists, err := readOptional(check, filepath.Join(dir, name), maxLedgerBytes); err != nil || exists {
+			t.Errorf("%s after expired setup: exists=%t, err=%v", name, exists, err)
+		}
+	}
+}
+
+// TestLedgerCloserRows checks that coverage closers and standalone no-work
+// rows propose nothing. Mentions in done answers still count, and only real
+// work blocked by a dependency appears in deps_open.
+func TestLedgerCloserRows(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	nodes := []map[string]any{
+		ledgerNode("D1", "planned", []string{}, nil),
+		ledgerNode("D2", "idea", []string{"r-1", "r-2"}, map[string]any{"deps": []string{"D1"}}),
+		ledgerNode("N", "idea", []string{"n-1"}, nil),
+		ledgerNode("C", "idea", []string{"c-1", "c-2", "c-3"}, nil),
+		ledgerNode("R", "idea", []string{"ok-1"}, nil),
+		ledgerNode("S", "idea", []string{"ok-2"}, nil),
+		ledgerNode("W", "idea", []string{"w-1"}, map[string]any{"deps": []string{"D1"}}),
+	}
+	dir := t.TempDir()
+	ledger := ledgerTextJSON(t, map[string]string{
+		"r-1-verified":  "verified (class: verification; coverage closer from x-closers): no-work: answer records the act done",
+		"r-2-verified":  "verified (class: verification; coverage closer from y-candidates): ledger ruling/fact, no further work",
+		"n-1-verified":  "verified (class: verification): no-work: answer records the act done",
+		"c-1-verified":  "verified (class: verification; coverage closer from nucleus-coverage-closer-candidates-20261105)",
+		"c-2-verified":  "verified (controller 17:15; class: verification; coverage closer for closer-refusals-engine): done R",
+		"c-3-verified":  "verified (controller 05:18; class: verification; coverage closer from coverage-closers-10, evidence closers.txt): closed",
+		"ok-1-verified": "verified: PR 7 merged to fix no-work detection",
+		"ok-2-verified": "verified (class: verification): PR 9 merged to handle coverage closer rows",
+		"w-1-verified":  "verified: done, PR 8 merged",
+	})
+	if err := writeLedgerFixture(ctx, dir, nodes, ledger); err != nil {
+		t.Fatal(err)
+	}
+	res, err := ledgerFolder(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`{"k":"state","node":"R","state":"done","ev":"ledger ok-1-verified"}`,
+		`{"k":"state","node":"S","state":"done","ev":"ledger ok-2-verified"}`,
+	}
+	if !slices.Equal(res.Events, want) {
+		t.Errorf("events:\n%s\nwant:\n%s", strings.Join(res.Events, "\n"), strings.Join(want, "\n"))
+	}
+	if !slices.Equal(res.DepsOpen, []string{"W: D1 (planned)"}) {
+		t.Fatalf("deps_open %v, want [W: D1 (planned)]", res.DepsOpen)
+	}
+}
+
+// TestLedgerSameBatch checks that only earlier events satisfy dependencies,
+// including done-partial events, just as when appending the batch.
+func TestLedgerSameBatch(t *testing.T) {
+	a := ledgerNode("A", "planned", []string{"a"}, nil)
+	b := ledgerNode("B", "planned", []string{"b"}, map[string]any{"deps": []string{"A"}})
+	c := ledgerNode("C", "planned", []string{"b"}, map[string]any{"deps": []string{"B"}})
+	partial := ledgerNode("A", "planned", []string{"a", "missing"}, nil)
+	const (
+		doneA = `{"k":"state","node":"A","state":"done","ev":"ledger a-verified"}`
+		doneB = `{"k":"state","node":"B","state":"done","ev":"ledger b-verified"}`
+		partA = `{"k":"state","node":"A","state":"done-partial","ev":"ledger a-verified"}`
+	)
+	for _, tc := range []struct {
+		name   string
+		nodes  []map[string]any
+		events []string
+		open   []string
+		done   int
+	}{
+		{"earlier done", []map[string]any{a, b}, []string{doneA, doneB}, nil, 2},
+		{"earlier partial", []map[string]any{partial, b}, []string{partA, doneB}, nil, 1},
+		{"later done", []map[string]any{b, a}, []string{doneA}, []string{"B: A (planned)"}, 1},
+		{"blocked predecessor", []map[string]any{b, c, a}, []string{doneA}, []string{"B: A (planned)", "C: B (planned)"}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			dir := t.TempDir()
+			if err := writeLedgerFixture(ctx, dir, tc.nodes, ledgerJSON(t, "a-verified", "b-verified")); err != nil {
+				t.Fatal(err)
+			}
+			res, err := ledgerFolder(ctx, dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Done != tc.done || !slices.Equal(res.Events, tc.events) || !slices.Equal(res.DepsOpen, tc.open) {
+				t.Errorf("got %+v, want %d done, events %v, deps_open %v", res, tc.done, tc.events, tc.open)
+			}
+			if _, err := appendEvents(ctx, dir, tc.events, time.Now()); err != nil {
+				t.Fatalf("append expected batch: %v", err)
+			}
+		})
+	}
+}
+
+// TestLedgerProposeDone checks that a blocked proposal records every blocker
+// in dependency order without changing the count or events of earlier work.
+func TestLedgerProposeDone(t *testing.T) {
+	var res ledgerResult
+	res.proposeDone("A", "ledger a-verified", nil)
+	res.proposeDone("B", "ledger b-verified", []string{"Z (planned)", "C (idea)"})
+	want := []string{`{"k":"state","node":"A","state":"done","ev":"ledger a-verified"}`}
+	if res.Done != 1 || !slices.Equal(res.Events, want) || !slices.Equal(res.DepsOpen, []string{"B: Z (planned), C (idea)"}) {
+		t.Fatalf("unexpected done proposals: %+v", res)
+	}
 }
 
 func TestLedgerProposals(t *testing.T) {
