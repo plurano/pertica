@@ -88,3 +88,26 @@ validation:
     not_found: warn
     anchors: warn
     unrecognized_links: warn
+
+exclude_docs: |
+  /requirements.in
+  /requirements.txt
+  /adr/0000-template.md
+
+nav:
+  - Home: index.md
+  - Start: getting-started.md
+  - Guide:
+      - Library: library.md
+      - Command line: command-line.md
+  - Reference:
+      - Performance: performance.md
+      - Development: development.md
+  - Decisions:
+      - Overview: adr/README.md
+      - adr/0001-append-only-event-log-under-file-lock.md
+      - adr/0002-hand-written-ordered-json-for-byte-parity.md
+      - adr/0003-hand-written-command-dispatch-and-contract.md
+  - Status: roadmap.md
+
+copyright: "Code: EUPL-1.2. Documentation: EUPL-1.2. Bundled fonts: OFL-1.1."

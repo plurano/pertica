@@ -746,6 +746,15 @@ body {
   grid-gap: var(--vx-space-4);
 }
 
+/* Two columns at full width, so four or six cards leave no gap. */
+.md-typeset .grid.cards:not(.vx-backends) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+
+.md-typeset .grid.cards > ul > li {
+  max-width: none;
+}
+
 .md-typeset .grid.cards > ul > li,
 .md-typeset .grid > .card {
   background-color: var(--vx-bg);
@@ -854,6 +863,12 @@ body {
   color: #e2e8f0;
 }
 
+/* The hero is dark in both schemes, so its inline code is too. */
+.md-typeset .vx-hero :not(pre) > code {
+  background-color: #ffffff1a;
+  color: #e2e8f0;
+}
+
 .md-typeset .vx-hero .highlight {
   --md-code-hl-name-color: #e2e8f0;
   --md-code-hl-operator-color: #a9b4c7;
@@ -872,6 +887,10 @@ body {
 .md-typeset .vx-hero .md-code__button,
 .md-typeset .vx-hero .md-clipboard {
   color: #a9b4c7;
+}
+
+.md-typeset .vx-hero .md-code__nav {
+  background-color: transparent;
 }
 
 .md-typeset .vx-section-label {
