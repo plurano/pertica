@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: 2026 lusoris <lusoris@pm.me>
+# SPDX-License-Identifier: EUPL-1.2
+"""MkDocs hook: point links that leave the site at the repository.
+
+The Markdown pages under docs/ are read on the forge too, so they link source
+files and unpublished pages with relative paths. The site does not hold those
+files. This hook rewrites such a link to the file's address on the forge when
+the file exists, and a link to a directory to that directory's page when it has
+one. A link whose target does not exist stays as it is, so `mkdocs build
+--strict` still refuses it.
+"""
+
+import posixpath
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from markdown.extensions import Extension
+from markdown.treeprocessors import Treeprocessor
+
+DIRECTORY_PAGES = ("index.md", "README.md")
+
+
+def resolve(link, page, docs, published, exists, base):
+    """Return the link the site needs; the same link when nothing changes.
+
+    page and docs are slash-separated paths, page relative to docs and docs
+    relative to the repository. published holds the site's own files relative to
+    docs. exists maps a repository path to "file", "directory" or None. base is
+    the forge address and branch, ("https://forge/owner/name", "main").
+    """
+    parts = urlsplit(link)
+    if parts.scheme or parts.netloc or not parts.path or parts.path.startswith("/"):
+        return link
+    target = posixpath.normpath(posixpath.join(docs, posixpath.dirname(page), unquote(parts.path)))
+    if target == ".." or target.startswith("../"):
+        return link
+    anchor = f"#{parts.fragment}" if parts.fragment else ""
+    inside = posixpath.relpath(target, docs)
+    if inside in published:
+        return link
+    kind = exists(target)
+    if kind is None:
+        return link
+    if kind == "directory":
+        for name in DIRECTORY_PAGES:
+            candidate = posixpath.normpath(posixpath.join(inside, name))
+            if candidate in published:
+                return posixpath.relpath(candidate, posixpath.dirname(page) or ".") + anchor
+    view = "tree" if kind == "directory" else "blob"
+    repository, branch = base
+    suffix = "" if target == "." else f"/{target}"
+    return f"{repository}/{view}/{branch}{suffix}{anchor}"
+
+
+class _Links(Treeprocessor):
+    def __init__(self, md, state):
+        super().__init__(md)
+        self.state = state
+
+    def run(self, root):
+        for tag, attribute in (("a", "href"), ("img", "src")):
+            for element in root.iter(tag):
+                link = element.get(attribute)
+                if link:
+                    element.set(attribute, self.state.rewrite(link))
+
+
+class _State(Extension):
+    """The page being rendered; MkDocs renders one page at a time."""
+
+    def __init__(self, config):
+        super().__init__()
+        self.root = Path(config["config_file_path"]).resolve().parent
+        self.docs = Path(config["docs_dir"]).resolve().relative_to(self.root).as_posix()
+        branch = (config["edit_uri"] or "").split("/")[1:2]
+        if not config["repo_url"] or not branch:
+            raise ValueError("repo_links.py needs repo_url and edit_uri (edit/<branch>/docs/) in mkdocs.yml")
+        self.base = (config["repo_url"].rstrip("/"), branch[0])
+        self.page = "index.md"
+        self.published = frozenset()
+
+    def extendMarkdown(self, md):
+        # MkDocs resolves and checks links in its own processor at priority 0.
+        md.treeprocessors.register(_Links(md, self), "repo_links", 1)
+
+    def exists(self, path):
+        target = self.root / path
+        if target.is_dir():
+            return "directory"
+        return "file" if target.is_file() else None
+
+    def rewrite(self, link):
+        return resolve(link, self.page, self.docs, self.published, self.exists, self.base)
+
+
+_STATE = {}
+
+
+def on_config(config):
+    """Add the link processor to the site's Markdown extensions."""
+    state = _State(config)
+    _STATE["current"] = state
+    config["markdown_extensions"].append(state)
+    return config
+
+
+def on_page_markdown(markdown, page, config, files):  # pylint: disable=unused-argument
+    """Record which page is rendered next and which files the site holds."""
+    state = _STATE["current"]
+    state.page = page.file.src_uri
+    state.published = frozenset(f.src_uri for f in files if not f.inclusion.is_excluded())
+    return markdown
