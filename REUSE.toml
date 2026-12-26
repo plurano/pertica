@@ -124,8 +124,8 @@ path = [
 SPDX-FileCopyrightText = "2026 lusoris <lusoris@pm.me>"
 SPDX-License-Identifier = "EUPL-1.2"
 
-# Fonts of the site, copied unchanged from their projects; the vendor.json next
-# to each names the release and the file hashes.
+# Fonts of the site, cut down to the characters it needs; the vendor.json next
+# to each names the release, the character ranges and the file hashes.
 [[annotations]]
 path = ["docs/assets/fonts/inter/*.woff2", "docs/assets/fonts/inter/LICENSE.txt"]
 precedence = "override"
