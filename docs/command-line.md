@@ -111,6 +111,7 @@ provenance, for example `done closed by:R+`; snapshots under earlier
 ```json
 {
   "id": "C",
+  "state": "planned",
   "status": "blocked:B",
   "kind": "blocked",
   "finished": false,
@@ -133,9 +134,9 @@ segment on disk against `dag-status.json` and refuses unrecorded segment files.
 and `dag_sparse.py waiting` print, score column included. Like the reference,
 they read `program-dag.json` only and count due dates from today.
 
-`pertica frontier` needs a `gain` field on every node (along with `effort`,
-`group` and `title` on the ready nodes it prints); a ready node without `gain`
-fails the command (`node <id> has no gain`).
+`pertica frontier` needs `gain`, `effort`, `group` and `title` on each ready node
+it prints, and only there; one that is missing fails the command, for example
+with `node <id> has no gain`.
 
 Both commands rank nodes by:
 
@@ -146,7 +147,8 @@ Both commands rank nodes by:
 
 ### `forge [--repos FILE] [--apply]`
 
-`forge` reads each node's issue references from its `issues` field (free text)
+`forge` reads each node's issue references from its `issues` field (free text or
+a list of texts) and its `forge` reference list, whose entries are `owner/repo#N`,
 and asks GitHub for their states. It proposes events, one JSON line each, then
 a `# {...}` summary line:
 
@@ -160,8 +162,8 @@ a `# {...}` summary line:
   reason), or a merged pull request. An issue closed as `not_planned` or
   `duplicate`, and a pull request closed without merging (`unmerged`), are
   never done: the summary counts them by state (`closed_not_done`) and the node
-  gets a note naming them. A close reason the forge does not know fails the
-  run.
+  gets a note naming them. A close reason the forge does not know
+  counts as a failed read of that repository (see Failures).
 - **Reopened:** an issue reopened on a node that is done gives a note on that
   node, and the summary counts it (`reopened_on_done`).
 - **Reference forms:** `owner/repo#N`, and bare `#N`. A bare `#N` belongs to
@@ -172,11 +174,16 @@ a `# {...}` summary line:
   `cordanaLLM/praetor`.
 - **Soft words:** a soft word (`none`, `related`, `partial`, `only`, `covers`,
   `decision`) makes every reference of its `;`-separated segment not count.
-- **Fetching:** each repository is listed once (all issues, at most 100 pages
-  of 100; 404 repositories are skipped). Each call has a timeout. The token
-  comes from `GITHUB_TOKEN` or `gh auth token` and is never printed.
-- **Failures:** a failed call fails the whole run. An issue the listing lacks
-  leaves its node without a proposal, and the summary names it.
+- **Fetching:** only the referenced numbers are queried, over GitHub's GraphQL
+  API, in batches of at most 50. One run reads at most 128 repositories, four at
+  a time, and at most 2,048 numbers in each. A call has a timeout, and a
+  transient error is tried up to three times. The token comes from
+  `GITHUB_TOKEN` or `gh auth token` and is never printed.
+- **Failures:** a repository that answers 404, or whose read fails after the
+  retries, is skipped and named on stderr. The summary lists it under `missing`
+  or `failed`, with the reason in `failed_reasons`. The run fails when at least
+  one read failed and no repository could be read. A number GitHub does not
+  return leaves its node without a proposal and is listed in `unknown_issues`.
 - **Dry run by default:** `--apply` appends the events through the same path as
   `ev`.
 - **Reruns:** a rerun with unchanged issue states proposes nothing, so `forge`

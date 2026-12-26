@@ -112,8 +112,7 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
 SPDX-License-Identifier = "EUPL-1.2"
 
-# The site's code: the stylesheet and the pinned build requirements. This table
-# comes after the documentation one, so it decides for these paths.
+# The site's code: the stylesheet and the pinned build requirements.
 [[annotations]]
 path = [
     "docs/stylesheets/**",

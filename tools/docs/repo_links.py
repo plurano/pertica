@@ -118,3 +118,23 @@ def on_page_markdown(markdown, page, config, files):  # pylint: disable=unused-a
     state.page = page.file.src_uri
     state.published = frozenset(f.src_uri for f in files if not f.inclusion.is_excluded())
     return markdown
+
+
+# The theme's script asks api.github.com for stars and forks of the repository
+# when it finds this marker, so every reader's browser would call another host.
+_REPOSITORY_FACTS = ' data-md-component="source"'
+
+
+def without_repository_facts(html):
+    """Return the page without the marker; the repository link itself stays."""
+    return html.replace(_REPOSITORY_FACTS, "")
+
+
+def on_post_page(output, page, config):  # pylint: disable=unused-argument
+    """Keep every built page free of requests to another host."""
+    return without_repository_facts(output)
+
+
+def on_post_template(output_content, template_name, config):  # pylint: disable=unused-argument
+    """Do the same for pages without Markdown, such as the 404 page."""
+    return without_repository_facts(output_content)

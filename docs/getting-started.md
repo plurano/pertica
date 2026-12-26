@@ -103,5 +103,5 @@ totals: blocked 1, done 1, ready 1
 - Read the [Library guide](library.md) to embed `pertica.Graph` and
   `pertica/plan` in Go code.
 - Read the [Command line guide](command-line.md) for `status --json`,
-  `frontier` (which requires a `gain` field on every node), `waiting`, `slack`,
-  `forge`, `ledger`, `publish`, `snapshot` and `archive verify`.
+  `frontier` (which requires a `gain` field on the nodes it prints), `waiting`,
+  `slack`, `forge`, `ledger`, `publish`, `snapshot` and `archive verify`.

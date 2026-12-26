@@ -4,7 +4,7 @@
 
 import unittest
 
-from repo_links import resolve
+from repo_links import on_post_page, on_post_template, resolve
 
 FORGE = "https://forge.example/owner/name"
 PUBLISHED = frozenset({"index.md", "adr/README.md", "adr/0001-first.md", "guide.md"})
@@ -59,6 +59,21 @@ class ResolveTest(unittest.TestCase):
         """Absolute addresses and anchors are not rewritten."""
         for value in ("https://example.org/a", "#part", "/root", "mailto:a@example.org", "//example.org/x"):
             self.assertEqual(link(value), value)
+
+
+class RepositoryFactsTest(unittest.TestCase):
+    def test_marker_goes_and_link_stays(self):
+        html = '<a href="https://forge.example/o/n" class="md-source" data-md-component="source">o/n</a>'
+        wanted = '<a href="https://forge.example/o/n" class="md-source">o/n</a>'
+        self.assertEqual(on_post_page(html, page=None, config=None), wanted)
+        self.assertEqual(on_post_template(html, template_name="404.html", config=None), wanted)
+
+    def test_other_components_are_unchanged(self):
+        html = '<div data-md-component="search"></div>'
+        self.assertEqual(on_post_page(html, page=None, config=None), html)
+
+    def test_empty_page_is_unchanged(self):
+        self.assertEqual(on_post_page("", page=None, config=None), "")
 
 
 if __name__ == "__main__":

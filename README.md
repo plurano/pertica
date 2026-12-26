@@ -2,26 +2,18 @@
 
 # pertica
 
-<p>
-  <!-- 1 release -->
-  <a href="https://github.com/plurano/pertica/releases"><img alt="Release: none yet" src="https://img.shields.io/badge/release-none_yet-94a3b8?style=for-the-badge&labelColor=111a35" /></a>
-  <!-- 2 CI -->
-  <a href="https://github.com/plurano/pertica/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/plurano/pertica/ci.yml?branch=main&label=CI&style=for-the-badge&labelColor=111a35" /></a>
-  <!-- 3 security -->
-  <a href="https://github.com/plurano/pertica/actions/workflows/security.yml"><img alt="Security" src="https://img.shields.io/github/actions/workflow/status/plurano/pertica/security.yml?branch=main&label=security&style=for-the-badge&labelColor=111a35" /></a>
-  <!-- 4 standards -->
-  <a href="AGENTS.md"><img alt="Standards: HISS adopted" src="https://img.shields.io/badge/standards-HISS_adopted-06b6d4?style=for-the-badge&labelColor=111a35" /></a>
-  <!-- 5 licence -->
-  <a href="LICENSE"><img alt="Licence: EUPL-1.2" src="https://img.shields.io/badge/licence-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35" /></a>
-</p>
+`pertica` re-evaluates only the changed part of a dependency graph,
+for Go programs and planning scripts.
 
-**Sparse dependency-graph re-evaluation for Go programs and planning scripts.**
+[![Release: none yet](https://img.shields.io/badge/release-none_yet-94a3b8?style=for-the-badge&labelColor=111a35)](https://github.com/plurano/pertica/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/plurano/pertica/ci.yml?branch=main&label=CI&style=for-the-badge&labelColor=111a35)](https://github.com/plurano/pertica/actions/workflows/ci.yml)
+[![Licence: EUPL-1.2](https://img.shields.io/badge/licence-EUPL--1.2-3b82f6?style=for-the-badge&labelColor=111a35)](LICENSE)
 
 [Documentation](https://plurano.github.io/pertica/) | [Decisions](docs/adr/README.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md)
 
 </div>
 
-`pertica` is a Go library and command: after an event, it re-evaluates only
+It is a Go library and command: after an event, it re-evaluates only
 reachable nodes, for Go programs and scripts that update a large task graph.
 
 > **Status:** The Go 1.27 library (`pertica`, `pertica/plan`) and `cmd/pertica`
@@ -119,6 +111,10 @@ make verify-all
 [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2). Bundled site fonts
 under [`docs/assets/fonts/`](docs/assets/fonts/) are licensed under the
 [SIL Open Font License 1.1](LICENSES/OFL-1.1.txt) (OFL-1.1).
+
+## Further checks
+
+[![Security](https://img.shields.io/github/actions/workflow/status/plurano/pertica/security.yml?branch=main&label=Security&style=for-the-badge&labelColor=111a35)](https://github.com/plurano/pertica/actions/workflows/security.yml)
 
 ## Governance
 
