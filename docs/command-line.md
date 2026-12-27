@@ -58,7 +58,7 @@ event per line from standard input (up to 16 MiB). It then appends them, each
 with a `ts`. A refused batch appends nothing. New events meet rules the log's
 history may break, and folding that history stays valid:
 
-- the fields the plan score reads (`gain`, `effort`, `consumers`, `recurs`,
+- the plan's number and date fields (`gain`, `effort`, `consumers`, `recurs`,
   `units`, `units_done`, `due`) may not be set to `null`, and `due` (and
   `not_before`) must start with a date `YYYY-MM-DD` (`plan.CheckEntry`);
   numbers must be JSON numbers, as for every fold;
@@ -99,7 +99,8 @@ that would otherwise recompute statuses:
   `closed_by` when a done closer finishes the node, and `successor` when
   superseded;
 - `totals` by kind;
-- `applied` and `pending` events.
+- `applied` and `pending` events, and `archived` events with their size in
+  `archived_bytes`.
 
 The statuses are a full pass over `program-dag.json`, so pending events are not
 in them. `reach` counts the open nodes the node unblocks or closes, directly or
@@ -140,7 +141,9 @@ with `node <id> has no gain`.
 
 Both commands rank nodes by:
 
-1. class: a node takes the best class among the open nodes it unblocks;
+1. class: the best of the node's own class and the classes of the open nodes it
+   unblocks; an open node with `rank_input: true` takes the best class of all
+   open nodes; a parked node neither gives nor takes a class;
 2. score, highest first;
 3. natural ID order;
 4. file order, when all of these are equal.
@@ -186,8 +189,9 @@ a `# {...}` summary line:
   return leaves its node without a proposal and is listed in `unknown_issues`.
 - **Dry run by default:** `--apply` appends the events through the same path as
   `ev`.
-- **Reruns:** a rerun with unchanged issue states proposes nothing, so `forge`
-  can run on a schedule. A done node stays done, matching units are left alone,
+- **Reruns:** after a successful `--apply`, a rerun with unchanged issue states
+  proposes nothing, so `forge --apply` can run on a schedule. A dry run appends
+  nothing, so the next one proposes the same events again. A done node stays done, matching units are left alone,
   and a note is skipped when the node's `next` field already holds it or its
   last forge note has the same counts. A changed count gives a new note.
 
@@ -213,8 +217,11 @@ holds `<base>`:
   done through `forge`.
 - **Refusals:** a ledger of another shape, an answer without the texts `answer`
   and `at`, a blank id or trailing data fails the run.
+- **Open dependencies:** `ledger` proposes `done` even while a dependency of the
+  node is open. `ledger --apply` then fails and appends nothing, since `ev`
+  refuses that `done`. Finish the dependency first.
 - **Dry run and reruns** work as in `forge`: `--apply` appends through the `ev`
-  path, and a rerun with an unchanged ledger proposes nothing.
+  path, and after it a rerun with an unchanged ledger proposes nothing.
 
 ### `publish --plan-filter FILE --forge FILE [--repos FILE] [--json]`
 
@@ -233,10 +240,14 @@ repository it can name becomes a planned forge object:
   `kind: "container"` node or a node whose `source` is a milestone address
   becomes a milestone, any other node an issue with a neutral body (title,
   `next`, reference lines).
-- **Deps:** a container's deps are its members and join its milestone. In one
-  repository a milestone's deps are the milestones it follows and an issue's
-  deps block it (`blocked_by`). A dep in another repository becomes a reference
-  line.
+- **Container deps:** the deps of a container are its members. A member joins
+  the container's milestone when it is planned, sits in the same repository and
+  becomes an issue. The container lists no other dep, and writes no reference
+  line for one.
+- **Other deps:** only planned deps count. In one repository the deps of any
+  other milestone are listed as what it follows (`follows`), and the deps of an
+  issue block it (`blocked_by`). A dep in another repository becomes a
+  reference line.
 - **Filter:** a JSON document of the form
   `{"nodes": {"<id>": {"publish": true|false, "reason": "<text>"}}}`.
   A node it refuses (with its reason) or does not list is never planned.
@@ -254,9 +265,10 @@ repository it can name becomes a planned forge object:
   }
   ```
 
-  A node is carried, and its action is none, when one of its references is an
-  item of the snapshot, or for a milestone when its source address names a
-  milestone of the snapshot. A carried issue under a container is an update
+  An issue is carried, and its action is none, when one of its references is an
+  item of the snapshot. A milestone is carried only when its source address
+  names a milestone of the snapshot; an issue reference does not carry it. A
+  carried issue under a container is an update
   until it sits in the container's milestone. Anything else is a create.
 - **Refusals:** a filter or snapshot of another shape, unknown keys or trailing
   data fails the run.

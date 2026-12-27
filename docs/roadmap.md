@@ -19,9 +19,11 @@ SPDX-License-Identifier: EUPL-1.2
   (`github.com/gofrs/flock`). Runs `run`, `ev`, `status --json`, `snapshot`,
   `archive verify`, `frontier`, `waiting`, `slack`, `forge`, `ledger`,
   `publish` and `selftest` on local JSON planning folders. Tests compare the
-  files `run` writes and the output of `frontier` and `waiting` with the
-  reference evaluator byte for byte. The report `run` prints leaves out the
-  reference's score column.
+  `program-dag.json` that `run` writes, and the output of `frontier` and
+  `waiting`, with the reference evaluator byte for byte. They compare
+  `dag-status.json` as data, without its time and the two fields that only
+  `pertica` writes. The report `run` prints leaves out the reference's score
+  column.
 - **Releases:** No Git tag or release exists yet; `@latest` resolves a Go
   pseudo-version from `main`. Release workflow automation
   ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) stages

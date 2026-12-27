@@ -52,6 +52,23 @@ class ResolveTest(unittest.TestCase):
         )
         self.assertEqual(link("adr/?q=x#part"), "adr/README.md?q=x#part")
 
+    def test_reserved_characters_stay_encoded(self):
+        """A file name may hold the characters that end a path in an address."""
+        for name, address in (
+            ("a#1.md", "a%231.md"),
+            ("a?.md", "a%3F.md"),
+            ("a%20.md", "a%2520.md"),
+            ("ä b", "%C3%A4%20b"),
+        ):
+            with self.subTest(name):
+                rewritten = resolve(
+                    address, "guide.md", "docs", PUBLISHED, {f"docs/{name}": "file"}.get, (FORGE, "main")
+                )
+                self.assertEqual(rewritten, f"{FORGE}/blob/main/docs/{address}")
+        published = PUBLISHED | {"a#1/index.md"}
+        rewritten = resolve("a%231/", "guide.md", "docs", published, {"docs/a#1": "directory"}.get, (FORGE, "main"))
+        self.assertEqual(rewritten, "a%231/index.md")
+
     def test_source_directory_goes_to_the_forge_tree(self):
         """A source directory is linked as a forge tree."""
         self.assertEqual(link("../../internal/", "adr/0001-first.md"), f"{FORGE}/tree/main/internal")
@@ -187,7 +204,13 @@ class OtherHostsTest(unittest.TestCase):
             '<link rel="stylesheet" href="https://example.org/x.css">',
             '<link rel="alternate stylesheet" href="https://example.org/x.css">',
             '<link rel="preconnect" href="https://example.org">',
-            '<object data="https://example.org/x.svg"></object>',
+            '<object data="x.svg"></object>',
+            '<embed src="x.svg">',
+            '<iframe src="x.html"></iframe>',
+            '<iframe src="data:text/html,%3Cimg%20src%3Dhttps%3A%2F%2Fexample.org%2Fx.png%3E"></iframe>',
+            '<meta http-equiv="Refresh" content="0; url=https://example.org/">',
+            '<script src="data:text/javascript,import(1)"></script>',
+            '<link rel="stylesheet" href="data:text/css,@import%20%22https://example.org/x.css%22">',
             '<svg><image href="https://example.org/x.svg"/></svg>',
             '<p style="background: url(https://example.org/x.png)">x</p>',
             '<style>@import "https://example.org/x.css";</style>',
@@ -195,6 +218,20 @@ class OtherHostsTest(unittest.TestCase):
             "<style>@import url(//example.org/x.css);</style>",
             '<style>@import/**/"https://example.org/x.css";</style>',
             """<p style="background: image-set('x.png' 1x, 'https://example.org/x.png' 2x)">x</p>""",
+            """<p style="background: image-set('data:image/png;base64,eA' 1x, '//example.org/x' 2x)">x</p>""",
+            """<style>p { background: image-set(url("x.png") type("image/png"), "//example.org/x" 2x) }</style>""",
+            r"""<style>p { background: image-set("a\")" 1x, "//example.org/x" 2x) }</style>""",
+            r"<style>p { background: url(\68ttps://example.org/x.png) }</style>",
+            r"<style>p { background: u\72 l(https://example.org/x.png) }</style>",
+            r"<style>p { background: url(\/\/example.org/x.png) }</style>",
+            """<style>p { content: "/*"; background: url(//example.org/x); quotes: "*/" }</style>""",
+            '<svg><script href="https://example.org/x.js"></script></svg>',
+            '<svg><path fill="url(https://example.org/x.svg#a)"/></svg>',
+            '<img alt="x" src="ht\ntps://example.org/x.svg">',
+            '<img alt="x" src="ftp://example.org/x.svg">',
+            '<base href="https://example.org/">',
+            '<iframe srcdoc="&lt;img src=https://example.org/x.png&gt;"></iframe>',
+            """<style>p { content: "url(https://example.org/x.png)" }</style>""",
         ):
             with self.subTest(html), self.assertRaisesRegex(ValueError, "guide.md loads"):
                 on_post_page(html, page=PAGE, config=None)
@@ -210,6 +247,10 @@ class OtherHostsTest(unittest.TestCase):
             '<link rel="canonical" href="https://example.org/guide/">',
             '<img alt="x" srcset="x.png 1x, y.png 2x">',
             '<!-- <img src="https://example.org/x.svg"> -->',
+            '<img alt="x" src="data:image/png;base64,eA==">',
+            """<style>p { background: image-set("x.png" 1x); content: "https://example.org" }</style>""",
+            "<style>/* url(https://example.org/x.png) */ p { color: red }</style>",
+            '<svg><path fill="url(#a)"/></svg>',
             "<style>p { background: url(x.png) }</style><p>url(https://example.org/x.png)</p>",
         ):
             with self.subTest(text):

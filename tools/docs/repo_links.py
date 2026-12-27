@@ -16,7 +16,7 @@ import posixpath
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
@@ -50,10 +50,10 @@ def resolve(link, page, docs, published, exists, base):
         for name in DIRECTORY_PAGES:
             candidate = posixpath.normpath(posixpath.join(inside, name))
             if candidate in published:
-                return posixpath.relpath(candidate, posixpath.dirname(page) or ".") + rest
+                return quote(posixpath.relpath(candidate, posixpath.dirname(page) or ".")) + rest
     view = "tree" if kind == "directory" else "blob"
     repository, branch = base
-    suffix = "" if target == "." else f"/{target}"
+    suffix = "" if target == "." else f"/{quote(target)}"
     return f"{repository}/{view}/{branch}{suffix}{rest}"
 
 
@@ -135,33 +135,83 @@ def without_repository_facts(html):
 
 
 # MkDocs checks relative addresses only, so it accepts a file from another host.
-_OTHER_HOST = re.compile(r"\s*(?:https?:)?[/\\]{2}", re.IGNORECASE)
-_CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+# An address that names a scheme or a host is refused, except a picture or a font
+# written into the page: neither can load a file itself. What a script asks for
+# while it runs is not visible here.
+_OTHER_HOST = re.compile(r"(?!data:(?:image|font)/)[a-z][a-z0-9+.-]*:|[/\\]{2}", re.IGNORECASE)
+_ADDRESS_NOISE = re.compile(r"^[\x00-\x20]+|[\t\n\r]")
+# A comment sign inside a string starts no comment, so strings match first.
+_CSS_COMMENT = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|/\*.*?(?:\*/|\Z)""", re.DOTALL)
+_CSS_ESCAPE = re.compile(r"\\(?:([0-9a-f]{1,6})[ \t\n]?|(\n)|(.))", re.IGNORECASE)
 _CSS_ADDRESS = re.compile(r"""(?:url\(|@import(?!\s*url\())\s*["']?\s*([^\s"')]+)""", re.IGNORECASE)
-_CSS_IMAGE_SET = re.compile(r"image-set\(([^;}]*)", re.IGNORECASE)
-_CSS_STRING = re.compile(r"""["']([^"']*)["']""")
+_CSS_IMAGE_SET = re.compile(r"image-set\(", re.IGNORECASE)
+_CSS_TOKEN = re.compile(r""""([^"]*)"|'([^']*)'|[()]""")
+# These hold a page of their own, and what that page loads is not checked.
+_PAGE_ELEMENTS = frozenset({"embed", "frame", "iframe", "object"})
 _LOADING_ATTRIBUTES = frozenset({"background", "poster", "src"})
 _LOADING_ELEMENTS = frozenset(
     {
+        ("base", "href"),
         ("feimage", "href"),
         ("feimage", "xlink:href"),
         ("image", "href"),
         ("image", "xlink:href"),
-        ("object", "data"),
+        ("script", "href"),
+        ("script", "xlink:href"),
         ("use", "href"),
         ("use", "xlink:href"),
     }
+)
+# SVG takes these properties as attributes too, each with a url() of its own.
+_CSS_ATTRIBUTES = frozenset(
+    {"clip-path", "cursor", "fill", "filter", "marker-end", "marker-mid", "marker-start", "mask", "stroke", "style"}
 )
 # The browser only notes these relations of a <link>. It may fetch any other.
 _NOTED_RELATIONS = frozenset({"alternate", "author", "canonical", "edit", "help", "license", "me", "next", "prev"})
 
 
+def _css_character(escape):
+    """Return the text one CSS escape stands for.
+
+    An escaped quote or bracket is only text, so it becomes a placeholder that
+    ends no string and no function.
+    """
+    number, newline, character = escape.groups()
+    if newline:
+        return ""
+    if number:
+        code = int(number, 16)
+        character = chr(code) if code <= 0x10FFFF else "\ufffd"
+    return "\ufffd" if character in "\"'()" else character
+
+
+def _image_set_strings(css, start):
+    """Return the quoted texts of the image-set() whose arguments begin at start."""
+    strings = []
+    depth = 1
+    for token in _CSS_TOKEN.finditer(css, start):
+        if token.group() == "(":
+            depth += 1
+        elif token.group() == ")":
+            depth -= 1
+            if not depth:
+                break
+        else:
+            strings.append(token.group(1) or token.group(2) or "")
+    return strings
+
+
 def _css_addresses(css):
-    """Return the addresses a style sheet loads: url(), @import and image-set()."""
-    css = _CSS_COMMENT.sub(" ", css)
+    """Return the addresses a style sheet loads: url(), @import and image-set().
+
+    A url() inside a quoted text counts as well: the check stops one harmless
+    build rather than let a file from another host through.
+    """
+    css = _CSS_COMMENT.sub(lambda match: match.group(1) or " ", css)
+    css = _CSS_ESCAPE.sub(_css_character, css)
     addresses = _CSS_ADDRESS.findall(css)
-    for candidates in _CSS_IMAGE_SET.findall(css):
-        addresses.extend(_CSS_STRING.findall(candidates))
+    for function in _CSS_IMAGE_SET.finditer(css):
+        addresses.extend(_image_set_strings(css, function.end()))
     return addresses
 
 
@@ -172,18 +222,21 @@ class _Loads(HTMLParser):
         """Start with no address."""
         super().__init__()
         self.addresses = []
+        self.inner_page = ""
         self.in_style = False
 
     def handle_starttag(self, tag, attrs):
         """Collect the addresses in the attributes of one element."""
         self.in_style = tag == "style"
+        if tag in _PAGE_ELEMENTS or (tag == "meta" and (dict(attrs).get("http-equiv") or "").lower() == "refresh"):
+            self.inner_page = tag
         for name, value in attrs:
             text = value or ""
             if name in _LOADING_ATTRIBUTES or (tag, name) in _LOADING_ELEMENTS:
                 self.addresses.append(text)
             elif name in ("srcset", "imagesrcset"):
                 self.addresses.extend(re.split(r"[\s,]+", text))
-            elif name == "style":
+            elif name in _CSS_ATTRIBUTES:
                 self.addresses.extend(_css_addresses(text))
         if tag == "link":
             self.add_link(dict(attrs))
@@ -207,7 +260,7 @@ class _Loads(HTMLParser):
 def _refuse(addresses, name):
     """Raise ValueError for the first address on another host."""
     for address in addresses:
-        if _OTHER_HOST.match(address):
+        if _OTHER_HOST.match(_ADDRESS_NOISE.sub("", address)):
             raise ValueError(f"{name} loads {address.strip()}; keep the file under docs/")
 
 
@@ -216,6 +269,8 @@ def refuse_other_hosts(html, name):
     loads = _Loads()
     loads.feed(html)
     loads.close()
+    if loads.inner_page:
+        raise ValueError(f"{name} loads another page through <{loads.inner_page}>; link that page instead")
     _refuse(loads.addresses, name)
 
 
