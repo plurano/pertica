@@ -48,7 +48,7 @@ jobs:
       # yamllint disable-line rule:line-length
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.14.11'
+          python-version: '3.15.3'
       - name: Install MkDocs Material
         run: pip install --require-hashes -r docs/requirements.txt
       - name: Test the link hook
