@@ -1,0 +1,57 @@
+<!--
+SPDX-FileCopyrightText: 2026 Lusoris <lusoris@pm.me>
+
+SPDX-License-Identifier: EUPL-1.2
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 554" role="img" aria-label="Sparse re-evaluation flow">
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="#2563eb" />
+    </marker>
+  </defs>
+
+  <g fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round">
+    <path d="M 195 78 L 195 93 L 315 93 L 315 106" marker-end="url(#arrow)" />
+    <path d="M 525 78 L 525 93 L 405 93 L 405 106" marker-end="url(#arrow)" />
+    <path d="M 360 170 L 360 198" marker-end="url(#arrow)" />
+    <path d="M 360 262 L 360 290" marker-end="url(#arrow)" />
+    <path d="M 315 354 L 315 369 L 195 369 L 195 382" marker-end="url(#arrow)" />
+    <path d="M 405 354 L 405 369 L 525 369 L 525 382" marker-end="url(#arrow)" />
+    <path d="M 195 446 L 195 461 L 315 461 L 315 474" marker-end="url(#arrow)" />
+    <path d="M 525 446 L 525 461 L 405 461 L 405 474" marker-end="url(#arrow)" />
+  </g>
+
+  <g font-family="Inter, ui-sans-serif, sans-serif" font-size="15" fill="#0f172a" text-anchor="middle">
+    <rect x="60" y="16" width="270" height="62" rx="8" fill="#ffffff" stroke="#0891b2" stroke-width="2" />
+    <text x="195" y="42" font-weight="600">Stored graph</text>
+    <text x="195" y="62">nodes and snapshot</text>
+
+    <rect x="390" y="16" width="270" height="62" rx="8" fill="#ffffff" stroke="#0891b2" stroke-width="2" />
+    <text x="525" y="42" font-weight="600">Event batch</text>
+    <text x="525" y="62">state, need, edge, set</text>
+
+    <rect x="225" y="108" width="270" height="62" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+    <text x="360" y="134" font-weight="600">Fold batch atomically</text>
+    <text x="360" y="154">roll back on bad event</text>
+
+    <rect x="225" y="200" width="270" height="62" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+    <text x="360" y="226" font-weight="600">Evaluate touched nodes</text>
+    <text x="360" y="246">and changed closures</text>
+
+    <rect x="225" y="292" width="270" height="62" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
+    <text x="360" y="318" font-weight="600">Did finished or closed</text>
+    <text x="360" y="338">change on a node?</text>
+
+    <rect x="60" y="384" width="270" height="62" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+    <text x="195" y="410" font-weight="600">No: keep stored status</text>
+    <text x="195" y="430">on its dependents</text>
+
+    <rect x="390" y="384" width="270" height="62" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+    <text x="525" y="410" font-weight="600">Yes: queue and evaluate</text>
+    <text x="525" y="430">its direct dependents</text>
+
+    <rect x="225" y="476" width="270" height="62" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+    <text x="360" y="502" font-weight="600">Verify against full pass</text>
+    <text x="360" y="522">return transitions</text>
+  </g>
+</svg>
