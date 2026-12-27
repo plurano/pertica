@@ -18,8 +18,10 @@ SPDX-License-Identifier: EUPL-1.2
 - **Command (`cmd/pertica`):** Works today with one direct dependency
   (`github.com/gofrs/flock`). Runs `run`, `ev`, `status --json`, `snapshot`,
   `archive verify`, `frontier`, `waiting`, `slack`, `forge`, `ledger`,
-  `publish` and `selftest` on local JSON planning folders with byte parity
-  against reference fixtures.
+  `publish` and `selftest` on local JSON planning folders. Tests compare the
+  files `run` writes and the output of `frontier` and `waiting` with the
+  reference evaluator byte for byte. The report `run` prints leaves out the
+  reference's score column.
 - **Releases:** No Git tag or release exists yet; `@latest` resolves a Go
   pseudo-version from `main`. Release workflow automation
   ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) stages

@@ -32,7 +32,8 @@ replaces the graph and the status by rename and appends to the event log.
 
 ## Start
 
-The command lands in `$(go env GOPATH)/bin`, which must be on your `PATH`.
+The command lands in `$(go env GOPATH)/bin`, or in `GOBIN` when you set it.
+That folder must be on your `PATH`.
 
 ```sh
 go install github.com/plurano/pertica/cmd/pertica@latest

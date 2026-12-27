@@ -8,10 +8,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from markdown import Markdown
+from markdown.treeprocessors import Treeprocessor
 from repo_links import (
     _Links,
     on_config,
     on_page_markdown,
+    on_post_build,
     on_post_page,
     on_post_template,
     resolve,
@@ -131,9 +133,21 @@ class StateTest(unittest.TestCase):
         self.assertEqual(state.rewrite("../src"), f"{FORGE}/tree/trunk/src")
         self.assertEqual(state.rewrite("../src/gone.rs"), "../src/gone.rs")
 
+    def test_links_are_rewritten_before_mkdocs_checks_them(self):
+        """A processor at the priority MkDocs uses sees the forge address."""
+        config = on_config(self.config())
+        on_page_markdown("text", PAGE, config, [])
+        seen = []
+        check = Treeprocessor()
+        check.run = lambda root: seen.extend(a.get("href") for a in root.iter("a"))
+        renderer = Markdown(extensions=config["markdown_extensions"])
+        renderer.treeprocessors.register(check, "check", 0)
+        renderer.convert("[x](../src/lib.rs)")
+        self.assertEqual(seen, [f"{FORGE}/blob/trunk/src/lib.rs"])
+
     def test_configuration_without_address_or_branch_is_refused(self):
         """Without a forge address or a branch the build stops."""
-        for changes in ({"repo_url": None}, {"edit_uri": None}, {"edit_uri": "edit"}):
+        for changes in ({"repo_url": None}, {"edit_uri": None}, {"edit_uri": "edit"}, {"edit_uri": "edit//docs/"}):
             with self.subTest(changes), self.assertRaisesRegex(ValueError, "repo_url and edit_uri"):
                 on_config(self.config(**changes))
 
@@ -169,6 +183,18 @@ class OtherHostsTest(unittest.TestCase):
             '<img alt="x" src="//example.org/x.svg">',
             "<script src=https://example.org/x.js></script>",
             '<source media="print" srcset="https://example.org/x.png 2x">',
+            '<img alt="x" srcset="x.png 1x, https://example.org/x.png 2x">',
+            '<link rel="stylesheet" href="https://example.org/x.css">',
+            '<link rel="alternate stylesheet" href="https://example.org/x.css">',
+            '<link rel="preconnect" href="https://example.org">',
+            '<object data="https://example.org/x.svg"></object>',
+            '<svg><image href="https://example.org/x.svg"/></svg>',
+            '<p style="background: url(https://example.org/x.png)">x</p>',
+            '<style>@import "https://example.org/x.css";</style>',
+            '<style>@import url("https://example.org/x.css");</style>',
+            "<style>@import url(//example.org/x.css);</style>",
+            '<style>@import/**/"https://example.org/x.css";</style>',
+            """<p style="background: image-set('x.png' 1x, 'https://example.org/x.png' 2x)">x</p>""",
         ):
             with self.subTest(html), self.assertRaisesRegex(ValueError, "guide.md loads"):
                 on_post_page(html, page=PAGE, config=None)
@@ -181,10 +207,30 @@ class OtherHostsTest(unittest.TestCase):
             "![x](assets/x.svg#only-dark)",
             "[x](https://example.org/x.svg)",
             '    <img src="https://example.org/x.svg">',
+            '<link rel="canonical" href="https://example.org/guide/">',
+            '<img alt="x" srcset="x.png 1x, y.png 2x">',
+            '<!-- <img src="https://example.org/x.svg"> -->',
+            "<style>p { background: url(x.png) }</style><p>url(https://example.org/x.png)</p>",
         ):
             with self.subTest(text):
                 html = Markdown().convert(text)
                 self.assertEqual(on_post_page(html, page=PAGE, config=None), html)
+
+    def test_style_sheets_of_the_site_are_checked(self):
+        """A style sheet may use its own files and none from another host."""
+        with tempfile.TemporaryDirectory() as folder:
+            sheet = Path(folder) / "assets" / "site.css"
+            sheet.parent.mkdir()
+            sheet.write_text("p { background: url('../x.png') }", encoding="utf-8")
+            on_post_build({"site_dir": folder})
+            for css in (
+                "p { background: url('//example.org/x') }",
+                "@import url('//example.org/x');",
+                "@import url(//example.org/x);",
+            ):
+                sheet.write_text(css, encoding="utf-8")
+                with self.subTest(css), self.assertRaisesRegex(ValueError, "assets/site.css loads //example.org/x;"):
+                    on_post_build({"site_dir": folder})
 
 
 if __name__ == "__main__":

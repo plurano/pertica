@@ -16,14 +16,17 @@ name: Docs site
 permissions:
   contents: read
 
+# Runs on main go one after the other and are not stopped, so an older site
+# never replaces a newer one.
+concurrency:
+  group: docs-${{ github.event.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Docs site build
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    concurrency:
-      group: docs-build-${{ github.event.number || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Stop on a draft pull request
         if: github.event.pull_request.draft == true
@@ -66,10 +69,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    # Pages takes one deployment at a time, and one that writes is not stopped.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

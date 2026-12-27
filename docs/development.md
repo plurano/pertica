@@ -58,6 +58,8 @@ The site builds from `docs/` with MkDocs Material using pinned hashes in
 [`tools/docs/repo_links.py`](../tools/docs/repo_links.py):
 
 ```sh
+python3 -m venv .cache/site-venv && . .cache/site-venv/bin/activate
+pip install --require-hashes -r docs/requirements.txt
 python3 -m unittest discover -s tools/docs
 mkdocs build --strict
 ```

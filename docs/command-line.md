@@ -226,11 +226,13 @@ repository it can name becomes a planned forge object:
   (`https://github.com/<owner>/<repo>/milestone/<N>`),
   `forge-no-milestone:<owner>/<repo>` or `repo-state:<owner>/<repo>`; else an
   `owner/repo#N` in `issues` or the `forge` list; else the `--repos` group map.
-  Any other source (`ledger:`, free text) names none, and the node is listed as
-  unplaced.
-- **Kind:** a forge milestone node (`units_from_forge`) or a
-  `kind: "container"` node becomes a milestone, any other node an issue with a
-  neutral body (title, `next`, reference lines).
+  Any other source (`ledger:`, free text) names none. Without a
+  source that names one, a node is listed as unplaced when nothing else does or
+  when its references name more than one repository.
+- **Kind:** a forge milestone node (`units_from_forge`), a
+  `kind: "container"` node or a node whose `source` is a milestone address
+  becomes a milestone, any other node an issue with a neutral body (title,
+  `next`, reference lines).
 - **Deps:** a container's deps are its members and join its milestone. In one
   repository a milestone's deps are the milestones it follows and an issue's
   deps block it (`blocked_by`). A dep in another repository becomes a reference
@@ -264,9 +266,9 @@ repository it can name becomes a planned forge object:
 `slack` measures the critical path of the open graph and the slack of every
 open node. It reads `program-dag.json` only and writes nothing:
 
-- **Open graph:** every node not done. A parked node is left out, and so is
-  every open node that waits on it, directly or through another, listed as
-  `blocked <id> by <dep>`.
+- **Open graph:** every node neither done nor closed. A parked node is left
+  out, and so is every open node that waits on it, directly or through another,
+  listed as `blocked <id> by <dep>`.
 - **Edges:** deps between open nodes; a done dep is met. A `helps` link is
   never an edge.
 - **Duration:** the plan's cost term (`effort`, scaled for a forge milestone by
