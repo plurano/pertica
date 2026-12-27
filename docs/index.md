@@ -65,8 +65,8 @@ database backend. See the [roadmap](roadmap.md).
 - **[Verified atomic batches](library.md#what-it-does):** Every step checks its
   sparse result against a full pass by default and rolls back refused batches.
 - **[Locked JSON folders](command-line.md#folder-safety-and-parity):**
-  `cmd/pertica` updates `program-dag.json`, `dag-events.jsonl` and
-  `dag-status.json` atomically under a cross-process file lock.
+  Under a cross-process file lock, `cmd/pertica` replaces `program-dag.json` and
+  `dag-status.json` by rename and appends to `dag-events.jsonl`.
 - **[Caller-supplied plan rules](library.md#plan-rules-and-scoring):** Package
   `pertica/plan` validates plan fields and scores ready work while keeping core
   graph rules independent of one workflow.

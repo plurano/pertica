@@ -26,9 +26,12 @@ Recomputing a large plan after one event wastes work that did not change.
 `Graph.Step` evaluates only touched nodes and dependents whose completion bit
 flipped: 1.5 µs vs 1.54 ms for 1 event on 10,000 nodes (measured 2026-10-13).
 Every step verifies against a full pass by default and rolls back on refusal.
-`cmd/pertica` updates JSON plan folders atomically under a cross-process lock.
+`cmd/pertica` works on a folder of JSON files under a cross-process lock: it
+replaces the graph and the status by rename and appends to the event log.
 
 ## Start
+
+The command lands in `$(go env GOPATH)/bin`, which must be on your `PATH`.
 
 ```sh
 go install github.com/plurano/pertica/cmd/pertica@latest
