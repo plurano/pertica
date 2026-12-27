@@ -24,8 +24,9 @@ reachable nodes, for Go programs and scripts that update a large task graph.
 
 Recomputing a large plan after one event wastes work that did not change.
 `Graph.Step` evaluates only touched nodes and dependents whose completion bit
-flipped: 1.5 µs vs 1.54 ms for 1 event on 10,000 nodes (measured 2026-10-13).
-Every step verifies against a full pass by default and rolls back on refusal.
+flipped. One event on 10,000 nodes took 1.5 µs with verification off and 1.54 ms
+as a full pass ([measured 2026-10-13](docs/performance.md)). By default each step
+also runs that full pass to verify its result, and rolls back on refusal.
 `cmd/pertica` works on a folder of JSON files under a cross-process lock: it
 replaces the graph and the status by rename and appends to the event log.
 

@@ -7,11 +7,13 @@ files and unpublished pages with relative paths. The site does not hold those
 files. This hook rewrites such a link to the file's address on the forge when
 the file exists, and a link to a directory to that directory's page when it has
 one. A link whose target does not exist stays as it is, so `mkdocs build
---strict` still refuses it. So does a picture the site does not hold: a forge
-address would make every reader's browser call another host.
+--strict` still refuses it, and so it does with a missing picture. A page that
+loads a picture or a script from another host stops the build: every reader's
+browser would call that host.
 """
 
 import posixpath
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -35,7 +37,8 @@ def resolve(link, page, docs, published, exists, base):
     target = posixpath.normpath(posixpath.join(docs, posixpath.dirname(page), unquote(parts.path)))
     if target == ".." or target.startswith("../"):
         return link
-    anchor = f"#{parts.fragment}" if parts.fragment else ""
+    rest = f"?{parts.query}" if parts.query else ""
+    rest += f"#{parts.fragment}" if parts.fragment else ""
     inside = posixpath.relpath(target, docs)
     if inside in published:
         return link
@@ -46,15 +49,15 @@ def resolve(link, page, docs, published, exists, base):
         for name in DIRECTORY_PAGES:
             candidate = posixpath.normpath(posixpath.join(inside, name))
             if candidate in published:
-                return posixpath.relpath(candidate, posixpath.dirname(page) or ".") + anchor
+                return posixpath.relpath(candidate, posixpath.dirname(page) or ".") + rest
     view = "tree" if kind == "directory" else "blob"
     repository, branch = base
     suffix = "" if target == "." else f"/{target}"
-    return f"{repository}/{view}/{branch}{suffix}{anchor}"
+    return f"{repository}/{view}/{branch}{suffix}{rest}"
 
 
 class _Links(Treeprocessor):
-    """Rewrites the links and image sources of one rendered page."""
+    """Rewrites the links of one rendered page."""
 
     def __init__(self, md, state):
         """Keep the state that knows the page being rendered."""
@@ -130,11 +133,29 @@ def without_repository_facts(html):
     return html.replace(_REPOSITORY_FACTS, "")
 
 
+# An element that loads its source as soon as the page opens. MkDocs checks
+# relative addresses only, so it accepts one of these with another host.
+_LOADS_FROM_HOST = re.compile(
+    r"""<(?:audio|embed|iframe|img|script|source|track|video)\b[^>]*?"""
+    r"""\s(?:src|srcset|poster)\s*=\s*["']?\s*((?:https?:)?//[^\s"'>]+)""",
+    re.IGNORECASE,
+)
+
+
+def refuse_other_hosts(html, name):
+    """Raise ValueError when the page called name loads a file from another host."""
+    found = _LOADS_FROM_HOST.search(html)
+    if found:
+        raise ValueError(f"{name} loads {found.group(1)}; keep the file under docs/")
+
+
 def on_post_page(output, page, config):  # pylint: disable=unused-argument
     """Keep every built page free of requests to another host."""
+    refuse_other_hosts(output, page.file.src_uri)
     return without_repository_facts(output)
 
 
 def on_post_template(output_content, template_name, config):  # pylint: disable=unused-argument
     """Do the same for pages without Markdown, such as the 404 page."""
+    refuse_other_hosts(output_content, template_name)
     return without_repository_facts(output_content)

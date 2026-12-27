@@ -947,16 +947,19 @@ body {
     gap: var(--vx-space-3);
   }
 
+  /* The number sits outside the flow, so links and text stay one paragraph. */
   .md-typeset .vx-steps > ol > li {
-    align-items: start;
-    column-gap: var(--vx-space-3);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    min-height: calc(1.6rem + 2 * var(--vx-space-3));
     padding: var(--vx-space-3) var(--vx-space-4);
+    padding-inline-start: calc(1.6rem + var(--vx-space-4) + var(--vx-space-3));
+    position: relative;
   }
 
   .md-typeset .vx-steps > ol > li::before {
+    inset-inline-start: var(--vx-space-4);
     margin-bottom: 0;
+    position: absolute;
+    top: var(--vx-space-3);
   }
 }
 
