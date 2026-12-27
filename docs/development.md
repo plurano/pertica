@@ -62,5 +62,5 @@ python3 -m unittest discover -s tools/docs
 mkdocs build --strict
 ```
 
-Every font, script and diagram is served from this repository. The one outside
-request is the header's: it asks the GitHub API for the star and fork counts.
+Every font, script and diagram is served from this repository. The link hook
+also removes the header's request to the GitHub API for star and fork counts.

@@ -7,7 +7,8 @@ files and unpublished pages with relative paths. The site does not hold those
 files. This hook rewrites such a link to the file's address on the forge when
 the file exists, and a link to a directory to that directory's page when it has
 one. A link whose target does not exist stays as it is, so `mkdocs build
---strict` still refuses it.
+--strict` still refuses it. So does a picture the site does not hold: a forge
+address would make every reader's browser call another host.
 """
 
 import posixpath
@@ -61,12 +62,11 @@ class _Links(Treeprocessor):
         self.state = state
 
     def run(self, root):
-        """Rewrite every link and image source under root."""
-        for tag, attribute in (("a", "href"), ("img", "src")):
-            for element in root.iter(tag):
-                link = element.get(attribute)
-                if link:
-                    element.set(attribute, self.state.rewrite(link))
+        """Rewrite every link under root; a picture's address stays as it is."""
+        for element in root.iter("a"):
+            link = element.get("href")
+            if link:
+                element.set("href", self.state.rewrite(link))
 
 
 class _State(Extension):

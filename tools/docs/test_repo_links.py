@@ -3,8 +3,10 @@
 """Tests of the link hook: python3 -m unittest discover -s tools/docs."""
 
 import unittest
+from types import SimpleNamespace
+from xml.etree import ElementTree
 
-from repo_links import on_post_page, on_post_template, resolve
+from repo_links import _Links, on_post_page, on_post_template, resolve
 
 FORGE = "https://forge.example/owner/name"
 PUBLISHED = frozenset({"index.md", "adr/README.md", "adr/0001-first.md", "guide.md"})
@@ -61,18 +63,34 @@ class ResolveTest(unittest.TestCase):
             self.assertEqual(link(value), value)
 
 
+class LinksTest(unittest.TestCase):
+    """The hook changes the links of a page and leaves its pictures alone."""
+
+    def test_link_is_rewritten_and_picture_is_not(self):
+        """Only the address of the link goes through the rewrite."""
+        root = ElementTree.fromstring('<p><a href="../internal/x.go">x</a><img src="../internal/x.svg" /></p>')
+        _Links(None, SimpleNamespace(rewrite=lambda value: f"{FORGE}/{value}")).run(root)
+        self.assertEqual(root.find("a").get("href"), f"{FORGE}/../internal/x.go")
+        self.assertEqual(root.find("img").get("src"), "../internal/x.svg")
+
+
 class RepositoryFactsTest(unittest.TestCase):
+    """The page keeps the repository link and loses the request for its facts."""
+
     def test_marker_goes_and_link_stays(self):
+        """The marker that starts the request goes; the link stays."""
         html = '<a href="https://forge.example/o/n" class="md-source" data-md-component="source">o/n</a>'
         wanted = '<a href="https://forge.example/o/n" class="md-source">o/n</a>'
         self.assertEqual(on_post_page(html, page=None, config=None), wanted)
         self.assertEqual(on_post_template(html, template_name="404.html", config=None), wanted)
 
     def test_other_components_are_unchanged(self):
+        """Markers of other components are not touched."""
         html = '<div data-md-component="search"></div>'
         self.assertEqual(on_post_page(html, page=None, config=None), html)
 
     def test_empty_page_is_unchanged(self):
+        """An empty page is returned as it is."""
         self.assertEqual(on_post_page("", page=None, config=None), "")
 
 
