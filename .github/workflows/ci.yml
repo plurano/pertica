@@ -106,6 +106,15 @@ jobs:
       - *checkout
       - *setup-go
 
+      # The shared preset lets a pip-compile lock refresh skip the release age
+      # wait. That is safe only while each of those locks leaves out releases
+      # younger than three days. This step reads the locks that the pip-compile
+      # patterns in renovate.json name, and fails when one has no such cutoff.
+      - name: Check the release cutoff of the lock files
+        if: github.event.pull_request.draft != true
+        # yamllint disable-line rule:line-length
+        uses: plurano/horistes/actions/lock-cutoff@b32d8de2a71ed488d9da33795a71d48dfde69747  # v0.2.0
+
       # v2.14.0 is the first release whose golang.org/x/tools (0.50.0) reads the
       # export data of Go 1.27.2 (pkgbits V5); v2.13.2 fails with "export data
       # version 5 is greater than maximum supported version 4". goinstall builds
