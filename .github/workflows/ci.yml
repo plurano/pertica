@@ -106,9 +106,10 @@ jobs:
       - *checkout
       - *setup-go
 
-      # The shared preset lets a lock refresh skip the release age wait. That
-      # holds only while every lock command leaves out releases younger than
-      # three days, so this step fails when a lock header has no such cutoff.
+      # The shared preset lets a pip-compile lock refresh skip the release age
+      # wait. That is safe only while each of those locks leaves out releases
+      # younger than three days. This step reads the locks that the pip-compile
+      # patterns in renovate.json name, and fails when one has no such cutoff.
       - name: Check the release cutoff of the lock files
         if: github.event.pull_request.draft != true
         # yamllint disable-line rule:line-length
