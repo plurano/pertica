@@ -15,12 +15,17 @@ import (
 // the library's TestWriteBenchFolders (PERTICA_BENCH_DIR): a baseline is
 // taken once, then every iteration restores the two files, appends one batch
 // and runs. Skipped when the variable is unset.
+// Set PERTICA_BENCH_200K=1 for both the writer and benchmark to include n200000.
 func BenchmarkRunFolder(b *testing.B) {
 	root := os.Getenv("PERTICA_BENCH_DIR")
 	if root == "" {
 		b.Skip("PERTICA_BENCH_DIR not set")
 	}
-	for _, size := range []string{"n1000", "n10000", "n50000"} {
+	sizes := []string{"n1000", "n10000", "n50000"}
+	if os.Getenv("PERTICA_BENCH_200K") == "1" {
+		sizes = append(sizes, "n200000")
+	}
+	for _, size := range sizes {
 		for _, batch := range []string{"1", "100"} {
 			b.Run(size+"/batch="+batch, func(b *testing.B) {
 				benchRun(b, filepath.Join(root, size), filepath.Join(root, size, "batches", "batch-"+batch+"-0.jsonl"))

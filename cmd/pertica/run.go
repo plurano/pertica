@@ -56,10 +56,10 @@ func runLocked(ctx context.Context, dir string, now time.Time) (runResult, error
 	if err != nil {
 		return runResult{}, fmt.Errorf("%w; graph left unwritten", err)
 	}
-	if err := writeRun(ctx, f, g, fresh, now); err != nil {
+	if err := writeRun(ctx, f, g, fresh, now, maxDagBytes, maxStatusBytes); err != nil {
 		return runResult{}, err
 	}
-	if int64(len(f.logBytes)) > snapshotAt {
+	if f.autoRotate() {
 		if _, err := snapshotLocked(ctx, dir, now); err != nil {
 			return runResult{}, err
 		}
@@ -80,22 +80,62 @@ func baseline(f *folder, first bool) (*pertica.Graph, error) {
 	return pertica.Resume(f.nodes, f.status, options())
 }
 
-func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLine, now time.Time) error {
+func (f *folder) autoRotate() bool {
+	return int64(len(f.logBytes)) > snapshotAt && len(f.events) > 0
+}
+
+func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLine, now time.Time, dagLimit, statusLimit int64) error {
+	var dag []byte
 	if len(fresh) > 0 {
-		data, err := f.renderDag(g, fresh)
+		var err error
+		dag, err = f.renderDag(g, fresh)
 		if err != nil {
 			return fmt.Errorf("render %s: %w", dagName, err)
 		}
-		if err := writeAtomic(ctx, f.path(dagName), data); err != nil {
+	}
+	status, err := f.runStatusBytes(g, fresh, now, statusLimit)
+	if err != nil {
+		return err
+	}
+	return writeRunFiles(ctx, f, dag, status, dagLimit, statusLimit)
+}
+
+func (f *folder) runStatusBytes(g *pertica.Graph, fresh []eventLine, now time.Time, limit int64) ([]byte, error) {
+	end, hash := f.prefixOf()
+	ids, snap := f.order(fresh), g.Snapshot()
+	status, err := renderStatus(len(f.events), end, hash, now.Format(timeFormat), ids, snap, f.archive)
+	if err != nil {
+		return nil, fmt.Errorf("render %s: %w", statusName, err)
+	}
+	if !f.autoRotate() || int64(len(status)) > limit {
+		return status, nil
+	}
+	// Rotation adds an archive entry. Check that status too before writing either file.
+	name, err := nextSegmentName(f.archive)
+	if err != nil {
+		return nil, err
+	}
+	seg := archiveSegment{Name: name, Events: len(f.events), Bytes: end, SHA256: hash}
+	if _, err := f.renderRotation(seg, now, ids, snap, limit); err != nil {
+		return nil, err
+	}
+	return status, nil
+}
+
+// Check both renders before replacing either file. A nil dag leaves the graph untouched.
+func writeRunFiles(ctx context.Context, f *folder, dag, status []byte, dagLimit, statusLimit int64) error {
+	if int64(len(dag)) > dagLimit {
+		return boundError(f.path(dagName), int64(len(dag)), dagLimit)
+	}
+	if int64(len(status)) > statusLimit {
+		return boundError(f.path(statusName), int64(len(status)), statusLimit)
+	}
+	if dag != nil {
+		if err := writeAtomic(ctx, f.path(dagName), dag); err != nil {
 			return err
 		}
 	}
-	end, hash := f.prefixOf()
-	data, err := renderStatus(len(f.events), end, hash, now.Format(timeFormat), f.order(fresh), g.Snapshot(), f.archive)
-	if err != nil {
-		return fmt.Errorf("render %s: %w", statusName, err)
-	}
-	return writeAtomic(ctx, f.path(statusName), data)
+	return writeAtomic(ctx, f.path(statusName), status)
 }
 
 // report prints the run the way dag_sparse.py does, without its score column:

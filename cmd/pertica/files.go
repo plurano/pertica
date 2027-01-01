@@ -25,9 +25,10 @@ const (
 
 // Read limits: every file is read whole, so each is bounded.
 const (
-	maxDagBytes       = 64 << 20
+	maxDagBytes       = 256 << 20
 	maxEventsBytes    = 256 << 20
 	maxStatusBytes    = 64 << 20
+	warnAtPercent     = 80
 	defaultSnapshotAt = maxEventsBytes / 2
 )
 
@@ -35,8 +36,31 @@ const (
 // folded prefix into dag-events.archive. Tests lower it to exercise rotation.
 var snapshotAt int64 = defaultSnapshotAt
 
-// readBounded reads a regular file of at most limit bytes.
-func readBounded(ctx context.Context, path string, limit int64) (data []byte, err error) {
+// readBounded warns once per command, after the read and both closes succeed.
+func readBounded(ctx context.Context, path string, limit int64) ([]byte, error) {
+	data, err := readLimitedFile(ctx, path, limit)
+	if err != nil || limit <= 0 {
+		return data, err
+	}
+	size := int64(len(data))
+	percent := size * 100 / limit
+	if percent < warnAtPercent {
+		return data, nil
+	}
+	warned, _ := ctx.Value(warnedPathsKey{}).(map[string]bool)
+	if warned[path] {
+		return data, nil
+	}
+	// A diagnostic failure must not change the command's exit code.
+	if _, err := fmt.Fprintf(commandStderr(ctx), "pertica: warning: %s (%d bytes) is at %d percent of its %d byte limit%s\n",
+		path, size, percent, limit, snapshotHint(path)); err == nil && warned != nil {
+		warned[path] = true
+	}
+	return data, nil
+}
+
+// readLimitedFile reads a regular file of at most limit bytes.
+func readLimitedFile(ctx context.Context, path string, limit int64) (data []byte, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -71,10 +95,14 @@ func readBounded(ctx context.Context, path string, limit int64) (data []byte, er
 }
 
 func boundError(path string, size, limit int64) error {
+	return fmt.Errorf("%s (%d bytes) exceeds %d bytes%s", path, size, limit, snapshotHint(path))
+}
+
+func snapshotHint(path string) string {
 	if filepath.Base(path) == eventsName {
-		return fmt.Errorf("%s (%d bytes) exceeds %d bytes; run pertica snapshot to archive the folded prefix", path, size, limit)
+		return "; run pertica snapshot to archive the folded prefix"
 	}
-	return fmt.Errorf("%s (%d bytes) exceeds %d bytes", path, size, limit)
+	return ""
 }
 
 // readOptional is readBounded for a file that may not exist yet.

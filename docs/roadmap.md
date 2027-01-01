@@ -37,8 +37,8 @@ triggers are recorded in the [Architectural Decision Records](adr/README.md):
 - **Local file store and size ceilings
   ([ADR-0001](adr/0001-append-only-event-log-under-file-lock.md)):** `pertica`
   runs without a server or database backend. Whole-file reads cap
-  `dag-events.jsonl` at 256 MiB and `program-dag.json` and `dag-status.json` at
-  64 MiB each; `pertica snapshot` archives folded log prefixes into
+  `program-dag.json` and `dag-events.jsonl` at 256 MiB each and `dag-status.json`
+  at 64 MiB. `pertica snapshot` archives folded log prefixes into
   `dag-events.archive/`.
 - **Ordered JSON codec revisit trigger
   ([ADR-0002](adr/0002-hand-written-ordered-json-for-byte-parity.md)):** Key

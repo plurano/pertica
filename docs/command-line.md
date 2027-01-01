@@ -44,6 +44,11 @@ exits 1 and writes nothing. Otherwise it writes `program-dag.json` (only when
 events were folded) and `dag-status.json`, rotating the folded prefix into
 `dag-events.archive/` when `dag-events.jsonl` grows past 128 MiB.
 
+`program-dag.json` and `dag-events.jsonl` can each hold up to 256 MiB.
+`dag-status.json` can hold up to 64 MiB. At 80 percent of a file's limit or
+above, a successful read prints one warning per path to standard error.
+If the rendered graph or status exceeds its limit, `run` writes neither file.
+
 `run` prints the report of `dag_sparse.py run` line for line, with one
 difference: its transition lines leave out the score column (`s=...`). To
 compare with the reference, drop `s=<score>` and the padding after it from each

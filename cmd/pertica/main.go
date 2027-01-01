@@ -57,9 +57,11 @@ const usage = `usage:
 var errUsage = errors.New("usage")
 
 type stderrKey struct{}
+type warnedPathsKey struct{}
 
 func withStderr(ctx context.Context, w io.Writer) context.Context {
-	return context.WithValue(ctx, stderrKey{}, w)
+	ctx = context.WithValue(ctx, stderrKey{}, w)
+	return context.WithValue(ctx, warnedPathsKey{}, make(map[string]bool))
 }
 
 // commandStderr returns the stderr writer attached to ctx, or os.Stderr when none is set.
