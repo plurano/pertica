@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
+  <img src="docs/assets/readme.png" width="100%" alt="pertica — measure only what changed. A Roman surveyor’s groma stands beside a single lit strip of land.">
+</picture>
+
 # pertica
 
 `pertica` re-evaluates only the changed part of a dependency graph,
