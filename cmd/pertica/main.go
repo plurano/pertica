@@ -57,13 +57,17 @@ const usage = `usage:
 var errUsage = errors.New("usage")
 
 type stderrKey struct{}
-type warnedPathsKey struct{}
+type sizeWarningsKey struct{}
 
-// withStderr returns a context for one command: its stderr writer and an empty
-// record of the paths readBounded has warned about.
+// withStderr returns ctx with the stderr writer of one command.
 func withStderr(ctx context.Context, w io.Writer) context.Context {
-	ctx = context.WithValue(ctx, stderrKey{}, w)
-	return context.WithValue(ctx, warnedPathsKey{}, make(map[string]bool))
+	return context.WithValue(ctx, stderrKey{}, w)
+}
+
+// withSizeWarnings returns ctx with an empty queue of size warnings, and the queue.
+func withSizeWarnings(ctx context.Context) (context.Context, *sizeWarnings) {
+	w := &sizeWarnings{seen: make(map[string]bool)}
+	return context.WithValue(ctx, sizeWarningsKey{}, w), w
 }
 
 // commandStderr returns the stderr writer attached to ctx, or os.Stderr when none is set.
@@ -83,8 +87,9 @@ func main() {
 func execute(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
-	ctx = withStderr(ctx, stderr)
+	ctx, warnings := withSizeWarnings(withStderr(ctx, stderr))
 	err := dispatch(ctx, args, stdin, stdout)
+	warnings.flush(stderr)
 	if err == nil {
 		return 0
 	}

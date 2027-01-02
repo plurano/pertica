@@ -5,10 +5,14 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -72,35 +76,70 @@ func TestRunGraphOverLimit(t *testing.T) {
 	}
 }
 
-// TestReadBoundedWarning checks each file at 79 percent, without a warning, and at 80 percent, with one.
+// TestReadBoundedWarning checks each file at 79 percent, without a warning, and
+// at 80 percent, with one that a second read does not repeat.
 func TestReadBoundedWarning(t *testing.T) {
-	var stderr bytes.Buffer
-	ctx := withStderr(t.Context(), &stderr)
-	dir := t.TempDir()
-	for _, tc := range []struct{ name, hint string }{
-		{dagName, ""},
-		{statusName, ""},
-		{eventsName, "; run pertica snapshot to archive the folded prefix"},
+	const hint = "; run pertica snapshot to archive the folded prefix"
+	for _, tc := range []struct {
+		name string
+		size int
+		want string
+	}{
+		{dagName, 79, ""},
+		{dagName, 80, "pertica: warning: %s (80 bytes) is at 80 percent of its 100 byte limit\n"},
+		{statusName, 79, ""},
+		{statusName, 80, "pertica: warning: %s (80 bytes) is at 80 percent of its 100 byte limit\n"},
+		{eventsName, 79, ""},
+		{eventsName, 80, "pertica: warning: %s (80 bytes) is at 80 percent of its 100 byte limit" + hint + "\n"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			path := filepath.Join(dir, tc.name)
-			stderr.Reset()
-			for _, size := range []int{79, 80} {
-				data := bytes.Repeat([]byte{'x'}, size)
-				mustWrite(t, path, data)
+		t.Run(fmt.Sprintf("%s at %d", tc.name, tc.size), func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), tc.name)
+			data := bytes.Repeat([]byte{'x'}, tc.size)
+			mustWrite(t, path, data)
+			ctx, warnings := withSizeWarnings(t.Context())
+			for range 2 {
 				got, err := readBounded(ctx, path, 100)
 				if err != nil || !bytes.Equal(got, data) {
-					t.Fatalf("read %d bytes: got %q, err %v", size, got, err)
-				}
-				want := ""
-				if size == 80 {
-					want = fmt.Sprintf("pertica: warning: %s (80 bytes) is at 80 percent of its 100 byte limit%s\n", path, tc.hint)
-				}
-				if stderr.String() != want {
-					t.Fatalf("read %d bytes: stderr %q, want %q", size, stderr.String(), want)
+					t.Fatalf("got %q, err %v", got, err)
 				}
 			}
+			var stderr bytes.Buffer
+			warnings.flush(&stderr)
+			if want := strings.ReplaceAll(tc.want, "%s", path); stderr.String() != want {
+				t.Fatalf("stderr %q, want %q", stderr.String(), want)
+			}
 		})
+	}
+}
+
+// lockProbe is a stderr that takes the folder lock on every write.
+type lockProbe struct {
+	ctx    context.Context
+	dir    string
+	writes int
+	err    error
+}
+
+// Write records whether the folder lock was free and then fails.
+func (p *lockProbe) Write([]byte) (int, error) {
+	p.writes++
+	ctx, cancel := context.WithTimeout(p.ctx, time.Second)
+	defer cancel()
+	p.err = errors.Join(p.err, withLock(ctx, p.dir, true, func() error { return nil }))
+	return 0, errors.New("stderr is gone")
+}
+
+// TestRunWarnsAfterUnlock checks that run prints its warning with the folder
+// lock released, and that a stderr which refuses it leaves the exit code at 0.
+func TestRunWarnsAfterUnlock(t *testing.T) {
+	dir := parityFolder(t)
+	padGraph(t, filepath.Join(dir, dagName), maxDagBytes)
+	probe := &lockProbe{ctx: t.Context(), dir: dir}
+	if code := execute([]string{"run", "--dir", dir}, strings.NewReader(""), io.Discard, probe); code != 0 {
+		t.Fatalf("exit %d, want 0", code)
+	}
+	if probe.writes != 1 || probe.err != nil {
+		t.Fatalf("%d warning writes, lock error %v; want 1 write with the lock free", probe.writes, probe.err)
 	}
 }
 
