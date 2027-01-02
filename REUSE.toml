@@ -9,7 +9,9 @@
 version = 1
 
 [[annotations]]
-path = ["README.md", "cmd/pertica/testdata/**", "go.sum", "tools/go/go.sum", "tools/semgrep/requirements.txt"]
+path = ["README.md",
+    "docs/assets/readme.png",
+    "docs/assets/readme-phone.png", "cmd/pertica/testdata/**", "go.sum", "tools/go/go.sum", "tools/semgrep/requirements.txt"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Lusoris <lusoris@pm.me>"
 SPDX-License-Identifier = "EUPL-1.2"
