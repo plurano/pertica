@@ -29,7 +29,7 @@ env:
   # The Praetor engine the commit hooks run (.config/lefthook/engine.sh reads
   # this line), so an install on a developer host never changes the checks.
   # Move it together with a praetorctl adopt at the same commit.
-  PRAETOR_COMMIT: "6f6e483e633ede00d011ce558357dcfeb1c9760d"
+  PRAETOR_COMMIT: "8e10516e13fefd0713810a3b69d07f989e0fd7bd"
 
 defaults:
   run:
