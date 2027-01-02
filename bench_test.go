@@ -266,12 +266,17 @@ func longestChain(g *Graph) int {
 // TestWriteBenchFolders writes the benchmark graphs and event batches as
 // planning folders under $PERTICA_BENCH_DIR, for timing the command line and
 // the reference evaluator on the same data. Skipped when the variable is unset.
+// Set PERTICA_BENCH_200K=1 to include a 200,000-node folder.
 func TestWriteBenchFolders(t *testing.T) {
 	root := os.Getenv("PERTICA_BENCH_DIR")
 	if root == "" {
 		t.Skip("PERTICA_BENCH_DIR not set")
 	}
-	for _, n := range []int{1_000, 10_000, 50_000} {
+	sizes := []int{1_000, 10_000, 50_000}
+	if os.Getenv("PERTICA_BENCH_200K") == "1" {
+		sizes = append(sizes, 200_000)
+	}
+	for _, n := range sizes {
 		dir := filepath.Join(root, fmt.Sprintf("n%d", n))
 		if err := os.MkdirAll(filepath.Join(dir, "batches"), 0o755); err != nil {
 			t.Fatal(err)

@@ -88,7 +88,7 @@ Store incoming plan changes in one append-only JSON-lines event log,
   (`github.com/gofrs/flock` in `go.mod`), while the root `pertica` library
   remains standard-library-only.
 - **Negative**: Whole-file reads impose hard size ceilings (`maxEventsBytes` =
-  256 MiB, `maxDagBytes` = 64 MiB, and `maxStatusBytes` = 64 MiB in
+  256 MiB, `maxDagBytes` = 256 MiB, and `maxStatusBytes` = 64 MiB in
   `cmd/pertica/files.go`; `maxEvents` = 4,194,304 events in
   `cmd/pertica/folder.go`), bounding the live log
   (`TestSnapshotMaxEventsBytesBound` in `cmd/pertica/snapshot_test.go`). PR 79

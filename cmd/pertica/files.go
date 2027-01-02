@@ -25,9 +25,10 @@ const (
 
 // Read limits: every file is read whole, so each is bounded.
 const (
-	maxDagBytes       = 64 << 20
+	maxDagBytes       = 256 << 20
 	maxEventsBytes    = 256 << 20
 	maxStatusBytes    = 64 << 20
+	warnAtPercent     = 80
 	defaultSnapshotAt = maxEventsBytes / 2
 )
 
@@ -35,8 +36,53 @@ const (
 // folded prefix into dag-events.archive. Tests lower it to exercise rotation.
 var snapshotAt int64 = defaultSnapshotAt
 
-// readBounded reads a regular file of at most limit bytes.
-func readBounded(ctx context.Context, path string, limit int64) (data []byte, err error) {
+// readBounded reads a file of at most limit bytes. At warnAtPercent of the limit
+// or above it also queues a warning, one per path and command.
+func readBounded(ctx context.Context, path string, limit int64) ([]byte, error) {
+	data, err := readLimitedFile(ctx, path, limit)
+	if err != nil || limit <= 0 {
+		return data, err
+	}
+	size := int64(len(data))
+	percent := size * 100 / limit
+	if percent < warnAtPercent {
+		return data, nil
+	}
+	if w, ok := ctx.Value(sizeWarningsKey{}).(*sizeWarnings); ok {
+		w.add(path, fmt.Sprintf("pertica: warning: %s (%d bytes) is at %d percent of its %d byte limit%s\n",
+			path, size, percent, limit, snapshotHint(path)))
+	}
+	return data, nil
+}
+
+// sizeWarnings holds the size warnings of one command until it has released the
+// folder lock, so that a stalled stderr cannot keep the lock.
+type sizeWarnings struct {
+	seen  map[string]bool
+	lines []string
+}
+
+// add queues line unless path already has a warning.
+func (w *sizeWarnings) add(path, line string) {
+	if !w.seen[path] {
+		w.seen[path] = true
+		w.lines = append(w.lines, line)
+	}
+}
+
+// flush writes the queued lines to out. It stops at a failed write and reports
+// nothing: a warning must not change the command's exit code.
+func (w *sizeWarnings) flush(out io.Writer) {
+	for _, line := range w.lines {
+		if _, err := io.WriteString(out, line); err != nil {
+			break
+		}
+	}
+	w.lines = nil
+}
+
+// readLimitedFile reads a regular file of at most limit bytes.
+func readLimitedFile(ctx context.Context, path string, limit int64) (data []byte, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -70,11 +116,18 @@ func readBounded(ctx context.Context, path string, limit int64) (data []byte, er
 	return data, ctx.Err()
 }
 
+// boundError names a file above its read limit, its size and that limit.
 func boundError(path string, size, limit int64) error {
+	return fmt.Errorf("%s (%d bytes) exceeds %d bytes%s", path, size, limit, snapshotHint(path))
+}
+
+// snapshotHint returns the way to shrink the event log, or nothing for a file
+// that no command shrinks.
+func snapshotHint(path string) string {
 	if filepath.Base(path) == eventsName {
-		return fmt.Errorf("%s (%d bytes) exceeds %d bytes; run pertica snapshot to archive the folded prefix", path, size, limit)
+		return "; run pertica snapshot to archive the folded prefix"
 	}
-	return fmt.Errorf("%s (%d bytes) exceeds %d bytes", path, size, limit)
+	return ""
 }
 
 // readOptional is readBounded for a file that may not exist yet.
