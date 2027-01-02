@@ -131,6 +131,9 @@ func isNewestSegment(dir, want string) bool {
 	return newest == want
 }
 
+// rotateSnapshot moves the folded prefix of the event log into a new archive
+// segment. It writes the segment, then the shorter log, then the status, and
+// writes nothing when the new status exceeds its limit.
 func rotateSnapshot(ctx context.Context, f *folder, now time.Time) (snapshotResult, error) {
 	if f.applied > len(f.events) {
 		return snapshotResult{}, fmt.Errorf("%s says %d events applied, but %s holds %d", statusName, f.applied, eventsName, len(f.events))
@@ -164,6 +167,8 @@ func rotateSnapshot(ctx context.Context, f *folder, now time.Time) (snapshotResu
 	return snapshotResult{segment: seg, wrote: true}, nil
 }
 
+// rotatedStatusBytes renders the status that follows the rotation into seg. It
+// evaluates the graph in full when the folder has no stored statuses.
 func rotatedStatusBytes(f *folder, seg archiveSegment, now time.Time, limit int64) ([]byte, error) {
 	snap := f.status
 	if len(snap) == 0 {
@@ -176,6 +181,8 @@ func rotatedStatusBytes(f *folder, seg archiveSegment, now time.Time, limit int6
 	return f.renderRotation(seg, now, f.order(nil), snap, limit)
 }
 
+// renderRotation renders a status with seg added to the archive and no event of
+// the live log applied, and refuses one above limit.
 func (f *folder) renderRotation(seg archiveSegment, now time.Time, ids []string, snap map[string]pertica.Status, limit int64) ([]byte, error) {
 	archive := append(slices.Clone(f.archive), seg)
 	data, err := renderStatus(0, 0, sha256Hex(nil), now.Format(timeFormat), ids, snap, archive)

@@ -38,6 +38,8 @@ func runFolder(ctx context.Context, dir string, now time.Time) (out runResult, e
 	return out, err
 }
 
+// runLocked is runFolder for a caller that holds the folder lock. It also
+// rotates the event log when autoRotate says so.
 func runLocked(ctx context.Context, dir string, now time.Time) (runResult, error) {
 	f, err := loadFolder(ctx, dir)
 	if err != nil {
@@ -80,10 +82,14 @@ func baseline(f *folder, first bool) (*pertica.Graph, error) {
 	return pertica.Resume(f.nodes, f.status, options())
 }
 
+// autoRotate reports whether run archives the event log after its write: the
+// log holds events and is larger than snapshotAt.
 func (f *folder) autoRotate() bool {
 	return int64(len(f.logBytes)) > snapshotAt && len(f.events) > 0
 }
 
+// writeRun renders the graph, when fresh events changed it, and the status, then
+// writes them. A render above its limit leaves both files as they were.
 func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLine, now time.Time, dagLimit, statusLimit int64) error {
 	var dag []byte
 	if len(fresh) > 0 {
@@ -100,6 +106,8 @@ func writeRun(ctx context.Context, f *folder, g *pertica.Graph, fresh []eventLin
 	return writeRunFiles(ctx, f, dag, status, dagLimit, statusLimit)
 }
 
+// runStatusBytes renders the status with every event applied. When the log will
+// rotate, it also refuses a status that exceeds limit once the segment is added.
 func (f *folder) runStatusBytes(g *pertica.Graph, fresh []eventLine, now time.Time, limit int64) ([]byte, error) {
 	end, hash := f.prefixOf()
 	ids, snap := f.order(fresh), g.Snapshot()

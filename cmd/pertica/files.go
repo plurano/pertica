@@ -94,10 +94,13 @@ func readLimitedFile(ctx context.Context, path string, limit int64) (data []byte
 	return data, ctx.Err()
 }
 
+// boundError names a file above its read limit, its size and that limit.
 func boundError(path string, size, limit int64) error {
 	return fmt.Errorf("%s (%d bytes) exceeds %d bytes%s", path, size, limit, snapshotHint(path))
 }
 
+// snapshotHint returns the way to shrink the event log, or nothing for a file
+// that no command shrinks.
 func snapshotHint(path string) string {
 	if filepath.Base(path) == eventsName {
 		return "; run pertica snapshot to archive the folded prefix"

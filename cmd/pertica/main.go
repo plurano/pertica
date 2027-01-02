@@ -59,6 +59,8 @@ var errUsage = errors.New("usage")
 type stderrKey struct{}
 type warnedPathsKey struct{}
 
+// withStderr returns a context for one command: its stderr writer and an empty
+// record of the paths readBounded has warned about.
 func withStderr(ctx context.Context, w io.Writer) context.Context {
 	ctx = context.WithValue(ctx, stderrKey{}, w)
 	return context.WithValue(ctx, warnedPathsKey{}, make(map[string]bool))

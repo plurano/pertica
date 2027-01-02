@@ -22,6 +22,8 @@ func padGraph(t *testing.T, path string, size int) {
 	mustWrite(t, path, data)
 }
 
+// TestRunGraphBounds runs on a graph above the former limit and on one at the
+// limit: both give the unpadded result, and only the second one warns.
 func TestRunGraphBounds(t *testing.T) {
 	base := parityFolder(t)
 	code, want, stderr := execOut("run", "--dir", base)
@@ -57,6 +59,7 @@ func TestRunGraphBounds(t *testing.T) {
 	}
 }
 
+// TestRunGraphOverLimit checks that run refuses a graph one byte above the limit by name.
 func TestRunGraphOverLimit(t *testing.T) {
 	dir := parityFolder(t)
 	path := filepath.Join(dir, dagName)
@@ -69,6 +72,7 @@ func TestRunGraphOverLimit(t *testing.T) {
 	}
 }
 
+// TestReadBoundedWarning checks each file at 79 percent, without a warning, and at 80 percent, with one.
 func TestReadBoundedWarning(t *testing.T) {
 	var stderr bytes.Buffer
 	ctx := withStderr(t.Context(), &stderr)
@@ -100,6 +104,8 @@ func TestReadBoundedWarning(t *testing.T) {
 	}
 }
 
+// TestRunWarningOnceOnRotation checks that a run which reads the graph again to
+// rotate the log warns once.
 func TestRunWarningOnceOnRotation(t *testing.T) {
 	orig := snapshotAt
 	t.Cleanup(func() { snapshotAt = orig })
@@ -130,6 +136,8 @@ func TestRunWarningOnceOnRotation(t *testing.T) {
 	}
 }
 
+// TestWriteRunFilesBounds checks that one oversize render leaves both files
+// unchanged, and that renders at their limits are written.
 func TestWriteRunFilesBounds(t *testing.T) {
 	dag, status := []byte("graph"), []byte("status")
 	for _, tc := range []struct {
@@ -162,6 +170,7 @@ func TestWriteRunFilesBounds(t *testing.T) {
 	}
 }
 
+// TestRotatedStatusBound checks that a rotated status one byte above its limit is refused.
 func TestRotatedStatusBound(t *testing.T) {
 	f, err := loadFolder(t.Context(), parityFolder(t))
 	if err != nil {
